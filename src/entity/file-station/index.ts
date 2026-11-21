@@ -8,22 +8,22 @@ export enum Purpose {
  * 分片上传请求参数
  */
 export interface ChunkUploadReq {
-  fileMd5: string
-  chunkIndex: number
-  totalChunks: number
-  chunkMd5: string
-  chunkFile: boolean
-  mountPath: string
-  targetPathId: string
+  file_md5: string
+  chunk_index: number
+  total_chunks: number
+  chunk_md5: string
+  chunk_file: boolean
+  mount_path: string
+  target_path_id: string
 }
 
 /**
  * 查询上分片参数
  */
 export interface CheckUploadRes {
-  fileMd5: string
-  totalChunks: number
-  mountPath: string
+  file_md5: string
+  total_chunks: number
+  mount_path: string
 }
 
 /**
@@ -31,22 +31,22 @@ export interface CheckUploadRes {
  */
 export interface CheckUploadResp {
   /** 是否完整上传完毕（可秒传） */
-  isUploaded: boolean
+  is_uploaded: boolean
   /** 已上传分片下标数组 */
-  uploadedChunks: number[]
+  uploaded_chunks: number[]
   /** 总分片数量 */
-  totalChunks: number
+  total_chunks: number
 }
 
 /**
  * 合并分片请求参数
  */
 export interface MergeReq {
-  fileMd5: string
-  fileName: string
-  totalChunks: number
+  file_md5: string
+  file_name: string
+  total_chunks: number
   /** 最终存放路径ID */
-  targetPathId: string
+  target_path_id: string
 }
 
 /**
@@ -54,14 +54,14 @@ export interface MergeReq {
  */
 export interface MergeResp {
   success: boolean
-  fileUrl?: string
+  file_url?: string
   msg?: string
 }
 
 // 取消上传
 export interface CancelUploadRe {
-  fileMd5: string
-  mountPath: string
+  file_md5: string
+  mount_path: string
 }
 
 /**

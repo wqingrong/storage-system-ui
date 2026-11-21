@@ -8,33 +8,33 @@
   >
     <ElForm ref="formRef" :model="sysShareFolderFormDto" :rules="rules" label-width="80px">
       <div v-if="currentStep == 0">
-        <ElFormItem label="存储空间" prop="storageSpace">
+        <ElFormItem label="存储空间" prop="storage_space">
           <el-select
-            v-model="sysShareFolderFormDto.mountPath"
-            :disabled="props.type === 'edit' || sysShareFolderFormDto.folderPath.length > 0"
+            v-model="sysShareFolderFormDto.mount_path"
+            :disabled="props.type === 'edit' || sysShareFolderFormDto.folder_path.length > 0"
             placeholder="其选择存储空间"
           >
             <el-option
-              v-for="item in storageSpaceList.records"
-              :key="item.mountStatus"
-              :label="item.spaceName"
-              :value="item.mountPath"
+              v-for="item in storage_space_list.records"
+              :key="item.mount_status"
+              :label="item.space_name"
+              :value="item.mount_path"
             />
           </el-select>
         </ElFormItem>
         <!--存储空间的显示基本信息-->
-        <ElFormItem v-if="getStorageSpaceItem(sysShareFolderFormDto.mountPath)">
+        <ElFormItem v-if="getStorageSpaceItem(sysShareFolderFormDto.mount_path)">
           <div>可用空间:</div>
-          <div>{{ getStorageSpaceItem(sysShareFolderFormDto.mountPath)?.freeSize }}</div>
+          <div>{{ getStorageSpaceItem(sysShareFolderFormDto.mount_path)?.free_size }}</div>
           <el-divider style="margin: 10px 0" />
           <div>文件系统:</div>
-          <div>{{ getStorageSpaceItem(sysShareFolderFormDto.mountPath)?.fileSystem }}</div>
+          <div>{{ getStorageSpaceItem(sysShareFolderFormDto.mount_path)?.file_system }}</div>
           <el-divider style="margin: 10px 0" />
         </ElFormItem>
-        <ElFormItem label="文件夹" prop="folderName">
+        <ElFormItem label="文件夹" prop="folder_name">
           <ElInput
-            v-model="sysShareFolderFormDto.folderName"
-            :disabled="props.type === 'edit' || sysShareFolderFormDto.folderPath.length > 0"
+            v-model="sysShareFolderFormDto.folder_name"
+            :disabled="props.type === 'edit' || sysShareFolderFormDto.folder_path.length > 0"
             placeholder="请输入文件夹名"
           />
         </ElFormItem>
@@ -50,7 +50,7 @@
               <div>
                 <div>
                   <el-checkbox
-                    v-model="sambaShareFolderConfig.recycle.recyclePath"
+                    v-model="samba_share_folder_config.recycle.recycle_path"
                     true-value="#recycle"
                     false-value=""
                   >
@@ -107,35 +107,35 @@
             style="width: 100%"
             :reserve-selection="true"
           >
-            <el-table-column property="userName" label="用户名" align="center"></el-table-column>
-            <el-table-column property="userAlias" label="别名" align="center" />
+            <el-table-column property="user_name" label="用户名" align="center"></el-table-column>
+            <el-table-column property="user_alias" label="别名" align="center" />
             <el-table-column property="write" label="禁止访问" align="center">
               <template #default="scope">
                 <el-checkbox
-                  v-model="scope.row.basicPermission.FB"
-                  true-value="FB"
+                  v-model="scope.row.basic_permission.fb"
+                  true-value="fb"
                   false-label=""
-                  @change="handleUserCheckboxChange(scope.row, 'FB')"
+                  @change="handleUserCheckboxChange(scope.row, 'fb')"
                 />
               </template>
             </el-table-column>
             <el-table-column property="write" label="可读写" align="center">
               <template #default="scope">
                 <el-checkbox
-                  v-model="scope.row.basicPermission.RW"
-                  true-value="RW"
+                  v-model="scope.row.basic_permission.rw"
+                  true-value="rw"
                   false-label=""
-                  @change="handleUserCheckboxChange(scope.row, 'RW')"
+                  @change="handleUserCheckboxChange(scope.row, 'rw')"
                 />
               </template>
             </el-table-column>
             <el-table-column property="readOnly" label="只读" align="center">
               <template #default="scope">
                 <el-checkbox
-                  v-model="scope.row.basicPermission.RO"
-                  true-value="RO"
+                  v-model="scope.row.basic_permission.ro"
+                  true-value="ro"
                   false-label=""
-                  @change="handleUserCheckboxChange(scope.row, 'RO')"
+                  @change="handleUserCheckboxChange(scope.row, 'ro')"
                 />
               </template>
             </el-table-column>
@@ -157,35 +157,35 @@
             style="width: 100%"
             :reserve-selection="true"
           >
-            <el-table-column property="groupName" label="用户组" align="center"></el-table-column>
-            <el-table-column property="groupAlias" label="别名" align="center" />
+            <el-table-column property="group_name" label="用户组" align="center"></el-table-column>
+            <el-table-column property="group_alias" label="别名" align="center" />
             <el-table-column property="write" label="禁止访问" align="center">
               <template #default="scope">
                 <el-checkbox
-                  v-model="scope.row.basicPermission.FB"
-                  true-value="FB"
+                  v-model="scope.row.basic_permission.fb"
+                  true-value="fb"
                   false-label=""
-                  @change="handleGroupCheckboxChange(scope.row, 'FB')"
+                  @change="handleGroupCheckboxChange(scope.row, 'fb')"
                 />
               </template>
             </el-table-column>
             <el-table-column property="write" label="可读写" align="center">
               <template #default="scope">
                 <el-checkbox
-                  v-model="scope.row.basicPermission.RW"
-                  true-value="RW"
+                  v-model="scope.row.basic_permission.rw"
+                  true-value="rw"
                   false-label=""
-                  @change="handleGroupCheckboxChange(scope.row, 'RW')"
+                  @change="handleGroupCheckboxChange(scope.row, 'rw')"
                 />
               </template>
             </el-table-column>
             <el-table-column property="readOnly" label="只读" align="center">
               <template #default="scope">
                 <el-checkbox
-                  v-model="scope.row.basicPermission.RO"
-                  true-value="RO"
+                  v-model="scope.row.basic_permission.ro"
+                  true-value="ro"
                   false-label=""
-                  @change="handleGroupCheckboxChange(scope.row, 'RO')"
+                  @change="handleGroupCheckboxChange(scope.row, 'ro')"
                 />
               </template>
             </el-table-column>
@@ -276,19 +276,19 @@
   const tableType = ref('localUser')
 
   // 作为表单参数的变量用，可以修改的
-  const sambaShareFolderConfig = ref<Api.Sys.SambaShareFolderConfig>({
-    folderPath: '',
-    shareName: '',
-    recycle: { recyclePath: '' },
-    permission: { writeGroupList: [], writeUserList: [], readGroupList: [], readUserList: [] }
+  const samba_share_folder_config = ref<Api.Sys.SambaShareFolderConfig>({
+    folder_path: '',
+    share_name: '',
+    recycle: { recycle_path: '' },
+    permission: { write_group_list: [], write_user_list: [], read_group_list: [], read_user_list: [] }
   })
 
   // 这个是只读的配置信息，用来判断两个变量直接是否发生了变化
   const roSambaShareFolderConfig = ref<Api.Sys.SambaShareFolderConfig>({
-    folderPath: '',
-    shareName: '',
-    recycle: { recyclePath: '' },
-    permission: { writeGroupList: [], writeUserList: [], readGroupList: [], readUserList: [] }
+    folder_path: '',
+    share_name: '',
+    recycle: { recycle_path: '' },
+    permission: { write_group_list: [], write_user_list: [], read_group_list: [], read_user_list: [] }
   })
 
   const activeName = ref('Samba')
@@ -297,7 +297,7 @@
   const getButtonTxt = () => {
     switch (currentStep.value) {
       case 0:
-        if (sysShareFolderFormDto.value.folderPath) {
+        if (sysShareFolderFormDto.value.folder_path) {
           return '下一步'
         } else {
           return '创建'
@@ -306,7 +306,7 @@
         return '下一步'
       case 2:
         if (activeName.value === 'Samba') {
-          if (deepEqual(sambaShareFolderConfig.value, roSambaShareFolderConfig.value)) {
+          if (deepEqual(samba_share_folder_config.value, roSambaShareFolderConfig.value)) {
             return '完成'
           } else {
             return '保存'
@@ -322,62 +322,62 @@
   }
 
   const handleUserCheckboxChange = (item: Api.Sys.SysUser, type: string) => {
-    if (type === 'FB') {
-      item.basicPermission.FB = 'FB'
-      item.basicPermission.RW = ''
-      item.basicPermission.RO = ''
-      sambaShareFolderConfig.value.permission.readUserList =
-        sambaShareFolderConfig.value.permission.readUserList.filter(
-          (userName) => userName !== item.userName
+    if (type === 'fb') {
+      item.basic_permission.fb = 'fb'
+      item.basic_permission.rw = ''
+      item.basic_permission.ro = ''
+      samba_share_folder_config.value.permission.read_user_list =
+        samba_share_folder_config.value.permission.read_user_list.filter(
+          (user_name) => user_name !== item.user_name
         )
-      sambaShareFolderConfig.value.permission.writeUserList =
-        sambaShareFolderConfig.value.permission.writeUserList.filter(
-          (userName) => userName !== item.userName
+      samba_share_folder_config.value.permission.write_user_list =
+        samba_share_folder_config.value.permission.write_user_list.filter(
+          (user_name) => user_name !== item.user_name
         )
     }
-    if (type === 'RW') {
-      item.basicPermission.FB = ''
-      item.basicPermission.RO = ''
-      if (item.basicPermission.RW) {
-        sambaShareFolderConfig.value.permission.readUserList =
-          sambaShareFolderConfig.value.permission.readUserList.filter(
-            (userName) => userName !== item.userName
+    if (type === 'rw') {
+      item.basic_permission.fb = ''
+      item.basic_permission.ro = ''
+      if (item.basic_permission.rw) {
+        samba_share_folder_config.value.permission.read_user_list =
+          samba_share_folder_config.value.permission.read_user_list.filter(
+            (user_name) => user_name !== item.user_name
           )
-        if (!sambaShareFolderConfig.value.permission.writeUserList.includes(item.userName)) {
-          sambaShareFolderConfig.value.permission.writeUserList.push(item.userName)
+        if (!samba_share_folder_config.value.permission.write_user_list.includes(item.user_name)) {
+          samba_share_folder_config.value.permission.write_user_list.push(item.user_name)
         }
       } else {
-        item.basicPermission.FB = 'FB'
-        sambaShareFolderConfig.value.permission.readUserList =
-          sambaShareFolderConfig.value.permission.readUserList.filter(
-            (userName) => userName !== item.userName
+        item.basic_permission.fb = 'fb'
+        samba_share_folder_config.value.permission.read_user_list =
+          samba_share_folder_config.value.permission.read_user_list.filter(
+            (user_name) => user_name !== item.user_name
           )
-        sambaShareFolderConfig.value.permission.writeUserList =
-          sambaShareFolderConfig.value.permission.writeUserList.filter(
-            (userName) => userName !== item.userName
+        samba_share_folder_config.value.permission.write_user_list =
+          samba_share_folder_config.value.permission.write_user_list.filter(
+            (user_name) => user_name !== item.user_name
           )
       }
     }
-    if (type === 'RO') {
-      item.basicPermission.RW = ''
-      item.basicPermission.FB = ''
-      if (item.basicPermission.RO) {
-        sambaShareFolderConfig.value.permission.writeUserList =
-          sambaShareFolderConfig.value.permission.writeUserList.filter(
-            (userName) => userName !== item.userName
+    if (type === 'ro') {
+      item.basic_permission.rw = ''
+      item.basic_permission.fb = ''
+      if (item.basic_permission.ro) {
+        samba_share_folder_config.value.permission.write_user_list =
+          samba_share_folder_config.value.permission.write_user_list.filter(
+            (user_name) => user_name !== item.user_name
           )
-        if (!sambaShareFolderConfig.value.permission.readUserList.includes(item.userName)) {
-          sambaShareFolderConfig.value.permission.readUserList.push(item.userName)
+        if (!samba_share_folder_config.value.permission.read_user_list.includes(item.user_name)) {
+          samba_share_folder_config.value.permission.read_user_list.push(item.user_name)
         }
       } else {
-        item.basicPermission.FB = 'FB'
-        sambaShareFolderConfig.value.permission.readUserList =
-          sambaShareFolderConfig.value.permission.readUserList.filter(
-            (userName) => userName !== item.userName
+        item.basic_permission.fb = 'fb'
+        samba_share_folder_config.value.permission.read_user_list =
+          samba_share_folder_config.value.permission.read_user_list.filter(
+            (user_name) => user_name !== item.user_name
           )
-        sambaShareFolderConfig.value.permission.writeUserList =
-          sambaShareFolderConfig.value.permission.writeUserList.filter(
-            (userName) => userName !== item.userName
+        samba_share_folder_config.value.permission.write_user_list =
+          samba_share_folder_config.value.permission.write_user_list.filter(
+            (user_name) => user_name !== item.user_name
           )
       }
     }
@@ -385,62 +385,62 @@
 
   // 用户组信息权限的变化
   const handleGroupCheckboxChange = (item: Api.Sys.SysGroup, type: string) => {
-    if (type === 'FB') {
-      item.basicPermission.FB = 'FB'
-      item.basicPermission.RW = ''
-      item.basicPermission.RO = ''
-      sambaShareFolderConfig.value.permission.readGroupList =
-        sambaShareFolderConfig.value.permission.readGroupList.filter(
-          (groupName) => groupName !== item.groupName
+    if (type === 'fb') {
+      item.basic_permission.fb = 'fb'
+      item.basic_permission.rw = ''
+      item.basic_permission.ro = ''
+      samba_share_folder_config.value.permission.read_group_list =
+        samba_share_folder_config.value.permission.read_group_list.filter(
+          (group_name) => group_name !== item.group_name
         )
-      sambaShareFolderConfig.value.permission.writeGroupList =
-        sambaShareFolderConfig.value.permission.writeGroupList.filter(
-          (groupName) => groupName !== item.groupName
+      samba_share_folder_config.value.permission.write_group_list =
+        samba_share_folder_config.value.permission.write_group_list.filter(
+          (group_name) => group_name !== item.group_name
         )
     }
-    if (type === 'RW') {
-      item.basicPermission.FB = ''
-      item.basicPermission.RO = ''
-      if (item.basicPermission.RW) {
-        sambaShareFolderConfig.value.permission.readGroupList =
-          sambaShareFolderConfig.value.permission.readGroupList.filter(
-            (groupName) => groupName !== item.groupName
+    if (type === 'rw') {
+      item.basic_permission.fb = ''
+      item.basic_permission.ro = ''
+      if (item.basic_permission.rw) {
+        samba_share_folder_config.value.permission.read_group_list =
+          samba_share_folder_config.value.permission.read_group_list.filter(
+            (group_name) => group_name !== item.group_name
           )
-        if (!sambaShareFolderConfig.value.permission.writeGroupList.includes(item.groupName)) {
-          sambaShareFolderConfig.value.permission.writeGroupList.push(item.groupName)
+        if (!samba_share_folder_config.value.permission.write_group_list.includes(item.group_name)) {
+          samba_share_folder_config.value.permission.write_group_list.push(item.group_name)
         }
       } else {
-        item.basicPermission.FB = 'FB'
-        sambaShareFolderConfig.value.permission.readGroupList =
-          sambaShareFolderConfig.value.permission.readGroupList.filter(
-            (groupName) => groupName !== item.groupName
+        item.basic_permission.fb = 'fb'
+        samba_share_folder_config.value.permission.read_group_list =
+          samba_share_folder_config.value.permission.read_group_list.filter(
+            (group_name) => group_name !== item.group_name
           )
-        sambaShareFolderConfig.value.permission.writeGroupList =
-          sambaShareFolderConfig.value.permission.writeGroupList.filter(
-            (groupName) => groupName !== item.groupName
+        samba_share_folder_config.value.permission.write_group_list =
+          samba_share_folder_config.value.permission.write_group_list.filter(
+            (group_name) => group_name !== item.group_name
           )
       }
     }
-    if (type === 'RO') {
-      item.basicPermission.RW = ''
-      item.basicPermission.FB = ''
-      if (item.basicPermission.RO) {
-        sambaShareFolderConfig.value.permission.writeGroupList =
-          sambaShareFolderConfig.value.permission.writeGroupList.filter(
-            (groupName) => groupName !== item.groupName
+    if (type === 'ro') {
+      item.basic_permission.rw = ''
+      item.basic_permission.fb = ''
+      if (item.basic_permission.ro) {
+        samba_share_folder_config.value.permission.write_group_list =
+          samba_share_folder_config.value.permission.write_group_list.filter(
+            (group_name) => group_name !== item.group_name
           )
-        if (!sambaShareFolderConfig.value.permission.readGroupList.includes(item.groupName)) {
-          sambaShareFolderConfig.value.permission.readGroupList.push(item.groupName)
+        if (!samba_share_folder_config.value.permission.read_group_list.includes(item.group_name)) {
+          samba_share_folder_config.value.permission.read_group_list.push(item.group_name)
         }
       } else {
-        item.basicPermission.FB = 'FB'
-        sambaShareFolderConfig.value.permission.readGroupList =
-          sambaShareFolderConfig.value.permission.readGroupList.filter(
-            (groupName) => groupName !== item.groupName
+        item.basic_permission.fb = 'fb'
+        samba_share_folder_config.value.permission.read_group_list =
+          samba_share_folder_config.value.permission.read_group_list.filter(
+            (group_name) => group_name !== item.group_name
           )
-        sambaShareFolderConfig.value.permission.writeGroupList =
-          sambaShareFolderConfig.value.permission.writeGroupList.filter(
-            (groupName) => groupName !== item.groupName
+        samba_share_folder_config.value.permission.write_group_list =
+          samba_share_folder_config.value.permission.write_group_list.filter(
+            (group_name) => group_name !== item.group_name
           )
       }
     }
@@ -452,9 +452,9 @@
   }
   //  创建文件夹表单信息
   const sysShareFolderFormDto = ref<Api.Dto.NewShareFolderDto>({
-    folderName: '',
-    mountPath: '',
-    folderPath: ''
+    folder_name: '',
+    mount_path: '',
+    folder_path: ''
   })
 
   const props = defineProps<Props>()
@@ -474,8 +474,8 @@
 
   // 表单验证规则
   const rules: FormRules = {
-    mountPath: [{ required: true, message: '请选择存储空间', trigger: 'blur' }],
-    folderName: [
+    mount_path: [{ required: true, message: '请选择存储空间', trigger: 'blur' }],
+    folder_name: [
       { required: true, max: 50, min: 1, message: '文件夹长度为1~50个字符', trigger: 'blur' },
       {
         pattern: REGULAR.CREATE_DIR,
@@ -523,7 +523,7 @@
 
   // 当前选中的用户组选项
 
-  const storageSpaceList = ref<Disk.Device.StorageSpaceList>({
+  const storage_space_list = ref<Disk.Device.StorageSpaceList>({
     records: [],
     total: 0,
     size: 0,
@@ -531,8 +531,8 @@
   })
 
   //  获取当前选中存储空间值的值
-  const getStorageSpaceItem = (mountPath: string) => {
-    let item = storageSpaceList.value.records.filter((item) => item.mountPath === mountPath)
+  const getStorageSpaceItem = (mount_path: string) => {
+    let item = storage_space_list.value.records.filter((item) => item.mount_path === mount_path)
     if (item.length > 0) {
       return item[0]
     }
@@ -542,7 +542,7 @@
   // 加载存储空间信息
   const loadStorageSpaceList = () => {
     fetchGetStorageSpaceList().then((res) => {
-      storageSpaceList.value = res
+      storage_space_list.value = res
     })
   }
 
@@ -550,15 +550,15 @@
     current: 1,
     size: 10,
     gid: 0,
-    groupName: '',
+    group_name: '',
     sort: '', // 排序的字段
-    orderBy: '' // 升序asc 还是降序 desc
+    order_by: '' // 升序asc 还是降序 desc
   })
 
   const loadUserListParams = ref<Api.Dto.QueryUserListDto>({
-    userName: '',
-    userAlias: '',
-    orderBy: 'desc',
+    user_name: '',
+    user_alias: '',
+    order_by: 'desc',
     sort: 'create_time',
     current: 1,
     size: 50
@@ -571,16 +571,16 @@
       if (activeName.value === 'Samba') {
         groupDataList.value.records.forEach((item) => {
           // 默认全部都是禁止运行的
-          item.basicPermission.FB = 'FB'
-          if (sambaShareFolderConfig.value.permission.writeGroupList.includes(item.groupName)) {
-            item.basicPermission.RW = 'RW'
-            item.basicPermission.FB = ''
-            item.basicPermission.RO = ''
+          item.basic_permission.fb = 'fb'
+          if (samba_share_folder_config.value.permission.write_group_list.includes(item.group_name)) {
+            item.basic_permission.rw = 'rw'
+            item.basic_permission.fb = ''
+            item.basic_permission.ro = ''
           }
-          if (sambaShareFolderConfig.value.permission.readGroupList.includes(item.groupName)) {
-            item.basicPermission.RO = 'RO'
-            item.basicPermission.FB = ''
-            item.basicPermission.RW = ''
+          if (samba_share_folder_config.value.permission.read_group_list.includes(item.group_name)) {
+            item.basic_permission.ro = 'ro'
+            item.basic_permission.fb = ''
+            item.basic_permission.rw = ''
           }
         })
       }
@@ -595,16 +595,16 @@
       if (activeName.value === 'Samba') {
         userDataList.value.records.forEach((item) => {
           // 默认全部都是禁止运行的
-          item.basicPermission.FB = 'FB'
-          if (sambaShareFolderConfig.value.permission.writeUserList.includes(item.userName)) {
-            item.basicPermission.RW = 'RW'
-            item.basicPermission.FB = ''
-            item.basicPermission.RO = ''
+          item.basic_permission.fb = 'fb'
+          if (samba_share_folder_config.value.permission.write_user_list.includes(item.user_name)) {
+            item.basic_permission.rw = 'rw'
+            item.basic_permission.fb = ''
+            item.basic_permission.ro = ''
           }
-          if (sambaShareFolderConfig.value.permission.readUserList.includes(item.userName)) {
-            item.basicPermission.RO = 'RO'
-            item.basicPermission.FB = ''
-            item.basicPermission.RW = ''
+          if (samba_share_folder_config.value.permission.read_user_list.includes(item.user_name)) {
+            item.basic_permission.ro = 'ro'
+            item.basic_permission.fb = ''
+            item.basic_permission.rw = ''
           }
         })
       }
@@ -614,8 +614,8 @@
   const loadProtocolConfig = (protocol: string) => {
     switch (protocol) {
       case 'Samba':
-        fetchGetSambaShareConfig({ path: sysShareFolderFormDto.value.folderPath }).then((res) => {
-          sambaShareFolderConfig.value = JSON.parse(JSON.stringify(res))
+        fetchGetSambaShareConfig({ path: sysShareFolderFormDto.value.folder_path }).then((res) => {
+          samba_share_folder_config.value = JSON.parse(JSON.stringify(res))
           roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(res))
         })
         return
@@ -646,20 +646,20 @@
     const isEdit = props.type === 'edit' && props.shareFolder
     currentStep.value = 0
     if (isEdit) {
-      sysShareFolderFormDto.value.folderPath = props.shareFolder.folder?.folderPath
-        ? props.shareFolder.folder?.folderPath
+      sysShareFolderFormDto.value.folder_path = props.shareFolder.folder?.folder_path
+        ? props.shareFolder.folder?.folder_path
         : ''
-      sysShareFolderFormDto.value.mountPath = props.shareFolder.storageSpace?.mountPath
-        ? props.shareFolder.storageSpace?.mountPath
+      sysShareFolderFormDto.value.mount_path = props.shareFolder.storage_space?.mount_path
+        ? props.shareFolder.storage_space?.mount_path
         : ''
-      sysShareFolderFormDto.value.folderName = props.shareFolder.folder?.folderName
-        ? props.shareFolder.folder?.folderName
+      sysShareFolderFormDto.value.folder_name = props.shareFolder.folder?.folder_name
+        ? props.shareFolder.folder?.folder_name
         : ''
       loadProtocolConfig(activeName.value)
     } else {
-      sysShareFolderFormDto.value.folderPath = ''
-      sysShareFolderFormDto.value.mountPath = ''
-      sysShareFolderFormDto.value.folderName = ''
+      sysShareFolderFormDto.value.folder_path = ''
+      sysShareFolderFormDto.value.mount_path = ''
+      sysShareFolderFormDto.value.folder_name = ''
     }
     loadStorageSpaceList()
   }
@@ -718,8 +718,8 @@
 
   // 保存samba的配置
   const saveSambaShareConfig = () => {
-    fetchEditSambaShare(sambaShareFolderConfig.value).then((res) => {
-      sambaShareFolderConfig.value = JSON.parse(JSON.stringify(res))
+    fetchEditSambaShare(samba_share_folder_config.value).then((res) => {
+      samba_share_folder_config.value = JSON.parse(JSON.stringify(res))
       roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(res))
     })
   }
@@ -727,7 +727,7 @@
   // 下一步
   const nextStep = () => {
     // 提交表单信息
-    if (currentStep.value === 0 && sysShareFolderFormDto.value.folderPath.length === 0) {
+    if (currentStep.value === 0 && sysShareFolderFormDto.value.folder_path.length === 0) {
       formRef.value?.validate((valid) => {
         if (valid) {
           fetchNewShareFolder(sysShareFolderFormDto.value).then((res) => {
@@ -737,7 +737,7 @@
           })
         }
       })
-    } else if (currentStep.value === 0 && sysShareFolderFormDto.value.folderName.length > 0) {
+    } else if (currentStep.value === 0 && sysShareFolderFormDto.value.folder_name.length > 0) {
       currentStep.value++
       return
     }
@@ -749,12 +749,12 @@
     if (activeName.value === 'Samba') {
       if (
         currentStep.value === 2 &&
-        !deepEqual(sambaShareFolderConfig.value, roSambaShareFolderConfig.value)
+        !deepEqual(samba_share_folder_config.value, roSambaShareFolderConfig.value)
       ) {
         saveSambaShareConfig()
       } else if (
         currentStep.value === 2 &&
-        deepEqual(sambaShareFolderConfig.value, roSambaShareFolderConfig.value)
+        deepEqual(samba_share_folder_config.value, roSambaShareFolderConfig.value)
       ) {
         if (props.type === 'add') {
           emit('refreshData')

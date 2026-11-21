@@ -29,27 +29,27 @@ export interface TimeTaskPlan {
 
   // ---------- 调度规则核心 ----------
   /** cron表达式，如 "0 3 * * *" 每天凌晨3点 */
-  cronExpr: string
-  /** 简单间隔模式（单位：纳秒），和cronExpr二选一 */
+  cron_expr: string
+  /** 简单间隔模式（单位：纳秒），和cron_expr二选一 */
   interval?: number
   /** 任务开始生效时间 */
-  startTime: Date
+  start_time: Date
   /** 任务结束失效时间，零值代表永久有效 */
-  endTime: Date
+  end_time: Date
 
   // ---------- 执行配置 ----------
   /** 任务类型：shell/http/func 区分执行什么任务 */
-  taskType: TaskType
+  task_type: TaskType
   /** 任务执行参数，shell命令 / http url+body /函数参数json字符串 */
   payload: string
   /** 失败最大重试次数 */
-  maxRetry: number
+  max_retry: number
   /** 重试间隔（单位：纳秒） */
-  retryDelay: number
+  retry_delay: number
   /** 单次执行超时时间（单位：纳秒） */
   timeout: number
   /** 并发策略 */
-  concurrentPolicy: ConcurrentPolicy
+  concurrent_policy: ConcurrentPolicy
 
   // ---------- 状态字段 ----------
   /** 任务状态：ENABLED启用 / DISABLED禁用 / PAUSED暂停 */
@@ -57,22 +57,22 @@ export interface TimeTaskPlan {
 
   // ---------- 运行时信息（调度后更新） ----------
   /** 上一次执行时间 */
-  lastExecuteTime: Date
-  lastExecuteTimeStr: string
+  last_execute_time: Date
+  last_execute_time_str: string
   /** 上一次执行成功的时间 */
-  lastExecuteSuccessTime: Date
-  lastExecuteSuccessTimeStr: string
+  last_execute_success_time: Date
+  last_execute_success_time_str: string
   /** 下一次计划执行时间 */
-  nextExecuteTime: Date
-  nextExecuteTimeStr: string
+  next_execute_time: Date
+  next_execute_time_str: string
   /** 上一次执行结果 success/fail */
-  lastResult: TaskResult
+  last_result: TaskResult
   /** 上一次错误信息 */
-  lastErr: string
+  last_err: string
 
   // 数据库审计字段
-  createdAt: Date
-  updatedAt: Date
+  created_at: Date
+  updated_at: Date
 }
 
 /** 定时任务分页列表 */

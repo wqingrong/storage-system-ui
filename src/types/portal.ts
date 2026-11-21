@@ -46,15 +46,15 @@ export interface PortalSiteNameThemeOption {
 /** 门户设置 */
 export interface PortalSettings {
   /** 登录页左上角站点名称，为空时使用系统默认名称 */
-  siteName: string
+  site_name: string
   /** 站点名称艺术字模板 */
-  siteNameTheme: PortalSiteNameTheme
+  site_name_theme: PortalSiteNameTheme
   /** 站点名称字号（px） */
-  siteNameSize: number
+  site_name_size: number
   /** 登录页面标题 */
   title: string
   /** 标题字号（px） */
-  titleSize: number
+  title_size: number
   /** 宣传标语 */
   slogan: string
   /** 背景 */

@@ -31,27 +31,27 @@
 
   // 校验规则
   const rules = {
-    // userName: [{ required: true, message: '请输入用户名', trigger: 'blur' }]
+    // user_name: [{ required: true, message: '请输入用户名', trigger: 'blur' }]
   }
 
   // 表单配置
   const formItems = computed(() => [
     {
       label: '日志类型',
-      key: 'logType',
+      key: 'log_type',
       type: 'input',
       placeholder: '请输入日志类型 INFO ERROR SYSTEM',
       clearable: true
     },
     {
       label: '操作用户',
-      key: 'operationOwner',
+      key: 'operation_owner',
       type: 'input',
       props: { placeholder: '请输入操作用户' }
     },
     {
       label: '日志信息',
-      key: 'operationMessage_Zh',
+      key: 'operation_message_zh',
       type: 'input',
       props: { placeholder: '请输入日志信息' }
     }

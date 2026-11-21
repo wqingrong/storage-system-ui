@@ -296,14 +296,14 @@ export function normalizeSiteNameSize(size?: number): number {
 
 /**
  * 生成站点名称艺术字样式（字体 + 效果）
- * @param settings 只依赖 siteNameTheme，便于模板卡片单独预览
+ * @param settings 只依赖 site_name_theme，便于模板卡片单独预览
  * @param options.onImage 是否铺在背景图上（决定配色）
  */
 export function getPortalSiteNameStyle(
-  settings: Pick<PortalSettings, 'siteNameTheme'>,
+  settings: Pick<PortalSettings, 'site_name_theme'>,
   options: { onImage?: boolean } = {}
 ): CSSProperties {
-  const def = SITE_NAME_THEME_DEFS[normalizeSiteNameTheme(settings.siteNameTheme)]
+  const def = SITE_NAME_THEME_DEFS[normalizeSiteNameTheme(settings.site_name_theme)]
   return {
     fontFamily: def.fontFamily,
     fontWeight: def.fontWeight,
@@ -318,10 +318,10 @@ export function getPortalSiteNameStyle(
  * 用 CSS 变量下发，便于小屏媒体查询用 min() 收窄字号
  */
 export function getPortalSiteNameSizeStyle(
-  settings: Pick<PortalSettings, 'siteNameSize'>,
+  settings: Pick<PortalSettings, 'site_name_size'>,
   scale = 1
 ): CSSProperties & Record<'--site-name-size', string> {
-  const size = Math.max(12, Math.round(normalizeSiteNameSize(settings.siteNameSize) * scale))
+  const size = Math.max(12, Math.round(normalizeSiteNameSize(settings.site_name_size) * scale))
   return { '--site-name-size': `${size}px` }
 }
 
@@ -345,22 +345,22 @@ export function getPortalBackgroundStyle(settings: PortalSettings): CSSPropertie
 
 /** 生成标题内联样式 */
 export function getPortalTitleStyle(settings: PortalSettings): CSSProperties {
-  return { fontSize: `${normalizeTitleSize(settings.titleSize)}px` }
+  return { fontSize: `${normalizeTitleSize(settings.title_size)}px` }
 }
 
 /** 左上角站点名称，未设置时回退到系统默认名称 */
 export function resolvePortalSiteName(settings: PortalSettings, fallback: string): string {
-  return settings.siteName || fallback
+  return settings.site_name || fallback
 }
 
 /** 创建一份默认的门户设置 */
 export function createDefaultPortalSettings(): PortalSettings {
   return {
-    siteName: '',
-    siteNameTheme: DEFAULT_PORTAL_SITE_NAME_THEME,
-    siteNameSize: DEFAULT_PORTAL_SITE_NAME_SIZE,
+    site_name: '',
+    site_name_theme: DEFAULT_PORTAL_SITE_NAME_THEME,
+    site_name_size: DEFAULT_PORTAL_SITE_NAME_SIZE,
     title: '',
-    titleSize: DEFAULT_PORTAL_TITLE_SIZE,
+    title_size: DEFAULT_PORTAL_TITLE_SIZE,
     slogan: '',
     background: {
       enabled: false,
@@ -380,11 +380,11 @@ export function normalizePortalSettings(input?: Partial<PortalSettings> | null):
   const base = createDefaultPortalSettings()
   if (!input) return base
   return {
-    siteName: typeof input.siteName === 'string' ? input.siteName : base.siteName,
-    siteNameTheme: normalizeSiteNameTheme(input.siteNameTheme),
-    siteNameSize: normalizeSiteNameSize(input.siteNameSize),
+    site_name: typeof input.site_name === 'string' ? input.site_name : base.site_name,
+    site_name_theme: normalizeSiteNameTheme(input.site_name_theme),
+    site_name_size: normalizeSiteNameSize(input.site_name_size),
     title: typeof input.title === 'string' ? input.title : base.title,
-    titleSize: normalizeTitleSize(input.titleSize),
+    title_size: normalizeTitleSize(input.title_size),
     slogan: typeof input.slogan === 'string' ? input.slogan : base.slogan,
     background: { ...base.background, ...(input.background ?? {}) }
   }

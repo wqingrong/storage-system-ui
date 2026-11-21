@@ -70,8 +70,8 @@ export interface IPRange {
 export interface NetworkDeviceInterface {
   device: string
   speed: string
-  actualDuplex: string
-  isVirtual: string
+  actual_duplex: string
+  is_virtual: string
   state: string
   enable: string
 }
@@ -86,7 +86,7 @@ export interface NetworkInterface {
   /** 当前状态 */
   state: InterfaceState
   /** MAC 地址 */
-  macAddress: string
+  mac_address: string
   /** 接口描述/别名 */
   description?: string
   /** 所属网络命名空间 */
@@ -94,13 +94,13 @@ export interface NetworkInterface {
   speed: string
   // --- IP 配置 ---
   /** IPv4 地址列表 (支持多地址) */
-  ipv4Addresses: IPAddress[]
+  ipv4_addresses: IPAddress[]
   /** IPv6 地址列表 */
-  ipv6Addresses: IPAddress[]
+  ipv6_addresses: IPAddress[]
   /** 地址获取方式 (IPv4) */
-  ipv4Method: AddressMethod
+  ipv4_method: AddressMethod
   /** 地址获取方式 (IPv6) */
-  ipv6Method: AddressMethod
+  ipv6_method: AddressMethod
 
   // --- 网关与路由 ---
   /** 默认网关 IPv4 */
@@ -112,9 +112,9 @@ export interface NetworkInterface {
 
   // --- DNS ---
   /** DNS 服务器列表 */
-  dnsServers: string[]
+  dns_servers: string[]
   /** DNS 搜索域 */
-  dnsSearchDomains?: string[]
+  dns_search_domains?: string[]
 
   // --- 高级配置 ---
   /** MTU 大小 */
@@ -122,23 +122,23 @@ export interface NetworkInterface {
   /** 是否启用 (up/down) */
   enabled: boolean
   /** 是否开机自启 */
-  autoStart: boolean
+  auto_start: boolean
   /** VLAN ID (仅当 type 为 vlan) */
-  vlanId?: number
+  vlan_id?: number
   /** 物理父接口 (VLAN/Bond 使用) */
-  parentInterface?: string
+  parent_interface?: string
 
   /** 最后修改时间 */
-  updatedAt?: Date
+  updated_at?: Date
   /** 创建时间 */
-  createdAt?: Date
-  isExpanded: boolean
+  created_at?: Date
+  is_expanded: boolean
   bonder: Bond
 }
 
 export interface Bond {
   mode: BondMode
-  slaveInterfaces: NetworkDeviceInterface[]
+  slave_interfaces: NetworkDeviceInterface[]
 }
 
 /** 静态路由 */

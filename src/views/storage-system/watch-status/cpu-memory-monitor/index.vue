@@ -24,26 +24,26 @@
   import { fetchGetCPUStatusInfo, fetchGetMemoryInfo } from '@/api/monitor-manager'
   defineOptions({ name: 'BasicAnalysis' })
   const CPUStatusInfo = ref<Api.Monitor.CPUStatusInfo>({
-    avgUsageRate: 0,
-    avgIdle: 0,
-    currentTime: '',
-    cpuItemStatusInfoList: []
+    avg_usage_rate: 0,
+    avg_idle: 0,
+    current_time: '',
+    cpu_item_status_info_list: []
   })
 
   const memoryInfo = ref<Api.Monitor.MemoryInfo>({
-    totalSize: '',
-    usedSize: '',
-    freeSize: '',
-    availableSize: '',
-    usageRate: 0,
-    currentTime: '',
+    total_size: '',
+    used_size: '',
+    free_size: '',
+    available_size: '',
+    usage_rate: 0,
+    current_time: '',
     swapeMemoryInfo: {
-      totalSize: '',
-      usedSize: '',
-      freeSize: '',
-      availableSize: '',
-      usageRate: 0,
-      currentTime: ''
+      total_size: '',
+      used_size: '',
+      free_size: '',
+      available_size: '',
+      usage_rate: 0,
+      current_time: ''
     }
   })
   const loadingCpuStatusInfo = () => {

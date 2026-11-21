@@ -11,30 +11,30 @@
         <el-form :model="createStorageSpaceFormData">
           <el-form-item label="存储池:" label-position="left" label-width="200px">
             <el-select
-              v-model="createStorageSpaceFormData.vgName"
+              v-model="createStorageSpaceFormData.vg_name"
               placeholder="请选择存储池"
               style="width: 300px"
             >
               <el-option
                 v-for="item in storagePoolList"
-                :label="item.poolName"
-                :value="item.vgName"
-                :key="item.vgName"
+                :label="item.pool_name"
+                :value="item.vg_name"
+                :key="item.vg_name"
               />
             </el-select>
           </el-form-item>
           <el-form-item label="总容量:" label-position="left" label-width="200px">
             <span>{{
-              getTargetStoragePoolItem(createStorageSpaceFormData.vgName)?.storageSize
+              getTargetStoragePoolItem(createStorageSpaceFormData.vg_name)?.storage_size
             }}</span>
           </el-form-item>
           <el-form-item label="可用容量:" label-position="left" label-width="200px">
-            <span>{{ getTargetStoragePoolItem(createStorageSpaceFormData.vgName)?.freeSize }}</span>
+            <span>{{ getTargetStoragePoolItem(createStorageSpaceFormData.vg_name)?.free_size }}</span>
           </el-form-item>
 
           <el-form-item label="分配大小:" label-position="left" label-width="200px">
             <el-input
-              v-model="createStorageSpaceFormData.spaceSize"
+              v-model="createStorageSpaceFormData.space_size"
               placeholder="输入存储空间大小"
               type="number"
               style="width: 300px"
@@ -43,7 +43,7 @@
 
           <el-form-item label="存储空间描述:" label-position="left" label-width="200px">
             <el-input
-              v-model="createStorageSpaceFormData.descTxt"
+              v-model="createStorageSpaceFormData.desc_txt"
               placeholder="可选，输入存储空间描述"
               style="width: 300px"
             />
@@ -56,13 +56,13 @@
     <div v-else-if="currentStep === 1">
       <div style="font-size: 16px">请选择文件系统 </div>
       <div class="form-box">
-        <el-radio-group v-model="createStorageSpaceFormData.fileSystem" class="radio-group">
-          <div v-for="fileSystem in fileSystemList" :key="fileSystem.value" class="radio-item">
-            <el-radio class="radio-button" :value="fileSystem.value" :disabled="fileSystem.disable"
-              >{{ fileSystem.label }}
+        <el-radio-group v-model="createStorageSpaceFormData.file_system" class="radio-group">
+          <div v-for="file_system in fileSystemList" :key="file_system.value" class="radio-item">
+            <el-radio class="radio-button" :value="file_system.value" :disabled="file_system.disable"
+              >{{ file_system.label }}
             </el-radio>
             <div style="font-size: 14px !important">
-              <span>{{ fileSystem.descTxt }}</span>
+              <span>{{ file_system.desc_txt }}</span>
             </div>
           </div>
         </el-radio-group>
@@ -79,7 +79,7 @@
             <div class="form-item">
               <div style="width: 50%">存储池</div>
               <div style="width: 50%">{{
-                getTargetStoragePoolItem(createStorageSpaceFormData.vgName)?.poolName
+                getTargetStoragePoolItem(createStorageSpaceFormData.vg_name)?.pool_name
               }}</div>
             </div>
             <el-divider style="margin: 12px 0" />
@@ -90,7 +90,7 @@
           <div class="form-item">
             <div style="width: 50%">配置容量</div>
             <div style="width: 50%"
-              >{{ createStorageSpaceFormData.spaceSize }}{{ createStorageSpaceFormData.unit }}</div
+              >{{ createStorageSpaceFormData.space_size }}{{ createStorageSpaceFormData.unit }}</div
             >
           </div>
           <el-divider style="margin: 12px 0" />
@@ -98,14 +98,14 @@
         <div>
           <div class="form-item">
             <div style="width: 50%">文件系统</div>
-            <div style="width: 50%"> {{ createStorageSpaceFormData.fileSystem }}</div>
+            <div style="width: 50%"> {{ createStorageSpaceFormData.file_system }}</div>
           </div>
           <el-divider style="margin: 12px 0" />
         </div>
         <div>
           <div class="form-item">
             <div style="width: 50%">描述信息</div>
-            <div style="width: 50%"> {{ createStorageSpaceFormData.descTxt }}</div>
+            <div style="width: 50%"> {{ createStorageSpaceFormData.desc_txt }}</div>
           </div>
           <el-divider style="margin: 12px 0" />
         </div>
@@ -124,24 +124,24 @@
         <div>
           <div class="form-item">
             <div style="width: 50%">存储池</div>
-            <div style="width: 50%">{{ resultResponse?.storagePoolName }}</div>
+            <div style="width: 50%">{{ resultResponse?.storage_pool_name }}</div>
           </div>
           <el-divider style="margin: 12px 0" />
 
           <div class="form-item">
             <div style="width: 50%">存储空间</div>
-            <div style="width: 50%">{{ resultResponse?.storageSpaceName }}</div>
+            <div style="width: 50%">{{ resultResponse?.storage_space_name }}</div>
           </div>
           <el-divider style="margin: 12px 0" />
 
           <div class="form-item">
             <div style="width: 50%">容量</div>
-            <div style="width: 50%">{{ resultResponse?.spaceSize }}</div>
+            <div style="width: 50%">{{ resultResponse?.space_size }}</div>
           </div>
           <el-divider style="margin: 12px 0" />
           <div class="form-item">
             <div style="width: 50%">描述信息</div>
-            <div style="width: 50%">{{ resultResponse?.descTxt }}</div>
+            <div style="width: 50%">{{ resultResponse?.desc_txt }}</div>
           </div>
           <el-divider style="margin: 12px 0" />
         </div>
@@ -180,44 +180,44 @@
   }
   // 创建存储空间的表单信息
   const createStorageSpaceFormData = reactive<Disk.Device.StorageSpaceFormData>({
-    storagePoolName: '',
-    poolType: '',
-    vgName: '',
-    descTxt: '',
-    spaceSize: '',
-    fileSystem: '',
+    storage_pool_name: '',
+    pool_type: '',
+    vg_name: '',
+    desc_txt: '',
+    space_size: '',
+    file_system: '',
     unit: ''
   })
 
   // 创建获取当前选中的存储空间对象
-  const getTargetStoragePoolItem = (vgName: string) => {
-    return storagePoolList.value.find((item) => item.vgName === vgName)
+  const getTargetStoragePoolItem = (vg_name: string) => {
+    return storagePoolList.value.find((item) => item.vg_name === vg_name)
   }
 
   const fileSystemList = [
     {
       label: 'zfs',
       value: 'zfs',
-      descTxt:
+      desc_txt:
         '高可靠、强安全、易管理、超大规模于一体的现代文件系统，核心优势在于数据永不静默损坏、写时复制保障一致性、存储池化管理、内置 RAID 与快照 / 克隆 / 压缩 / 去重',
       disable: false
     },
     {
       label: 'btrfs',
       value: 'btrfs',
-      descTxt: '支持快照 / 克隆、空间配额、数据校验，适合需要高级数据管理的场景。',
+      desc_txt: '支持快照 / 克隆、空间配额、数据校验，适合需要高级数据管理的场景。',
       disable: false
     },
     {
       label: 'ext4',
       value: 'ext4',
-      descTxt: '兼容性强（适配旧系统）、稳定性高，是 Linux 系统的基础选择。',
+      desc_txt: '兼容性强（适配旧系统）、稳定性高，是 Linux 系统的基础选择。',
       disable: false
     },
     {
       label: 'xfs ',
       value: 'xfs ',
-      descTxt: '读写性能出色，支持超大容量存储，适合高负载的大文件场景。',
+      desc_txt: '读写性能出色，支持超大容量存储，适合高负载的大文件场景。',
       disable: false
     }
   ]
@@ -250,20 +250,20 @@
   )
 
   watch(
-    () => createStorageSpaceFormData.vgName,
+    () => createStorageSpaceFormData.vg_name,
     (newVal) => {
       let item = getTargetStoragePoolItem(newVal)
       if (item) {
-        createStorageSpaceFormData.storagePoolName = item.poolName
+        createStorageSpaceFormData.storage_pool_name = item.pool_name
         createStorageSpaceFormData.unit = item.unit
-        createStorageSpaceFormData.poolType = item.poolType
-        if (createStorageSpaceFormData.poolType === PoolType.POOL_TYPE_ZFS) {
-          createStorageSpaceFormData.fileSystem = 'zfs'
+        createStorageSpaceFormData.pool_type = item.pool_type
+        if (createStorageSpaceFormData.pool_type === PoolType.POOL_TYPE_ZFS) {
+          createStorageSpaceFormData.file_system = 'zfs'
           fileSystemList.forEach((item) => {
             item.disable = item.label !== 'zfs'
           })
         } else {
-          createStorageSpaceFormData.fileSystem = 'btrfs'
+          createStorageSpaceFormData.file_system = 'btrfs'
           fileSystemList.forEach((item) => {
             item.disable = item.label === 'zfs'
           })
@@ -278,14 +278,14 @@
       let records = res.records
       if (props.filterPoolType) {
         records = records.filter(
-          (item: Disk.Device.StoragePoolSimpleInfo) => item.poolType === props.filterPoolType
+          (item: Disk.Device.StoragePoolSimpleInfo) => item.pool_type === props.filterPoolType
         )
       }
       storagePoolList.value = records
       if (storagePoolList.value.length > 0) {
         // 优先选中指定的存储池，否则默认选中第一个
-        const target = storagePoolList.value.find((item) => item.vgName === props.defaultVgName)
-        createStorageSpaceFormData.vgName = target ? target.vgName : storagePoolList.value[0].vgName
+        const target = storagePoolList.value.find((item) => item.vg_name === props.defaultVgName)
+        createStorageSpaceFormData.vg_name = target ? target.vg_name : storagePoolList.value[0].vg_name
       }
     })
   }
@@ -293,12 +293,12 @@
   // 重置步骤和表单,设置默认信息
   const resetSteps = () => {
     currentStep.value = 0
-    createStorageSpaceFormData.fileSystem = 'btrfs'
+    createStorageSpaceFormData.file_system = 'btrfs'
     createStorageSpaceFormData.unit = ''
-    createStorageSpaceFormData.spaceSize = ''
-    createStorageSpaceFormData.vgName = ''
-    createStorageSpaceFormData.storagePoolName = ''
-    createStorageSpaceFormData.descTxt = ''
+    createStorageSpaceFormData.space_size = ''
+    createStorageSpaceFormData.vg_name = ''
+    createStorageSpaceFormData.storage_pool_name = ''
+    createStorageSpaceFormData.desc_txt = ''
   }
 
   // 关闭弹窗

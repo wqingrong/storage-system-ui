@@ -27,7 +27,7 @@
 
           <el-form-item label="存储池描述:" label-position="left" label-width="200px">
             <el-input
-              v-model="createZPoolFormData.storagePoolDesc"
+              v-model="createZPoolFormData.storage_pool_desc"
               placeholder="可选，输入存储池描述"
               style="width: 300px"
             />
@@ -39,14 +39,14 @@
     <!-- 步骤2：选择磁盘 -->
     <div v-else-if="currentStep === 1">
       <div style="font-size: 16px"
-        >请选择至少选择 {{ diskNumber(createZPoolFormData.grade) }} 块硬盘创建
+        >请选择至少选择 {{ disk_number(createZPoolFormData.grade) }} 块硬盘创建
         {{ createZPoolFormData.grade }}
       </div>
       <div style="margin-top: 10px">
         <el-button
           size="default"
           style="float: left; margin-left: 20px"
-          :disabled="createZPoolFormData.diskDeviceList.length === 0"
+          :disabled="createZPoolFormData.disk_device_list.length === 0"
           @click="formDisk"
           >磁盘格式化</el-button
         >
@@ -54,7 +54,7 @@
       <div class="form-box">
         <el-table
           ref="multipleTableRef"
-          :data="diskDeviceList"
+          :data="disk_device_list"
           row-key="device"
           style="width: 100%"
           @selectionChange="handleSelectionChange"
@@ -62,7 +62,7 @@
           <el-table-column type="selection" width="55" />
           <el-table-column property="device" label="盘符" width="120" />
           <el-table-column property="model" label="型号" width="250" />
-          <el-table-column property="totalSize" label="容量" />
+          <el-table-column property="total_size" label="容量" />
         </el-table>
       </div>
     </div>
@@ -76,15 +76,15 @@
           <div>
             <div class="form-item">
               <div style="width: 50%">磁盘数量</div>
-              <div style="width: 50%">{{ createZPoolFormData.diskDeviceList.length }}</div>
+              <div style="width: 50%">{{ createZPoolFormData.disk_device_list.length }}</div>
             </div>
             <el-divider />
           </div>
           <!---------循环显示磁盘列表-------------->
-          <div v-for="disk in createZPoolFormData.diskDeviceList" :key="disk.device">
+          <div v-for="disk in createZPoolFormData.disk_device_list" :key="disk.device">
             <div class="form-item">
               <div style="width: 50%">{{ disk.device }}</div>
-              <div style="width: 50%">{{ disk.totalSize }}</div>
+              <div style="width: 50%">{{ disk.total_size }}</div>
             </div>
             <el-divider />
           </div>
@@ -120,7 +120,7 @@
           <div class="form-item">
             <div style="width: 50%">磁盘数量</div>
             <div style="width: 50%">{{
-              createZPoolSuccessResponse?.zpoolStatusInfo.diskDeviceList.length
+              createZPoolSuccessResponse?.zpoolStatusInfo.disk_device_list.length
             }}</div>
           </div>
           <el-divider />
@@ -130,12 +130,12 @@
           <div>
             <!---------循环显示磁盘列表-------------->
             <div
-              v-for="disk in createZPoolSuccessResponse?.zpoolStatusInfo.diskDeviceList"
+              v-for="disk in createZPoolSuccessResponse?.zpoolStatusInfo.disk_device_list"
               :key="disk.device"
             >
               <div class="form-item">
                 <div style="width: 50%">{{ disk.device }}</div>
-                <div style="width: 50%">{{ disk.totalSize }}</div>
+                <div style="width: 50%">{{ disk.total_size }}</div>
               </div>
               <el-divider />
             </div>
@@ -159,21 +159,21 @@
         <div>
           <div class="form-item">
             <div style="width: 50%">存储池</div>
-            <div style="width: 50%">{{ createZPoolSuccessResponse?.poolName }}</div>
+            <div style="width: 50%">{{ createZPoolSuccessResponse?.pool_name }}</div>
           </div>
           <el-divider />
         </div>
         <div>
           <div class="form-item">
             <div style="width: 50%">存储池容量</div>
-            <div style="width: 50%">{{ createZPoolSuccessResponse?.poolSize }}</div>
+            <div style="width: 50%">{{ createZPoolSuccessResponse?.pool_size }}</div>
           </div>
           <el-divider />
         </div>
         <div>
           <div class="form-item">
             <div style="width: 50%">描述信息</div>
-            <div style="width: 50%">{{ createZPoolSuccessResponse?.storagePoolDesc }}</div>
+            <div style="width: 50%">{{ createZPoolSuccessResponse?.storage_pool_desc }}</div>
           </div>
           <el-divider />
         </div>
@@ -194,8 +194,8 @@
     <!--    格式弹窗-->
     <disk-format-dialog
       v-model:formatDialogVisible="formatDialogVisible"
-      v-model:disk-device-list="diskDeviceList"
-      v-model:format-device-list="createZPoolFormData.diskDeviceList"
+      v-model:disk_device_list="disk_device_list"
+      v-model:format-device-list="createZPoolFormData.disk_device_list"
     ></disk-format-dialog>
   </el-dialog>
 </template>
@@ -219,18 +219,18 @@
 
   const createZPoolFormData = reactive<Disk.Device.CreateZPoolDto>({
     grade: RaidGrade.RAID_Stripe,
-    diskDeviceList: [],
-    spareDeviceList: [],
-    storagePoolDesc: '',
-    chunkSize: '64k'
+    disk_device_list: [],
+    spare_device_list: [],
+    storage_pool_desc: '',
+    chunk_size: '64k'
   })
 
   // 创建成功的返回值
   const createZPoolSuccessResponse = ref<Disk.Device.CreateZPoolSuccessResponse>()
 
   // 至少需要的磁盘数量
-  const diskNumber = (raidGrade: RaidGrade) => {
-    switch (raidGrade) {
+  const disk_number = (raid_grade: RaidGrade) => {
+    switch (raid_grade) {
       case RaidGrade.RAID_Stripe:
         return 1
       case RaidGrade.RAID_Mirror:
@@ -245,8 +245,8 @@
   }
 
   const props = defineProps<Props>()
-  const raidGradeTipTxt = (raidGrade: RaidGrade) => {
-    switch (raidGrade) {
+  const raidGradeTipTxt = (raid_grade: RaidGrade) => {
+    switch (raid_grade) {
       case RaidGrade.RAID_Stripe:
         return `
         【RAID Stripe】条带化存储
@@ -337,14 +337,14 @@
     }
   )
   // 加载磁盘列表
-  const diskDeviceList = ref<Disk.Device.DeviceMessage[]>([])
+  const disk_device_list = ref<Disk.Device.DeviceMessage[]>([])
   const loadingDiskDeviceList = () => {
     fetchGetFreeDiscDeviceList().then((res) => {
-      diskDeviceList.value = res.records
+      disk_device_list.value = res.records
     })
   }
   const handleSelectionChange = (val: Disk.Device.DeviceMessage[]) => {
-    createZPoolFormData.diskDeviceList = val
+    createZPoolFormData.disk_device_list = val
   }
 
   const autoSelectDisks = async () => {
@@ -353,7 +353,7 @@
     }
     await nextTick()
     // 遍历磁盘列表，自动勾选符合条件的磁盘
-    createZPoolFormData.diskDeviceList.forEach((disk) => {
+    createZPoolFormData.disk_device_list.forEach((disk) => {
       multipleTableRef.value.toggleRowSelection(disk, true)
     })
   }
@@ -362,9 +362,9 @@
   const resetSteps = () => {
     currentStep.value = 0
     createZPoolFormData.grade = RaidGrade.RAID_Stripe
-    createZPoolFormData.diskDeviceList = []
-    createZPoolFormData.storagePoolDesc = ''
-    createZPoolFormData.chunkSize = '64k'
+    createZPoolFormData.disk_device_list = []
+    createZPoolFormData.storage_pool_desc = ''
+    createZPoolFormData.chunk_size = '64k'
   }
 
   onMounted(() => {
@@ -383,7 +383,7 @@
     if (currentStep.value === 1) {
       autoSelectDisks()
       // 保证磁盘数量至少大于等于选中的等级至少需要的数量
-      return !(createZPoolFormData.diskDeviceList.length >= diskNumber(createZPoolFormData.grade))
+      return !(createZPoolFormData.disk_device_list.length >= disk_number(createZPoolFormData.grade))
     }
     return false
   })

@@ -21,7 +21,7 @@
   interface Props {
     visible: boolean
     type: string
-    fatherPath: string
+    father_path: string
   }
 
   interface Emits {
@@ -41,8 +41,8 @@
 
   const formData = reactive({
     name: '',
-    fatherPath: '',
-    isSkip: false
+    father_path: '',
+    is_skip: false
   })
 
   const rules: FormRules = {
@@ -59,7 +59,7 @@
 
   const initFormData = () => {
     formData.name = ''
-    formData.fatherPath = props.fatherPath
+    formData.father_path = props.father_path
   }
 
   watch(
@@ -77,11 +77,11 @@
     if (!formRef.value) return
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return
-    // 只回传后端 NewDirectoryParam 需要的字段（name / fatherPath / isSkip）
+    // 只回传后端 NewDirectoryParam 需要的字段（name / father_path / is_skip）
     emit('createDirectory', {
       name: formData.name.trim(),
-      fatherPath: formData.fatherPath,
-      isSkip: false
+      father_path: formData.father_path,
+      is_skip: false
     })
     dialogVisible.value = false
   }

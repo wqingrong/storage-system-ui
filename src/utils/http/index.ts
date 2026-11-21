@@ -205,7 +205,7 @@ async function request<T = any>(config: ExtendedAxiosRequestConfig): Promise<T> 
   try {
     const res = await axiosInstance.request<Http.BaseResponse<T>>(config)
     // 显示成功消息
-    if (res.data.showTip) {
+    if (res.data.show_tip) {
       showSuccess(res.data.message)
     }
 

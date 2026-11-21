@@ -26,7 +26,7 @@ export enum Event {
 /** 删除任务的统一 SSE 事件信封，前端根据 phase 字段分发渲染 */
 export interface SSEEvent {
   event: Event
-  eventId: string
+  event_id: string
   status: TaskPhase // 对应事件的发展阶段
   time: string
   data: any
@@ -34,45 +34,45 @@ export interface SSEEvent {
 
 /** 任务启动 */
 export interface InitPayload {
-  pathList: string[]
+  path_list: string[]
   message: string
 }
 
 /** 扫描进度（遍历中逐文件推送，已做节流） */
 export interface ScanProgressPayload {
-  currentPath: string
-  filesFound: number
-  dirsFound: number
-  bytesFound: number
+  current_path: string
+  files_found: number
+  dirs_found: number
+  bytes_found: number
 }
 
 /** 扫描完成汇总 */
 export interface ScannedPayload {
-  pathList: string[]
-  totalFiles: number
-  totalDirs: number
-  totalSize: number
-  totalSizeHuman: string
+  path_list: string[]
+  total_files: number
+  total_dirs: number
+  total_size: number
+  total_size_human: string
 }
 
 /** 删除进度 */
 export interface DeletingPayload {
-  currentPath: string
-  deletedCount: number
-  failedCount: number
-  totalCount: number
-  progressPct: number
+  current_path: string
+  deleted_count: number
+  failed_count: number
+  total_count: number
+  progress_pct: number
 }
 
 /** 最终结果（completed / canceled / failed 共用） */
 export interface TaskResultPayload {
   phase: TaskPhase
   message: string
-  deletedFiles: number
-  deletedDirs: number
-  failedCount: number
-  startTime: string
-  endTime: string
+  deleted_files: number
+  deleted_dirs: number
+  failed_count: number
+  start_time: string
+  end_time: string
 }
 
 /** 所有 payload 的联合类型 */

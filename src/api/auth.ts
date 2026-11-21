@@ -26,8 +26,8 @@ export function fetchGetUserInfo() {
   return new Promise((resolve, reject) => {
     resolve({
       userId: '1',
-      userName: 'user1',
-      userAlias: '管理员',
+      user_name: 'user1',
+      user_alias: '管理员',
       roles: ['R_SUPER'],
       buttons: ['B_CODE1', 'B_CODE2', 'B_CODE3'],
       email: 'art.design@gmail.com'

@@ -89,10 +89,10 @@
               {{ item.completedFiles || 0 }}/{{ item.fileCount }} 个文件
             </span>
             <span
-              v-else-if="item.kind === 'file' && item.status === 'uploading' && item.totalChunks"
+              v-else-if="item.kind === 'file' && item.status === 'uploading' && item.total_chunks"
               class="task__dot"
             >
-              {{ item.uploadedChunkCount }}/{{ item.totalChunks }} 片
+              {{ item.uploadedChunkCount }}/{{ item.total_chunks }} 片
             </span>
           </div>
 

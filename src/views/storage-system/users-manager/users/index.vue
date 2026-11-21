@@ -66,9 +66,9 @@
 
   // 搜索表单
   const searchForm = ref<Api.Dto.QueryUserListDto>({
-    userName: '',
-    userAlias: '',
-    orderBy: 'desc',
+    user_name: '',
+    user_alias: '',
+    order_by: 'desc',
     sort: 'create_time',
     current: 1,
     size: 50
@@ -101,21 +101,21 @@
           label: 'UID'
         },
         {
-          prop: 'userName',
+          prop: 'user_name',
           label: '用户名'
         },
-        { prop: 'userAlias', label: '用户别名' },
+        { prop: 'user_alias', label: '用户别名' },
         {
-          prop: 'masterGroup.groupName',
+          prop: 'master_group.group_name',
           label: '用户主组'
         },
         {
-          prop: 'userDesc',
+          prop: 'user_desc',
           label: '描述信息',
           sortable: true
         },
         {
-          prop: 'createTime',
+          prop: 'create_time',
           label: '创建日期',
           sortable: true
         },
@@ -167,7 +167,7 @@
     for (let index in selectedRows.value) {
       deleteUserDto.value.push({
         uid: selectedRows.value[index].uid,
-        userName: selectedRows.value[index].userName
+        user_name: selectedRows.value[index].user_name
       })
     }
     ElMessageBox.confirm(`确定要删除选中的${deleteUserDto.value.length}条数据吗？`, '删除用户', {

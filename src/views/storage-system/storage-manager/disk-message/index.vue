@@ -134,7 +134,7 @@
         { type: 'selection', width: 50 },
         { type: 'globalIndex', width: 60, label: '序号' }, // 全局序号列
         {
-          prop: 'devicePath',
+          prop: 'device_path',
           label: '磁盘路径',
           sortable: true
         },
@@ -144,13 +144,13 @@
           sortable: true
         },
         {
-          prop: 'totalSize',
+          prop: 'total_size',
           label: '磁盘容量',
           useHeaderSlot: true,
           sortable: true
         },
         {
-          prop: 'serialNumber',
+          prop: 'serial_number',
           label: '序列号',
           sortable: true
         },
@@ -242,7 +242,7 @@
 
   const handleFormat = async (row: diskDeviceMessage) => {
     try {
-      await ElMessageBox.confirm(`确定要格式化磁盘 ${row.devicePath} 吗？`, '警告', {
+      await ElMessageBox.confirm(`确定要格式化磁盘 ${row.device_path} 吗？`, '警告', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'warning'

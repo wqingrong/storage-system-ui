@@ -5,13 +5,13 @@
       :image-size="300"
       description="未创建存储池"
     />
-    <el-collapse v-else v-for="item in storagePoolList" :key="item.poolName">
+    <el-collapse v-else v-for="item in storagePoolList" :key="item.pool_name">
       <el-collapse-item name="1">
         <template #title>
           <div style="display: flex; flex-direction: row; align-items: center">
             <img
               style="width: 50px; height: 50px; margin-left: 10px; margin-right: 10px"
-              :src="getStoragePoolStatus(item.poolStatus).imageUrl"
+              :src="getStoragePoolStatus(item.pool_status).imageUrl"
             />
             <div
               style="
@@ -25,22 +25,22 @@
               <!-- 第一行：设置为flex布局并两端对齐 -->
               <div style="display: flex; justify-self: flex-start; width: 100%">
                 <div style="width: 60%"
-                  ><span>{{ item.poolName }} </span></div
+                  ><span>{{ item.pool_name }} </span></div
                 >
                 <div style="width: 40%; display: flex; align-items: center; /* 仅垂直居中 */">
-                  <el-progress :percentage="item.useRatio" style="width: 70%" />
+                  <el-progress :percentage="item.use_ratio" style="width: 70%" />
                 </div>
               </div>
               <!--              第二行-->
               <div style="display: flex; justify-self: flex-start; width: 100%">
                 <div style="width: 60%">
-                  <span :style="{ color: getStoragePoolStatus(item.poolStatus).color }">{{
-                    getStoragePoolStatus(item.poolStatus).statusTxt
+                  <span :style="{ color: getStoragePoolStatus(item.pool_status).color }">{{
+                    getStoragePoolStatus(item.pool_status).statusTxt
                   }}</span>
                 </div>
                 <div style="width: 40%">
-                  <span style="color: #2b8dfa">{{ item.storageSize }} </span>
-                  <span>| {{ item.freeSize }}可用</span>
+                  <span style="color: #2b8dfa">{{ item.storage_size }} </span>
+                  <span>| {{ item.free_size }}可用</span>
                 </div>
               </div>
             </div>
@@ -54,7 +54,7 @@
                 height: 40px; /* 建议设置，否则垂直居中效果不明显 */
                 cursor: pointer; /* 鼠标悬浮显示手型，提升交互体验 */
               "
-              @click.stop="showMenu($event, 'storagePool', item)"
+              @click.stop="showMenu($event, 'storage_pool', item)"
             >
               <el-icon style="font-size: 20px">
                 <MoreFilled />
@@ -68,7 +68,7 @@
               <span>RAID类别:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.raidDetailInfo.grade }}</span>
+              <span>{{ item.raid_detail_info.grade }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -76,7 +76,7 @@
               <span>块大小:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.raidDetailInfo.chunkSize }}</span>
+              <span>{{ item.raid_detail_info.chunk_size }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -84,7 +84,7 @@
               <span>卷组名称:</span>
             </div>
             <div class="detail-value">
-              <span> {{ item.vgName }}</span>
+              <span> {{ item.vg_name }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -92,7 +92,7 @@
               <span>总容量:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.storageSize }}</span>
+              <span>{{ item.storage_size }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -100,7 +100,7 @@
               <span>RAID状态:</span>
             </div>
             <div class="detail-value">
-              <span class="detail-value">{{ item.raidDetailInfo.status }}</span>
+              <span class="detail-value">{{ item.raid_detail_info.status }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -114,32 +114,32 @@
           <!--          这里要塞一个表格进来-->
           <div>
             <el-table
-              :data="item.raidDetailInfo.diskDeviceList"
+              :data="item.raid_detail_info.disk_device_list"
               style="width: 100%"
               @current-change="handleCurrentChange"
             >
               <el-table-column
-                property="raidMetData.orderNumber"
+                property="raid_met_data.order_number"
                 label="RAID顺序"
                 width="100"
                 min-width="100"
               />
               <el-table-column
                 v-if="
-                  item.raidDetailInfo.grade === RaidGrade.RAID_10 ||
-                  item.raidDetailInfo.grade === RaidGrade.RAID_60
+                  item.raid_detail_info.grade === RaidGrade.RAID_10 ||
+                  item.raid_detail_info.grade === RaidGrade.RAID_60
                 "
-                property="raidMetData.raidClass"
+                property="raid_met_data.raid_class"
                 label="归属raid单元"
                 width="120"
               />
               <el-table-column property="device" label="盘符" width="120" />
               <el-table-column property="model" label="硬盘类型" width="120" />
-              <el-table-column property="serialNumber" label="序列号" />
-              <el-table-column property="totalSize" label="容量" />
+              <el-table-column property="serial_number" label="序列号" />
+              <el-table-column property="total_size" label="容量" />
               <el-table-column property="use" label="用途" />
-              <el-table-column property="diskHealth.healthStatus" label="健康状态" />
-              <el-table-column property="raidMetData.status" label="硬盘状态" />
+              <el-table-column property="disk_health.health_status" label="健康状态" />
+              <el-table-column property="raid_met_data.status" label="硬盘状态" />
               <!-- 新增：操作列 -->
               <el-table-column label="操作" width="120" align="center">
                 <template #default="scope">
@@ -151,34 +151,34 @@
                       <el-dropdown-menu>
                         <el-dropdown-item
                           v-if="
-                            scope.row.raidMetData.status === 'active sync' ||
-                            scope.row.raidMetData.status === 'ONLINE'
+                            scope.row.raid_met_data.status === 'active sync' ||
+                            scope.row.raid_met_data.status === 'ONLINE'
                           "
                           @click="handleKickDisk(item, scope.row)"
                           >踢盘
                         </el-dropdown-item>
                         <el-dropdown-item
-                          v-if="scope.row.raidMetData.status === 'active sync'"
+                          v-if="scope.row.raid_met_data.status === 'active sync'"
                           @click="handleDiskOrientation(item, scope.row)"
                           >定位
                         </el-dropdown-item>
 
                         <el-dropdown-item
-                          v-if="scope.row.raidMetData.status === 'active sync'"
+                          v-if="scope.row.raid_met_data.status === 'active sync'"
                           divided
                           @click="handleDiskDetail(item, scope.row)"
                           >详情
                         </el-dropdown-item>
                         <el-dropdown-item
-                          v-if="scope.row.raidMetData.status === 'removed'"
+                          v-if="scope.row.raid_met_data.status === 'removed'"
                           divided
                           @click="sortRaidImportDisk(item, scope.row)"
                           >引入
                         </el-dropdown-item>
                         <el-dropdown-item
                           v-if="
-                            scope.row.raidMetData.status === 'DEGRADED' ||
-                            scope.row.raidMetData.status === 'FAULTED'
+                            scope.row.raid_met_data.status === 'DEGRADED' ||
+                            scope.row.raid_met_data.status === 'FAULTED'
                           "
                           divided
                           @click="onlineDisk(item, scope.row)"
@@ -186,8 +186,8 @@
                         </el-dropdown-item>
                         <el-dropdown-item
                           v-if="
-                            scope.row.raidMetData.status === 'DEGRADED' ||
-                            scope.row.raidMetData.status === 'FAULTED'
+                            scope.row.raid_met_data.status === 'DEGRADED' ||
+                            scope.row.raid_met_data.status === 'FAULTED'
                           "
                           divided
                           @click="zfsReplaceDisk(item, scope.row)"
@@ -203,14 +203,14 @@
         </div>
         <!--        存储空间显示列表-->
         <div
-          v-for="spaceItem in item.storageSpaceList"
-          :key="spaceItem.volumeName"
+          v-for="spaceItem in item.storage_space_list"
+          :key="spaceItem.volume_name"
           style="margin-top: 15px; margin-left: 50px; width: 80%"
         >
           <div style="display: flex; flex-direction: row; align-items: center">
             <img
               style="width: 50px; height: 50px"
-              :src="getStorageSpaceStatusImage(spaceItem.mountStatus)"
+              :src="getStorageSpaceStatusImage(spaceItem.mount_status)"
             />
             <div
               style="
@@ -224,23 +224,23 @@
               <!-- 第一行：设置为flex布局并两端对齐 -->
               <div style="display: flex; justify-self: flex-start; width: 100%">
                 <div style="width: 60%"
-                  ><span>{{ spaceItem.spaceName }}</span></div
+                  ><span>{{ spaceItem.space_name }}</span></div
                 >
                 <div style="width: 40%; display: flex; align-items: center; /* 仅垂直居中 */">
-                  <el-progress :percentage="spaceItem.useRatio" style="width: 60%" />
+                  <el-progress :percentage="spaceItem.use_ratio" style="width: 60%" />
                 </div>
               </div>
               <!--              第二行-->
               <div style="display: flex; justify-self: flex-start; width: 100%">
                 <div style="width: 60%">
-                  <span v-if="spaceItem.mountStatus === 'MOUNTED'" style="color: #4caf50"
+                  <span v-if="spaceItem.mount_status === 'MOUNTED'" style="color: #4caf50"
                     >已挂载</span
                   >
                   <span v-else style="color: #ec6f30">异常</span>
                 </div>
                 <div style="width: 40%">
-                  <span style="color: #2b8dfa">{{ spaceItem.spaceSize }} </span>
-                  <span>| {{ spaceItem.freeSize }}可用</span>
+                  <span style="color: #2b8dfa">{{ spaceItem.space_size }} </span>
+                  <span>| {{ spaceItem.free_size }}可用</span>
                 </div>
               </div>
             </div>
@@ -254,7 +254,7 @@
                 height: 40px; /* 建议设置，否则垂直居中效果不明显 */
                 cursor: pointer; /* 鼠标悬浮显示手型，提升交互体验 */
               "
-              @click.stop="showMenu($event, 'storageSpace', spaceItem)"
+              @click.stop="showMenu($event, 'storage_space', spaceItem)"
             >
               <el-icon style="font-size: 20px">
                 <MoreFilled />
@@ -267,15 +267,15 @@
                 <span>文件系统:</span>
               </div>
               <div class="detail-value">
-                <span>{{ spaceItem.fileSystem }}</span>
+                <span>{{ spaceItem.file_system }}</span>
               </div>
             </div>
-            <div v-if="spaceItem.fileSystem === 'ZFS'" class="detail-item">
+            <div v-if="spaceItem.file_system === 'ZFS'" class="detail-item">
               <div class="detail-label">
                 <span>数据集:</span>
               </div>
               <div class="detail-value">
-                <span>{{ spaceItem.volumeName }}</span>
+                <span>{{ spaceItem.volume_name }}</span>
               </div>
             </div>
             <div class="detail-item">
@@ -283,7 +283,7 @@
                 <span>挂载点:</span>
               </div>
               <div class="detail-value">
-                <span>{{ spaceItem.mountPath }}</span>
+                <span>{{ spaceItem.mount_path }}</span>
               </div>
             </div>
             <div class="detail-item">
@@ -291,7 +291,7 @@
                 <span>挂载状态:</span>
               </div>
               <div class="detail-value">
-                <span>{{ spaceItem.mountStatus }}</span>
+                <span>{{ spaceItem.mount_status }}</span>
               </div>
             </div>
           </div>
@@ -390,7 +390,7 @@
    * 右键菜单选项配置
    */
   const menuItems = computed((): MenuItemType[] => {
-    if (menuContainer.value === 'storagePool') {
+    if (menuContainer.value === 'storage_pool') {
       return [
         {
           key: 'raid_mount',
@@ -409,7 +409,7 @@
           showLine: true
         }
       ]
-    } else if (menuContainer.value === 'storageSpace') {
+    } else if (menuContainer.value === 'storage_space') {
       return [
         {
           key: 'space_mount',
@@ -442,20 +442,20 @@
     if (menuItemData.value) {
       switch (item.key) {
         case 'raid_mount':
-          if (menuItemData.value.poolType === 'ZFS') {
+          if (menuItemData.value.pool_type === 'ZFS') {
             let dto: Api.Dto.ImportZPoolDto = {
-              UUID: menuItemData.value.UUID,
-              poolName: menuItemData.value.poolName,
-              devicePath: menuItemData.value.vgName
+              uuid: menuItemData.value.uuid,
+              pool_name: menuItemData.value.pool_name,
+              device_path: menuItemData.value.vg_name
             }
             fetchImportZPool(dto).then(() => {
               refreshStorageSpaceData()
             })
           } else {
             let dto: Api.Dto.ReloadSoftRaidDto = {
-              UUID: menuItemData.value.raidDetailInfo.UUID,
-              devicePath: menuItemData.value.raidDetailInfo.devicePath,
-              diskDeviceList: menuItemData.value.raidDetailInfo.diskDeviceList
+              uuid: menuItemData.value.raid_detail_info.uuid,
+              device_path: menuItemData.value.raid_detail_info.device_path,
+              disk_device_list: menuItemData.value.raid_detail_info.disk_device_list
             }
             fetchReloadSoftRaid(dto).then(() => {
               refreshStorageSpaceData()
@@ -463,19 +463,19 @@
           }
           break
         case 'raid_umount':
-          if (menuItemData.value.poolType === 'ZFS') {
+          if (menuItemData.value.pool_type === 'ZFS') {
             let dto: Api.Dto.StopZPool = {
-              UUID: menuItemData.value.UUID,
-              poolName: menuItemData.value.poolName,
-              devicePath: menuItemData.value.vgName
+              uuid: menuItemData.value.uuid,
+              pool_name: menuItemData.value.pool_name,
+              device_path: menuItemData.value.vg_name
             }
             fetchStopZPool(dto).then(() => {
               refreshStorageSpaceData()
             })
           } else {
             let dto: Api.Dto.StopSoftRaidDto = {
-              UUID: menuItemData.value.raidDetailInfo.UUID,
-              devicePath: menuItemData.value.raidDetailInfo.devicePath
+              uuid: menuItemData.value.raid_detail_info.uuid,
+              device_path: menuItemData.value.raid_detail_info.device_path
             }
             fetchStopSoftRaid(dto).then(() => {
               refreshStorageSpaceData()
@@ -483,20 +483,20 @@
           }
           break
         case 'raid_destroy':
-          if (menuItemData.value.poolType === 'ZFS') {
+          if (menuItemData.value.pool_type === 'ZFS') {
             let dto: Api.Dto.DestroyZPool = {
-              UUID: menuItemData.value.UUID,
-              poolName: menuItemData.value.poolName,
-              devicePath: menuItemData.value.vgName
+              uuid: menuItemData.value.uuid,
+              pool_name: menuItemData.value.pool_name,
+              device_path: menuItemData.value.vg_name
             }
             fetchDestroyZPool(dto).then(() => {
               refreshStorageSpaceData()
             })
           } else {
             let dto: Api.Dto.DestroySoftRaidDto = {
-              UUID: menuItemData.value.raidDetailInfo.UUID,
-              devicePath: menuItemData.value.raidDetailInfo.devicePath,
-              diskDeviceList: menuItemData.value.raidDetailInfo.diskDeviceList
+              uuid: menuItemData.value.raid_detail_info.uuid,
+              device_path: menuItemData.value.raid_detail_info.device_path,
+              disk_device_list: menuItemData.value.raid_detail_info.disk_device_list
             }
             fetchDestroySoftRaid(dto).then(() => {
               refreshStorageSpaceData()
@@ -521,9 +521,9 @@
   //  存储空间的挂载
   const storageSpaceMount = (menuItemData: any) => {
     const mountDto = ref<Api.Dto.MountStorageSpaceDto>({
-      fileSystem: menuItemData.fileSystem,
-      vgName: menuItemData?.vgName,
-      volumeName: menuItemData?.volumeName
+      file_system: menuItemData.file_system,
+      vg_name: menuItemData?.vg_name,
+      volume_name: menuItemData?.volume_name
     })
     fetchMountStorageSpace(mountDto.value)
       .then((res) => {
@@ -537,9 +537,9 @@
   // 存储空间的卸载
   const storageSpaceUmount = (menuItemData: any) => {
     const mountDto = ref<Api.Dto.UmountStorageSpaceDto>({
-      fileSystem: menuItemData.fileSystem,
-      vgName: menuItemData?.vgName,
-      volumeName: menuItemData?.volumeName
+      file_system: menuItemData.file_system,
+      vg_name: menuItemData?.vg_name,
+      volume_name: menuItemData?.volume_name
     })
     fetchUmountStorageSpace(mountDto.value)
       .then((res) => {
@@ -555,9 +555,9 @@
   // 存储空间的卸载
   const destroyStorageSpace = (menuItemData: any) => {
     const paramsDto = ref<Api.Dto.DestroyStorageSpace>({
-      fileSystem: menuItemData.fileSystem,
-      vgName: menuItemData?.vgName,
-      volumeName: menuItemData?.volumeName
+      file_system: menuItemData.file_system,
+      vg_name: menuItemData?.vg_name,
+      volume_name: menuItemData?.volume_name
     })
     fetchDestroyStorageSpace(paramsDto.value)
       .then((res) => {
@@ -602,24 +602,24 @@
   }
 
   interface PoolKickDiskParams {
-    poolName: string
-    poolType: string
+    pool_name: string
+    pool_type: string
     grade: string
-    diskDevice: string
-    raidDevice: string
-    serialNumber: string
+    disk_device: string
+    raid_device: string
+    serial_number: string
     wwn: string
   }
   // 踢盘
   const handleKickDisk = (poolItem: any, row: any) => {
     // 在这里写你的编辑逻辑
     const params: PoolKickDiskParams = {
-      poolName: poolItem.poolName,
-      poolType: poolItem.poolType,
-      grade: poolItem.raidDetailInfo.grade,
-      diskDevice: row.devicePath,
-      raidDevice: poolItem.raidDetailInfo.devicePath,
-      serialNumber: row.serialNumber,
+      pool_name: poolItem.pool_name,
+      pool_type: poolItem.pool_type,
+      grade: poolItem.raid_detail_info.grade,
+      disk_device: row.device_path,
+      raid_device: poolItem.raid_detail_info.device_path,
+      serial_number: row.serial_number,
       wwn: row.wwn
     }
     fetchPoolKickDisk(params).then(() => {
@@ -650,11 +650,11 @@
   //  zfs存储池重新上线磁盘
   const onlineDisk = (poolItem: any, row: any) => {
     const params = {
-      poolName: poolItem.poolName,
-      poolType: poolItem.poolType,
-      grade: poolItem.raidDetailInfo.grade,
-      raidDevicePath: poolItem.raidDetailInfo.devicePath,
-      diskDeviceBasic: row
+      pool_name: poolItem.pool_name,
+      pool_type: poolItem.pool_type,
+      grade: poolItem.raid_detail_info.grade,
+      raid_device_path: poolItem.raid_detail_info.device_path,
+      disk_device_basic: row
     }
     fetchPoolImportDisk(params).then(() => {
       // 页面刷新一下

@@ -3,11 +3,11 @@ export class SysNotify {
   // 通知主键ID
   id: number
   // 接收用户UID
-  receiverUid: number
+  receiver_uid: number
   // 所属模块 user/file/storage/system
   module: string
   // 消息类型
-  notifyType: number
+  notify_type: number
   // 消息优先级
   priority: number
   // 消息标题
@@ -15,38 +15,38 @@ export class SysNotify {
   // 消息内容
   content: string
   // 是否已读 0未读 1已读
-  isRead: number
+  is_read: number
   // 消息产生时间
-  notifyTime: string
+  notify_time: string
   // 读取时间，可为空
-  readTime?: string
+  read_time?: string
   // 扩展JSON参数
-  extraData?: string
+  extra_data?: string
   // 发送人UID，系统消息为null/0
-  creatorUid?: number
+  creator_uid?: number
   // 软删除 0正常 1删除
-  delFlag: number
+  del_flag: number
   // 记录创建时间
-  createAt: string
+  create_at: string
   // 记录更新时间
-  updateAt: string
+  update_at: string
 
   constructor(data?: Partial<SysNotify>) {
     this.id = data?.id ?? 0
-    this.receiverUid = data?.receiverUid ?? 0
+    this.receiver_uid = data?.receiver_uid ?? 0
     this.module = data?.module ?? ''
-    this.notifyType = data?.notifyType ?? 0
+    this.notify_type = data?.notify_type ?? 0
     this.priority = data?.priority ?? 0
     this.title = data?.title ?? ''
     this.content = data?.content ?? ''
-    this.isRead = data?.isRead ?? 0
-    this.notifyTime = data?.notifyTime ?? ''
-    this.readTime = data?.readTime
-    this.extraData = data?.extraData
-    this.creatorUid = data?.creatorUid
-    this.delFlag = data?.delFlag ?? 0
-    this.createAt = data?.createAt ?? ''
-    this.updateAt = data?.updateAt ?? ''
+    this.is_read = data?.is_read ?? 0
+    this.notify_time = data?.notify_time ?? ''
+    this.read_time = data?.read_time
+    this.extra_data = data?.extra_data
+    this.creator_uid = data?.creator_uid
+    this.del_flag = data?.del_flag ?? 0
+    this.create_at = data?.create_at ?? ''
+    this.update_at = data?.update_at ?? ''
   }
 }
 
@@ -73,13 +73,13 @@ export class SSEEvent {
 export type NoticeType = 'warning' | 'error' | 'success' | 'notice' | 'unknown'
 
 export interface FileUserInfo {
-  userName: string
+  user_name: string
   uid: number
-  userAlias: string
-  userEmail: string
-  groupName: string
+  user_alias: string
+  user_email: string
+  group_name: string
   gid: number
-  groupAlias: string
+  group_alias: string
 }
 
 // 文件属性信息
@@ -87,10 +87,10 @@ export interface FileAttribute {
   name: string
   path: string
   permission: string
-  modifyTime: string
-  isDir: boolean
-  totalBytes: number
-  totalDirs: number
-  totalFiles: number
-  userInfo?: FileUserInfo
+  modify_time: string
+  is_dir: boolean
+  total_bytes: number
+  total_dirs: number
+  total_files: number
+  user_info?: FileUserInfo
 }

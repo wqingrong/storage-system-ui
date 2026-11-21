@@ -107,7 +107,7 @@
         <div class="menu-item" @click="contextMenuRename">重命名</div>
         <div class="divider"></div>
         <div class="menu-item" @click="contextMenuComputeFileAttribute">属性</div>
-        <div v-if="rightClickRow?.isDir" class="menu-item" @click="contextMenuOpenDir"
+        <div v-if="rightClickRow?.is_dir" class="menu-item" @click="contextMenuOpenDir"
           >进入文件夹</div
         >
       </div>
@@ -115,7 +115,7 @@
       <create-dir-dialog
         v-model:visible="createDirVisible"
         type="create"
-        :father-path="currentPathName ? currentPathName : ''"
+        :father_path="currentPathName ? currentPathName : ''"
         @create-directory="submitCreateDirectory"
       />
       <rename-dialog
@@ -221,7 +221,7 @@
   // 右键菜单 - 进入文件夹
   const contextMenuOpenDir = async () => {
     contextMenuVisible.value = false
-    if (!rightClickRow.value || !rightClickRow.value.isDir) return
+    if (!rightClickRow.value || !rightClickRow.value.is_dir) return
     await dbClickWorkSpaceFile(rightClickRow.value)
   }
 
@@ -237,27 +237,27 @@
 
   interface FileListParams {
     path: string
-    sortField: number
-    sortType: string
+    sort_field: number
+    sort_type: string
   }
 
   const workSpaceFileInfoParams = ref<FileListParams>({
     path: '',
-    sortField: 1,
-    sortType: SortType.ASC
+    sort_field: 1,
+    sort_type: SortType.ASC
   })
 
   class FileInfo {
     id: string
     name: string
     size: string
-    totalBytes: number
-    isDir: boolean
+    total_bytes: number
+    is_dir: boolean
     path: string
     ownerName: string
-    groupName: string
+    group_name: string
     permission: string
-    modifyTime: string
+    modify_time: string
     children: any
     extension: string
 
@@ -266,26 +266,26 @@
       id: string = '',
       name: string = '',
       size: string = '',
-      isDir: boolean = false,
+      is_dir: boolean = false,
       path: string = '',
       ownerName: string = '',
-      groupName: string = '',
+      group_name: string = '',
       permission: string = '',
-      modifyTime: string = '',
+      modify_time: string = '',
       extension: string = '',
-      totalBytes: number = 0,
+      total_bytes: number = 0,
       children: any = []
     ) {
       this.id = id
       this.name = name
-      this.totalBytes = totalBytes
+      this.total_bytes = total_bytes
       this.size = size
-      this.isDir = isDir
+      this.is_dir = is_dir
       this.path = path
       this.ownerName = ownerName
-      this.groupName = groupName
+      this.group_name = group_name
       this.permission = permission
-      this.modifyTime = modifyTime
+      this.modify_time = modify_time
       this.children = children
       this.extension = extension
     }
@@ -299,7 +299,7 @@
     if (selectionFileInfoRows.value.length === 0) return
 
     const rows = selectionFileInfoRows.value.map((row) => ({ ...row }))
-    const dirCount = rows.filter((row) => row.isDir).length
+    const dirCount = rows.filter((row) => row.is_dir).length
     const fileCount = rows.length - dirCount
 
     const typeParts: string[] = []
@@ -332,7 +332,7 @@
 
     deleteSubmitting.value = true
     try {
-      await fetchSubmitDeleteDirectory({ pathList: rows.map((item) => item.path) })
+      await fetchSubmitDeleteDirectory({ path_list: rows.map((item) => item.path) })
       // 删除是异步任务，这里只把列表拉一次；稍后用户刷新即可看到最终结果
       selectionFileInfoRows.value = []
       refreshData()
@@ -389,7 +389,7 @@
 
       // 目录重命名后 id（加密路径）会变：只改字段会让 node-key 停在旧值，
       // 必须删掉旧节点再按新数据插入，子节点丢弃等展开时按新路径重拉
-      if (renamed.isDir) {
+      if (renamed.is_dir) {
         const node = treeRef.value?.getNode(body.id)
         if (node) {
           const parentData = node.parent?.data
@@ -442,8 +442,8 @@
       path: node.path,
       size: 1,
       current: 1,
-      sortField: FileStoryField.NAME,
-      sortType: SortType.ASC
+      sort_field: FileStoryField.NAME,
+      sort_type: SortType.ASC
     })
 
     if (res.records) {
@@ -479,7 +479,7 @@
   }
 
   const dbClickWorkSpaceFile = async (row: FileInfo) => {
-    if (!row.isDir) return
+    if (!row.is_dir) return
     let targetNode = treeRef.value.getNode(row.id)
 
     if (targetNode) {
@@ -505,26 +505,26 @@
   // 监听排序字段的变化
   const handleSortChange = (field: any) => {
     console.log(field)
-    const sortParams = { sortField: FileStoryField.NAME, sortType: SortType.ASC }
+    const sortParams = { sort_field: FileStoryField.NAME, sort_type: SortType.ASC }
     switch (field.prop) {
       case 'name':
-        sortParams.sortField = FileStoryField.NAME
+        sortParams.sort_field = FileStoryField.NAME
         break
       case 'size':
-        sortParams.sortField = FileStoryField.SIZE
+        sortParams.sort_field = FileStoryField.SIZE
         break
-      case 'modifyTime':
-        sortParams.sortField = FileStoryField.MODIFY_TIME
+      case 'modify_time':
+        sortParams.sort_field = FileStoryField.MODIFY_TIME
         break
       default:
         break
     }
     if (field.order) {
       if (field.order === 'ascending') {
-        sortParams.sortType = SortType.ASC
+        sortParams.sort_type = SortType.ASC
       }
       if (field.order === 'descending') {
-        sortParams.sortType = SortType.DESC
+        sortParams.sort_type = SortType.DESC
       }
     }
     Object.assign(searchParams, sortParams)
@@ -566,7 +566,7 @@
           sortable: 'custom',
           formatter: (row: any) => {
             // 判断是文件夹还是文件
-            const isFolder = row.isDir
+            const isFolder = row.is_dir
             const iconColor = isFolder ? '#E6A23C' : '#909399'
             const iconName = isFolder ? Folder : Document
 
@@ -589,7 +589,7 @@
         {
           prop: 'extension',
           label: '类型',
-          formatter: (row: any) => (row.isDir ? '文件夹' : row.extension)
+          formatter: (row: any) => (row.is_dir ? '文件夹' : row.extension)
         },
         {
           prop: 'permission',
@@ -601,7 +601,7 @@
           sortable: 'custom'
         },
         {
-          prop: 'modifyTime',
+          prop: 'modify_time',
           label: '修改时间',
           sortable: 'custom'
         }

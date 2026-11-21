@@ -13,8 +13,8 @@
           @click="handleGroupCardClick(item)"
         >
           <div>
-            <div style="font-size: 17px">{{ item.groupName }}</div>
-            <div style="font-size: 14px">{{ item.groupName }}描述信息...</div>
+            <div style="font-size: 17px">{{ item.group_name }}</div>
+            <div style="font-size: 14px">{{ item.group_name }}描述信息...</div>
           </div>
         </el-card>
       </ElRow>

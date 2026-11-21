@@ -2,7 +2,7 @@
   <ArtBasicBanner
     class="banner"
     height="13.3rem"
-    :title="`欢迎回来 ${userInfo.userName}`"
+    :title="`欢迎回来 ${user_info.user_name}`"
     backgroundColor="var(--el-color-primary-light-9)"
     titleColor="var(--art-gray-900)"
     :decoration="false"
@@ -55,7 +55,7 @@
   /**
    * 获取当前用户信息
    */
-  const userInfo = computed(() => userStore.getUserInfo)
+  const user_info = computed(() => userStore.getUserInfo)
 
   /**
    * 处理横幅点击事件

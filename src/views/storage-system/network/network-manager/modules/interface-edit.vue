@@ -15,7 +15,7 @@
             <div style="margin-bottom: 10px">
               <!-- DHCP/手动单选 -->
               <el-radio-group
-                v-model="formData.ipv4Method"
+                v-model="formData.ipv4_method"
                 style="
                   display: flex;
                   flex-direction: column;
@@ -31,18 +31,18 @@
             <!-- IP地址 -->
             <el-form-item label="IP 地址:" label-position="left">
               <el-input
-                v-model="formData.ipv4Addresses[0].address"
+                v-model="formData.ipv4_addresses[0].address"
                 placeholder="192.168.10.111"
-                :disabled="formData.ipv4Method === 'dhcp'"
+                :disabled="formData.ipv4_method === 'dhcp'"
               />
             </el-form-item>
 
             <!-- 子网掩码 -->
             <el-form-item label="子网掩码 (mask):" label-position="left">
               <el-input
-                v-model="formData.ipv4Addresses[0].mask"
+                v-model="formData.ipv4_addresses[0].mask"
                 placeholder="255.255.255.0"
-                :disabled="formData.ipv4Method === 'dhcp'"
+                :disabled="formData.ipv4_method === 'dhcp'"
               />
             </el-form-item>
 
@@ -52,7 +52,7 @@
                 <el-input
                   v-model="formData.gateway4"
                   placeholder="192.168.10.1"
-                  :disabled="formData.ipv4Method === 'dhcp'"
+                  :disabled="formData.ipv4_method === 'dhcp'"
                 />
                 <el-tooltip content="网关说明：访问跨网段流量出口地址" placement="right">
                   <el-icon class="tip-icon">
@@ -67,7 +67,7 @@
               <el-input
                 v-model="dnsInputText"
                 placeholder="多个DNS用英文逗号分隔，如 192.168.10.1,223.5.5.5"
-                :disabled="formData.ipv4Method === 'dhcp'"
+                :disabled="formData.ipv4_method === 'dhcp'"
                 @blur="handleDnsInputConfirm"
                 @keyup.enter="handleDnsInputConfirm"
                 clearable
@@ -120,7 +120,7 @@
   const handleDnsInputConfirm = () => {
     const raw = dnsInputText.value.trim()
     if (!raw) {
-      formData.value.dnsServers = []
+      formData.value.dns_servers = []
       return
     }
     // 按英文逗号分割、去空格、过滤空字符串
@@ -129,7 +129,7 @@
       .map((item) => item.trim())
       .filter((item) => item.length > 0)
     // 去重后赋值给数组
-    formData.value.dnsServers = [...new Set(dnsList)]
+    formData.value.dns_servers = [...new Set(dnsList)]
   }
 
   // 父组件传入控制弹窗显示
@@ -151,11 +151,11 @@
     name: '',
     type: InterfaceType.ETHERNET,
     state: InterfaceState.UP,
-    macAddress: '',
+    mac_address: '',
     description: '',
     namespace: '',
     speed: '',
-    ipv4Addresses: [
+    ipv4_addresses: [
       {
         address: '',
         prefix: '',
@@ -164,23 +164,23 @@
         version: IPVersion.IPv4
       }
     ],
-    ipv6Addresses: [],
-    ipv4Method: AddressMethod.STATIC,
-    ipv6Method: AddressMethod.NONE,
+    ipv6_addresses: [],
+    ipv4_method: AddressMethod.STATIC,
+    ipv6_method: AddressMethod.NONE,
     gateway4: '',
     gateway6: '',
     routes: [],
-    dnsServers: [],
-    dnsSearchDomains: [],
+    dns_servers: [],
+    dns_search_domains: [],
     mtu: 1500,
     enabled: true,
-    autoStart: true,
-    vlanId: 0,
-    parentInterface: '',
-    updatedAt: null,
-    createdAt: null,
-    isExpanded: true,
-    bonder: { mode: BondMode.BOND_MODE_UNKNOWN, slaveInterfaces: [] }
+    auto_start: true,
+    vlan_id: 0,
+    parent_interface: '',
+    updated_at: null,
+    created_at: null,
+    is_expanded: true,
+    bonder: { mode: BondMode.BOND_MODE_UNKNOWN, slave_interfaces: [] }
   })
 
   /** 打开弹窗时的配置快照，用于比对「改前 / 改后」的地址变化 */
@@ -188,7 +188,7 @@
   /** 提交中，避免重复点击 */
   const submitting = ref(false)
 
-  /** 深拷贝：表单里的 ipv4Addresses 是数组，浅拷贝会直接改写父组件的行数据 */
+  /** 深拷贝：表单里的 ipv4_addresses 是数组，浅拷贝会直接改写父组件的行数据 */
   const cloneConfig = (value: NetworkInterface): NetworkInterface =>
     JSON.parse(JSON.stringify(value)) as NetworkInterface
 
@@ -200,12 +200,12 @@
       dialogVisible.value = val
       if (!val || !props.editData) return
       // 打开弹窗时重置表单：先留一份快照，再深拷贝进表单。
-      // 若像原来那样 Object.assign 直接铺开，ipv4Addresses 会与父组件共用同一个
+      // 若像原来那样 Object.assign 直接铺开，ipv4_addresses 会与父组件共用同一个
       // 数组引用，用户在弹窗里一改 IP，父组件的行数据就被同步改掉，"改前的地址"
       // 也就没有了，切换地址时无从比对。
       const snapshot = cloneConfig(props.editData as unknown as NetworkInterface)
       originConfig.value = snapshot
-      dnsInputText.value = snapshot.dnsServers ? snapshot.dnsServers.join(',') : ''
+      dnsInputText.value = snapshot.dns_servers ? snapshot.dns_servers.join(',') : ''
       Object.assign(formData.value, cloneConfig(snapshot))
     },
     { immediate: true }

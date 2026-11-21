@@ -8,7 +8,7 @@
     <div class="version-content">
       <div class="version-item">
         <span class="item-label">产品名称</span>
-        <span class="item-value">{{ data.productName }}</span>
+        <span class="item-value">{{ data.product_name }}</span>
       </div>
       <div class="version-item">
         <span class="item-label">版本号</span>
@@ -16,17 +16,17 @@
       </div>
       <div class="version-item">
         <span class="item-label">版本别名</span>
-        <span class="item-value">{{ data.versionAlias }}</span>
+        <span class="item-value">{{ data.version_alias }}</span>
       </div>
       <div class="version-item">
         <span class="item-label">构建类型</span>
         <span class="item-value">
-          <el-tag :type="buildTypeTag" size="small">{{ data.buildType }}</el-tag>
+          <el-tag :type="buildTypeTag" size="small">{{ data.build_type }}</el-tag>
         </span>
       </div>
       <div class="version-item">
         <span class="item-label">硬件型号</span>
-        <span class="item-value">{{ data.productModel }}</span>
+        <span class="item-value">{{ data.product_model }}</span>
       </div>
       <div class="version-item">
         <span class="item-label">序列号</span>
@@ -34,7 +34,7 @@
       </div>
       <div class="version-item">
         <span class="item-label">编译时间</span>
-        <span class="item-value">{{ data.buildTime }}</span>
+        <span class="item-value">{{ data.build_time }}</span>
       </div>
     </div>
 
@@ -92,12 +92,12 @@
 
   const data = reactive<VersionView>({
     version: '',
-    productName: '',
-    productModel: '',
+    product_name: '',
+    product_model: '',
     serial: '',
-    versionAlias: '',
-    buildType: 'dev',
-    buildTime: ''
+    version_alias: '',
+    build_type: 'dev',
+    build_time: ''
   })
 
   const buildTypeTag = computed(() => {
@@ -106,7 +106,7 @@
       beta: 'warning',
       dev: 'danger'
     }
-    return map[data.buildType] || 'info'
+    return map[data.build_type] || 'info'
   })
 
   const fetchData = async () => {

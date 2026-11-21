@@ -14,7 +14,7 @@
         <el-table-column type="selection" width="55" />
         <el-table-column property="device" label="盘符" width="120" />
         <el-table-column property="model" label="型号" width="250" />
-        <el-table-column property="totalSize" label="容量" />
+        <el-table-column property="total_size" label="容量" />
       </el-table>
     </div>
   </el-dialog>
@@ -26,7 +26,7 @@
 
   interface Props {
     advancedSetupVisible: boolean
-    diskDeviceList: Disk.Device.DeviceMessage[]
+    disk_device_list: Disk.Device.DeviceMessage[]
     softRiadFormData: Disk.Device.CreateStoragePoolDto
   }
 
@@ -48,9 +48,9 @@
         spareDiskList.value = []
         dialogVisible.value = newVal
         // 这里要对热备盘进行单独判断显示,只有不在选中的磁盘中的盘才可以选择..
-        props.diskDeviceList.forEach((item) => {
+        props.disk_device_list.forEach((item) => {
           if (
-            !props.softRiadFormData.diskDeviceList.some((target) => target.device === item.device)
+            !props.softRiadFormData.disk_device_list.some((target) => target.device === item.device)
           ) {
             spareDiskList.value.push(item)
           }
@@ -58,8 +58,8 @@
         resetLock.value = false
         // 恢复之前选中的热备盘（关键修复）
         setTimeout(() => {
-          if (props.softRiadFormData.spareDeviceList?.length) {
-            props.softRiadFormData.spareDeviceList.forEach((item) => {
+          if (props.softRiadFormData.spare_device_list?.length) {
+            props.softRiadFormData.spare_device_list.forEach((item) => {
               spareTableRef.value?.toggleRowSelection(item, true)
             })
           }
@@ -71,7 +71,7 @@
   const handleSelectionChange = (val: Disk.Device.DeviceMessage[]) => {
     if (!resetLock.value) return
     let formData = { ...props.softRiadFormData }
-    formData.spareDeviceList = val
+    formData.spare_device_list = val
     emit('update:softRiadFormData', formData)
   }
   // 关闭弹窗

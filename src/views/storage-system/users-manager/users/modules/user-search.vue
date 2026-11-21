@@ -31,21 +31,21 @@
 
   // 校验规则
   const rules = {
-    // userName: [{ required: true, message: '请输入用户名', trigger: 'blur' }]
+    // user_name: [{ required: true, message: '请输入用户名', trigger: 'blur' }]
   }
 
   // 表单配置
   const formItems = computed(() => [
     {
       label: '用户名',
-      key: 'userName',
+      key: 'user_name',
       type: 'input',
       placeholder: '请输入用户名',
       clearable: true
     },
     {
       label: '用户别名',
-      key: 'userAlias',
+      key: 'user_alias',
       type: 'input',
       placeholder: '请输入用户名',
       clearable: true

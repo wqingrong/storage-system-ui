@@ -101,7 +101,7 @@
     const row = props.userData
 
     Object.assign(formData, {
-      username: isEdit && row ? row.userName || '' : '',
+      username: isEdit && row ? row.user_name || '' : '',
       phone: isEdit && row ? row.userPhone || '' : '',
       gender: isEdit && row ? row.userGender || '男' : '男',
       role: isEdit && row ? (Array.isArray(row.userRoles) ? row.userRoles : []) : []

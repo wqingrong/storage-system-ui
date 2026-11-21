@@ -35,9 +35,9 @@
   defineOptions({ name: 'OperationLogger' })
   // 搜索表单
   const loggerSearchForm = ref({
-    logType: '',
-    operationMessage_Zh: '',
-    operationOwner: ''
+    log_type: '',
+    operation_message_zh: '',
+    operation_owner: ''
   })
 
   const {
@@ -62,21 +62,21 @@
       columnsFactory: () => [
         { type: 'index', width: 60, label: '序号' }, // 序号
         {
-          prop: 'logType',
+          prop: 'log_type',
           label: '日志类型',
           width: 200
         },
         {
-          prop: 'operationMessage_Zh',
+          prop: 'operation_message_zh',
           label: '日志信息',
           width: 600
         },
         {
-          prop: 'operationOwner',
+          prop: 'operation_owner',
           label: '操作用户'
         },
         {
-          prop: 'operationTime',
+          prop: 'operation_time',
           label: '操作时间'
         }
       ]

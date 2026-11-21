@@ -5,15 +5,15 @@ export interface VersionView {
   /** 语义化版本 主.次.补丁，升级比对核心 */
   version: string
   /** 产品名称 */
-  productName: string
+  product_name: string
   /** 硬件型号，升级时用来做固件兼容性校验 */
-  productModel: string
+  product_model: string
   /** 序列号,唯一表示 */
   serial: string
   /** 版本别名，给人看 */
-  versionAlias: string
+  version_alias: string
   /** 构建类型 */
-  buildType: BuildType
+  build_type: BuildType
   /** 编译时间 */
-  buildTime: string
+  build_time: string
 }

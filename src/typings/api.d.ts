@@ -10,21 +10,21 @@ declare namespace Api {
   //  接口参数实体类型的包装
   namespace Dto {
     interface MountStorageSpaceDto {
-      fileSystem: string
-      vgName: string
-      volumeName: string
+      file_system: string
+      vg_name: string
+      volume_name: string
     }
 
     interface UmountStorageSpaceDto {
-      fileSystem: string
-      vgName: string
-      volumeName: string
+      file_system: string
+      vg_name: string
+      volume_name: string
     }
 
     interface DestroyStorageSpace {
-      fileSystem: string
-      vgName: string
-      volumeName: string
+      file_system: string
+      vg_name: string
+      volume_name: string
     }
 
     //  获取用户组列表的请求参数
@@ -32,172 +32,172 @@ declare namespace Api {
       current: number
       size: number
       gid: number
-      groupName: string
+      group_name: string
       sort: string // 排序的字段
-      orderBy: string // 升序asc 还是降序 desc
+      order_by: string // 升序asc 还是降序 desc
     }
 
     interface QueryUserListDto {
-      userName: string
-      userAlias: string
+      user_name: string
+      user_alias: string
       current: number
       size: number
-      orderBy: string
+      order_by: string
       sort: string
     }
 
     // 添加用户组的参数信息
     interface SysGroupDto {
-      groupName: string
-      groupAlias: string
-      groupDesc: string
+      group_name: string
+      group_alias: string
+      group_desc: string
     }
     // 系统用户的表单信息
     interface SysUserFormDto {
       uid: number
-      userName: string
-      userAlias: string
-      userDesc: string
+      user_name: string
+      user_alias: string
+      user_desc: string
       password: string
-      masterGroup: Sys.SysGroup
-      slaveGroupList: Sys.SysGroup[]
+      master_group: Sys.SysGroup
+      slave_group_list: Sys.SysGroup[]
     }
 
     // 删除用户信息的参数
     interface DeleteUserDto {
       uid: number
-      userName: string
+      user_name: string
     }
 
     // 删除用户组参数信息
     interface DeleteSysGroupDto {
       gid: number
-      groupName: string
+      group_name: string
     }
 
     // 创建共享目录的dto
     interface NewShareFolderDto {
-      mountPath: string
-      folderName: string
-      folderPath: string
+      mount_path: string
+      folder_name: string
+      folder_path: string
     }
 
     interface ReloadSoftRaidDto {
-      UUID: string
-      devicePath: string
-      diskDeviceList: Disk.Device.DiskDeviceDetail[]
+      uuid: string
+      device_path: string
+      disk_device_list: Disk.Device.DiskDeviceDetail[]
     }
     interface ImportZPoolDto {
-      UUID: string
-      devicePath: string
-      poolName: string
+      uuid: string
+      device_path: string
+      pool_name: string
     }
 
     interface StopZPool {
-      UUID: string
-      devicePath: string
-      poolName: string
+      uuid: string
+      device_path: string
+      pool_name: string
     }
 
     interface DestroyZPool {
-      UUID: string
-      devicePath: string
-      poolName: string
+      uuid: string
+      device_path: string
+      pool_name: string
     }
 
     interface StopSoftRaidDto {
-      UUID: string
-      devicePath: string
+      uuid: string
+      device_path: string
     }
     interface DestroySoftRaidDto {
-      UUID: string
-      devicePath: string
-      diskDeviceList: Disk.Device.DiskDeviceDetail[]
+      uuid: string
+      device_path: string
+      disk_device_list: Disk.Device.DiskDeviceDetail[]
     }
   }
   namespace Sys {
     // 基本权限
     interface BasicPermission {
-      RO: string
-      RW: string
-      FB: string
+      ro: string
+      rw: string
+      fb: string
     }
     // 自定权限
     // interface CustomPermission {}
 
     interface Folder {
-      mountPath: string
-      folderName: string
-      folderPath: string
-      modifyTime: string
-      ownerUser: string
-      ownerGroup: string
+      mount_path: string
+      folder_name: string
+      folder_path: string
+      modify_time: string
+      owner_user: string
+      owner_group: string
     }
     interface SambaRecycle {
-      recyclePath: string
+      recycle_path: string
     }
     interface SambaPermission {
-      writeUserList: string[]
-      writeGroupList: string[]
-      readUserList: string[]
-      readGroupList: string[]
+      write_user_list: string[]
+      write_group_list: string[]
+      read_user_list: string[]
+      read_group_list: string[]
     }
     interface SambaShareFolderConfig {
-      folderPath: string
+      folder_path: string
       recycle: SambaRecycle
-      shareName: string
+      share_name: string
       permission: SambaPermission
     }
     interface ShareFolder {
-      storageSpace: Disk.Device.StorageSpace
+      storage_space: Disk.Device.StorageSpace
       folder: Folder
-      sambaShareFolderConfig: SambaShareFolderConfig
-      nfsShareFolderConfig: NFSShareFolderConfig
+      samba_share_folder_config: SambaShareFolderConfig
+      nfs_share_folder_config: NFSShareFolderConfig
       folderDesc: string
-      shareProtocol: string
-      isExpanded: boolean
+      share_protocol: string
+      is_expanded: boolean
     }
 
     type ShareFolderList = Api.Common.PaginatedResponse<ShareFolder>
 
     interface SysUser {
-      userName: string
-      userAlias: string
+      user_name: string
+      user_alias: string
       uid: number
-      masterGroup: Api.Sys.SysGroup
-      userDesc: string
+      master_group: Api.Sys.SysGroup
+      user_desc: string
       shell: string
       password: string
-      createTime: string
-      slaveGroupList: Api.Sys.SysGroup[]
-      basicPermission: BasicPermission
+      create_time: string
+      slave_group_list: Api.Sys.SysGroup[]
+      basic_permission: BasicPermission
     }
 
     interface SysGroup {
-      groupName: string
-      groupAlias: string
-      createTime: string
-      groupDesc: string
+      group_name: string
+      group_alias: string
+      create_time: string
+      group_desc: string
       gid: number
-      totalPeople: number
-      basicPermission: BasicPermission
+      total_people: number
+      basic_permission: BasicPermission
     }
     // 操作日志的基本格式
     interface OperationLogger {
       id: number
-      logType: string
+      log_type: string
       optionOwner: string
-      operationMessage_Zh: string
-      operationMessage_En: string
-      operationTime: string
+      operation_message_zh: string
+      operation_message_en: string
+      operation_time: string
     }
     // 搜索日志的参数的数据结构
     interface SearchOperationLoggerParams {
-      logType: string
+      log_type: string
       optionOwner: string
-      operationMessage_Zh: string
-      operationMessage_En: string
-      operationTime: string
+      operation_message_zh: string
+      operation_message_en: string
+      operation_time: string
     }
 
     /** 用户搜索日志的参数*/
@@ -210,52 +210,52 @@ declare namespace Api {
       running: boolean
       enabled: boolean
       threads: number
-      supportVersion: string
-      lockPort: number
-      mountedPort: number
-      statPort: number
+      support_version: string
+      lock_port: number
+      mounted_port: number
+      stat_port: number
     }
   }
   // 监控信息
   namespace Monitor {
     interface CPUItemStatusInfo {
-      usageRate: number
-      idleRate: number
-      cpuIndex: string
-      currentTime: string
+      usage_rate: number
+      idle_rate: number
+      cpu_index: string
+      current_time: string
     }
     // cpu监控信息
     interface CPUStatusInfo {
-      avgUsageRate: number
-      avgIdle: number
-      currentTime: string
-      cpuItemStatusInfoList: CPUItemStatusInfo[]
+      avg_usage_rate: number
+      avg_idle: number
+      current_time: string
+      cpu_item_status_info_list: CPUItemStatusInfo[]
     }
     interface SwapMemoryInfo {
-      totalSize: string
-      usedSize: string
-      freeSize: string
-      availableSize: string
-      usageRate: number
-      currentTime: string
+      total_size: string
+      used_size: string
+      free_size: string
+      available_size: string
+      usage_rate: number
+      current_time: string
     }
     interface MemoryInfo {
-      totalSize: string
-      usedSize: string
-      freeSize: string
-      availableSize: string
-      usageRate: number
-      currentTime: string
+      total_size: string
+      used_size: string
+      free_size: string
+      available_size: string
+      usage_rate: number
+      current_time: string
       swapeMemoryInfo: SwapMemoryInfo
     }
   }
   // 仪表盘模块相关变量
   namespace Dashboard {
     interface GeneralView {
-      systemRunTime: string
-      diskNumber: number
-      raidNumber: number
-      volumeNumber: number
+      system_run_time: string
+      disk_number: number
+      raid_number: number
+      volume_number: number
     }
   }
   // 接口返回值定义的数据类型
@@ -295,7 +295,7 @@ declare namespace Api {
   namespace Auth {
     /** 登录参数 */
     interface LoginParams {
-      userName: string
+      user_name: string
       password: string
     }
 
@@ -310,8 +310,8 @@ declare namespace Api {
       buttons: string[]
       roles: string[]
       userId: number
-      userName: string
-      userAlias: string
+      user_name: string
+      user_alias: string
       email: string
       avatar?: string
     }
@@ -327,21 +327,21 @@ declare namespace Api {
       id: number
       avatar: string
       status: string
-      userName: string
+      user_name: string
       userGender: string
       nickName: string
       userPhone: string
-      userEmail: string
+      user_email: string
       userRoles: string[]
       createBy: string
-      createTime: string
+      create_time: string
       updateBy: string
       updateTime: string
     }
 
     /** 用户搜索参数 */
     type UserSearchParams = Partial<
-      Pick<UserListItem, 'id' | 'userName' | 'userGender' | 'userPhone' | 'userEmail' | 'status'> &
+      Pick<UserListItem, 'id' | 'user_name' | 'userGender' | 'userPhone' | 'user_email' | 'status'> &
         Api.Common.CommonSearchParams
     >
 
@@ -355,7 +355,7 @@ declare namespace Api {
       roleCode: string
       description: string
       enabled: boolean
-      createTime: string
+      create_time: string
     }
 
     /** 角色搜索参数 */

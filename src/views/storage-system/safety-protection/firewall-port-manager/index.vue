@@ -69,8 +69,8 @@
   interface OpenPort {
     port: string
     protocol: string
-    sourceIp: string
-    destIp: string
+    source_ip: string
+    dest_ip: string
     action: string
     enable: boolean
     serviceNam: string
@@ -106,7 +106,7 @@
     if (selectedGroupRows.value.length > 0) {
       for (let i = 0; i < selectedGroupRows.value.length; i++) {
         deleteGroupDtoList.value.push({
-          groupName: selectedGroupRows.value[i].groupName,
+          group_name: selectedGroupRows.value[i].group_name,
           gid: selectedGroupRows.value[i].gid
         })
       }
@@ -143,7 +143,7 @@
         size: 20,
         type: 'port',
         gid: 0,
-        orderBy: '',
+        order_by: '',
         sort: ''
       },
       columnsFactory: () => [
@@ -159,11 +159,11 @@
           label: '协议'
         },
         {
-          prop: 'serverName',
+          prop: 'server_name',
           label: '服务名'
         },
         {
-          prop: 'sourceIp',
+          prop: 'source_ip',
           label: '访问规则'
         },
         {

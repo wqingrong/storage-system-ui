@@ -62,10 +62,10 @@
         <DsmSection title="登录页面信息">
           <div class="dsm-row">
             <span class="dsm-row__label">站点名称：</span>
-            <span class="dsm-row__value" :class="{ 'is-muted': !settings.siteName }">
+            <span class="dsm-row__value" :class="{ 'is-muted': !settings.site_name }">
               {{ siteNameText }}
               <span class="dsm-row__extra">
-                {{ siteNameThemeName }} · 字号 {{ siteNameSize }} px
+                {{ siteNameThemeName }} · 字号 {{ site_name_size }} px
               </span>
             </span>
           </div>
@@ -73,7 +73,7 @@
             <span class="dsm-row__label">登录页面标题：</span>
             <span class="dsm-row__value" :class="{ 'is-muted': !settings.title }">
               {{ settings.title || '未设置，使用系统默认标题' }}
-              <span class="dsm-row__extra">字号 {{ titleSize }} px</span>
+              <span class="dsm-row__extra">字号 {{ title_size }} px</span>
             </span>
           </div>
           <div class="dsm-row">
@@ -148,16 +148,16 @@
   )
 
   /** 标题字号 */
-  const titleSize = computed(() => normalizeTitleSize(settings.value.titleSize))
+  const title_size = computed(() => normalizeTitleSize(settings.value.title_size))
 
   /** 站点名称艺术字模板名称 */
   const siteNameThemeName = computed(() => {
-    const key = normalizeSiteNameTheme(settings.value.siteNameTheme)
+    const key = normalizeSiteNameTheme(settings.value.site_name_theme)
     return portalSiteNameThemes.find((item) => item.key === key)?.name ?? '经典手写'
   })
 
   /** 站点名称字号 */
-  const siteNameSize = computed(() => normalizeSiteNameSize(settings.value.siteNameSize))
+  const site_name_size = computed(() => normalizeSiteNameSize(settings.value.site_name_size))
 
   /** 背景来源文案 */
   const backgroundSourceText = computed(() => {

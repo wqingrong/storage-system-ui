@@ -83,12 +83,12 @@
       <div style="font-size: 16px">请选择文件系统 </div>
       <div class="form-box">
         <el-radio-group v-model="createZfsDataSetFormData.file_system" class="radio-group">
-          <div v-for="fileSystem in fileSystemList" :key="fileSystem.value" class="radio-item">
-            <el-radio class="radio-button" :value="fileSystem.value" :disabled="fileSystem.disable"
-              >{{ fileSystem.label }}
+          <div v-for="file_system in fileSystemList" :key="file_system.value" class="radio-item">
+            <el-radio class="radio-button" :value="file_system.value" :disabled="file_system.disable"
+              >{{ file_system.label }}
             </el-radio>
             <div style="font-size: 14px !important">
-              <span>{{ fileSystem.descTxt }}</span>
+              <span>{{ file_system.desc_txt }}</span>
             </div>
           </div>
         </el-radio-group>
@@ -235,7 +235,7 @@
     {
       label: 'zfs',
       value: 'zfs',
-      descTxt:
+      desc_txt:
         '高可靠、强安全、易管理、超大规模于一体的现代文件系统，核心优势在于数据永不静默损坏、写时复制保障一致性、存储池化管理、内置 RAID 与快照 / 克隆 / 压缩 / 去重',
       disable: false
     }

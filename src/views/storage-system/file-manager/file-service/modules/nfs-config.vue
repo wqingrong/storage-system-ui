@@ -16,7 +16,7 @@
         <!-- 最大nfs协议 -->
         <el-form-item label="最大NFS协议">
           <el-select
-            v-model="form.supportVersion"
+            v-model="form.support_version"
             placeholder="请选择最大NFS协议"
             style="width: 300px"
           >
@@ -29,12 +29,12 @@
 
         <!-- NFS范围（只读展示） -->
         <el-form-item label="NFS范围">
-          <span class="nfs-range">{{ getSupportNFSVersion(form.supportVersion) }}</span>
+          <span class="nfs-range">{{ getSupportNFSVersion(form.support_version) }}</span>
         </el-form-item>
         <!-- statd端口 -->
         <el-form-item label="statd端口">
           <el-input
-            v-model.number="form.statPort"
+            v-model.number="form.stat_port"
             type="number"
             placeholder="请输入statd端口"
             style="width: 300px"
@@ -44,7 +44,7 @@
         <!-- nlockmgr端口 -->
         <el-form-item label="nlockmgr端口">
           <el-input
-            v-model.number="form.lockPort"
+            v-model.number="form.lock_port"
             type="number"
             placeholder="请输入nlockmgr端口"
             style="width: 300px"
@@ -88,10 +88,10 @@
     running: false,
     enabled: false,
     threads: 0,
-    supportVersion: '',
-    lockPort: 0,
-    mountedPort: 0,
-    statPort: 0
+    support_version: '',
+    lock_port: 0,
+    mounted_port: 0,
+    stat_port: 0
   })
 
   // 提交表单

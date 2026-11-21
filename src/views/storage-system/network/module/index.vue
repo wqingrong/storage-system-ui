@@ -14,10 +14,10 @@
       </div>
       <div
         v-for="item in shareFolderList"
-        :key="item.folder.folderName"
+        :key="item.folder.folder_name"
         class="storage-info-container"
         :style="
-          currentShareFolder?.folder.folderPath === item.folder.folderPath
+          currentShareFolder?.folder.folder_path === item.folder.folder_path
             ? 'background: #e6f2fd;'
             : ''
         "
@@ -30,22 +30,22 @@
         >
           <div class="title-with-icon">
             <ThemeSvg :src="folder" style="width: 35px; height: 35px" />
-            <span class="main-title">{{ item.folder.folderName }}</span>
+            <span class="main-title">{{ item.folder.folder_name }}</span>
           </div>
           <div class="header-actions">
             <el-button
               type="text"
-              :icon="item.isExpanded ? 'ArrowUp' : 'ArrowDown'"
+              :icon="item.is_expanded ? 'ArrowUp' : 'ArrowDown'"
               @click="toggleExpand(item)"
               class="expand-btn"
             >
-              {{ item.isExpanded ? '收起' : '展开' }}
+              {{ item.is_expanded ? '收起' : '展开' }}
             </el-button>
           </div>
         </div>
         <!-- 信息卡片（可展开收起） -->
         <el-collapse-transition>
-          <div v-show="item.isExpanded" class="info-grid-wrapper">
+          <div v-show="item.is_expanded" class="info-grid-wrapper">
             <div class="info-grid">
               <!--              存储空间-->
               <div class="folder-info-item">
@@ -53,7 +53,7 @@
                   <span>存储空间：</span>
                 </div>
                 <div class="info-value">
-                  <span>{{ item.storageSpace?.spaceName }}</span>
+                  <span>{{ item.storage_space?.space_name }}</span>
                 </div>
               </div>
               <!--              共享路径-->
@@ -62,7 +62,7 @@
                   <span>路径：</span>
                 </div>
                 <div class="info-value">
-                  <span>{{ item.folder?.folderPath }}</span>
+                  <span>{{ item.folder?.folder_path }}</span>
                 </div>
               </div>
               <!-- 回收站 -->
@@ -71,7 +71,7 @@
                   <span>回收站：</span>
                 </div>
                 <div class="info-value">
-                  <span>{{ item.sambaShareFolderConfig.recycle?.recyclePath }}</span>
+                  <span>{{ item.samba_share_folder_config.recycle?.recycle_path }}</span>
                 </div>
               </div>
             </div>
@@ -118,7 +118,7 @@
 
   // 切换展开/收起
   const toggleExpand = (item: ShareFolder) => {
-    item.isExpanded = !item.isExpanded
+    item.is_expanded = !item.is_expanded
   }
   // 点击了创建的的按钮
   const handleNewShareClick = () => {
@@ -135,7 +135,7 @@
   const handleDeleteShareClick = () => {
     if (currentShareFolder.value) {
       ElMessageBox.confirm(
-        `您是否确认将${currentShareFolder.value?.folder.folderName}文件夹删除?`,
+        `您是否确认将${currentShareFolder.value?.folder.folder_name}文件夹删除?`,
         '删除警告',
         {
           confirmButtonText: '确认',

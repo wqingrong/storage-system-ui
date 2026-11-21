@@ -32,13 +32,13 @@ export function fetchGetZPoolSummary() {
 
 /**
  * 获取单个ZFS存储池详情(vdev树/scrub/问题明细)
- * @param poolName 池名称
+ * @param pool_name 池名称
  * @returns 池详情
  */
-export function fetchGetZPoolDetail(poolName: string) {
+export function fetchGetZPoolDetail(pool_name: string) {
   return request.get<ZFSPool>({
     url: '/zfs/getZPoolDetail',
-    params: { pool: poolName }
+    params: { pool: pool_name }
   })
 }
 
@@ -79,13 +79,13 @@ export function fetchUnImportZPoolList() {
 /**
  * 导入ZFS存储池(按UUID导入)
  * @param uuid 池UUID
- * @param poolName 池名称
+ * @param pool_name 池名称
  * @returns 导入结果
  */
-export function fetchImportZPool(uuid: string, poolName: string) {
-  return request.get<{ uuid: string; poolName: string }>({
+export function fetchImportZPool(uuid: string, pool_name: string) {
+  return request.get<{ uuid: string; pool_name: string }>({
     url: '/zfs/importZPool',
-    params: { uuid, poolName }
+    params: { uuid, pool_name }
   })
 }
 

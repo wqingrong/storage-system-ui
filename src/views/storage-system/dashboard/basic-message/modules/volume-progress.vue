@@ -3,8 +3,8 @@
     <!-- 标题 -->
     <div class="card-header">
       <div class="title">
-        {{ volumeName }}
-        <ElTag v-if="mountStatus === 'MOUNTED'" type="success" size="small">已挂载</ElTag>
+        {{ volume_name }}
+        <ElTag v-if="mount_status === 'MOUNTED'" type="success" size="small">已挂载</ElTag>
         <ElTag v-else type="warning" size="small">未挂载</ElTag>
       </div>
       <div class="percent-text">{{ precent }}%</div>
@@ -24,15 +24,15 @@
     <div class="volume-info">
       <div class="info-item">
         <span>文件系统：</span>
-        <span>{{ fileSystem }}</span>
+        <span>{{ file_system }}</span>
       </div>
       <div class="info-item">
         <span>总容量：</span>
-        <span>{{ totalSize }}</span>
+        <span>{{ total_size }}</span>
       </div>
       <div class="info-item">
         <span>可用：</span>
-        <span>{{ freeSize }}</span>
+        <span>{{ free_size }}</span>
       </div>
     </div>
   </div>
@@ -43,14 +43,14 @@
 
   interface Props {
     // LV卷名称
-    volumeName: string
+    volume_name: string
     // 总容量 单位G
     precent: number
-    totalSize: string
-    freeSize: string
-    fileSystem: string
+    total_size: string
+    free_size: string
+    file_system: string
     // 挂载状态
-    mountStatus: string
+    mount_status: string
   }
 
   const props = defineProps<Props>()

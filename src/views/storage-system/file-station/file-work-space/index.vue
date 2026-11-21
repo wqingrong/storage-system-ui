@@ -144,7 +144,7 @@
       >
       <div class="divider"></div>
       <div class="menu-item" @click="contextMenuComputeFileAttribute">属性</div>
-      <div v-if="rightClickRow?.isDir" class="menu-item" @click="contextMenuOpenDir"
+      <div v-if="rightClickRow?.is_dir" class="menu-item" @click="contextMenuOpenDir"
         >进入文件夹</div
       >
     </div>
@@ -152,7 +152,7 @@
     <create-dir-dialog
       v-model:visible="createDirVisible"
       type="create"
-      :father-path="currentPathName ? currentPathName : ''"
+      :father_path="currentPathName ? currentPathName : ''"
       @create-directory="submitCreateDirectory"
     />
     <rename-dialog
@@ -170,7 +170,7 @@
     <!--    删除文件弹窗组件-->
     <delete-task-dialog
       v-model:visible="deleteTaskDialoag.visible"
-      :task-id="deleteTaskDialoag.taskId"
+      :task_id="deleteTaskDialoag.task_id"
       @task-done="handleDeleteTaskDone"
     >
     </delete-task-dialog>
@@ -241,7 +241,7 @@
   const rightClickRow = ref<FileInfo | null>(null)
   const deleteTaskDialoag = ref({
     visible: false,
-    taskId: ''
+    task_id: ''
   })
 
   // 右键行触发
@@ -273,7 +273,7 @@
   // 右键菜单 - 进入文件夹
   const contextMenuOpenDir = async () => {
     contextMenuVisible.value = false
-    if (!rightClickRow.value || !rightClickRow.value.isDir) return
+    if (!rightClickRow.value || !rightClickRow.value.is_dir) return
     await dbClickWorkSpaceFile(rightClickRow.value)
   }
 
@@ -298,7 +298,7 @@
 
   const { stats, addFiles, addFromDrop, setTarget, onFolderCreated } = useChunkUpload({
     // 每片 5MB，与后端分片落盘逻辑匹配
-    chunkSize: 5 * 1024 * 1024,
+    chunk_size: 5 * 1024 * 1024,
     // 任务级并发：最多 2 个任务同时跑，其余排队
     concurrency: 2,
     // 单个任务内并行 2 个分片
@@ -311,7 +311,7 @@
       id: event.id,
       name: event.name,
       path: event.path,
-      isDir: true
+      is_dir: true
     })
   })
   onUnmounted(() => stopFolderCreatedSync())
@@ -406,27 +406,27 @@
 
   interface FileListParams {
     path: string
-    sortField: number
-    sortType: string
+    sort_field: number
+    sort_type: string
   }
 
   const workSpaceFileInfoParams = ref<FileListParams>({
     path: '',
-    sortField: 1,
-    sortType: SortType.ASC
+    sort_field: 1,
+    sort_type: SortType.ASC
   })
 
   class FileInfo {
     id: string
     name: string
     size: string
-    totalBytes: number
-    isDir: boolean
+    total_bytes: number
+    is_dir: boolean
     path: string
     ownerName: string
-    groupName: string
+    group_name: string
     permission: string
-    modifyTime: string
+    modify_time: string
     children: any
     extension: string
     purposes: Purpose[]
@@ -436,27 +436,27 @@
       id: string = '',
       name: string = '',
       size: string = '',
-      isDir: boolean = false,
+      is_dir: boolean = false,
       path: string = '',
       ownerName: string = '',
-      groupName: string = '',
+      group_name: string = '',
       permission: string = '',
-      modifyTime: string = '',
+      modify_time: string = '',
       extension: string = '',
-      totalBytes: number = 0,
+      total_bytes: number = 0,
       children: any = [],
       purposes: any = []
     ) {
       this.id = id
       this.name = name
-      this.totalBytes = totalBytes
+      this.total_bytes = total_bytes
       this.size = size
-      this.isDir = isDir
+      this.is_dir = is_dir
       this.path = path
       this.ownerName = ownerName
-      this.groupName = groupName
+      this.group_name = group_name
       this.permission = permission
-      this.modifyTime = modifyTime
+      this.modify_time = modify_time
       this.children = children
       this.extension = extension
       this.purposes = purposes
@@ -472,7 +472,7 @@
    */
   function buildDeleteConfirmText(rows: FileInfo[]): string {
     const names = rows.map((row) => row.name).filter(Boolean)
-    const dirCount = rows.filter((row) => row.isDir).length
+    const dirCount = rows.filter((row) => row.is_dir).length
     const fileCount = rows.length - dirCount
 
     const typeParts: string[] = []
@@ -522,11 +522,11 @@
 
     deleteSubmitting.value = true
     try {
-      const res = await fetchSubmitDeleteDirectory({ pathList: rows.map((item) => item.path) })
+      const res = await fetchSubmitDeleteDirectory({ path_list: rows.map((item) => item.path) })
       // 记下这批要删除的节点，删除任务成功结束后同步左侧树
       pendingDeleteRows.value = rows
       deleteTaskDialoag.value.visible = true
-      deleteTaskDialoag.value.taskId = res.taskId
+      deleteTaskDialoag.value.task_id = res.task_id
     } catch {
       // 提交失败：不留下待同步的节点，避免影响下一次删除
       pendingDeleteRows.value = []
@@ -549,7 +549,7 @@
     }
 
     // 1. 左侧树移除对应目录节点
-    rows.filter((row) => row.isDir).forEach((row) => removeDirNode(row.id))
+    rows.filter((row) => row.is_dir).forEach((row) => removeDirNode(row.id))
 
     // 2. 若当前所在目录被删掉，回退到最近的存活目录
     if (!resetPathIfDeleted(rows)) refreshData()
@@ -643,7 +643,7 @@
       if (!renamed.purposes?.length) renamed.purposes = origin.purposes ?? []
 
       // 目录：重命名后 id（加密路径）会变，必须整体替换树节点
-      if (renamed.isDir) replaceDirNode(origin.id, renamed)
+      if (renamed.is_dir) replaceDirNode(origin.id, renamed)
       // 当前视图正好在该目录（或其子目录）时，路径历史里的 id 已全部失效
       if (!followRenamedPath(origin, renamed)) refreshData()
     } catch {
@@ -711,7 +711,7 @@
     if (info.id && children.some((item: FileInfo) => item.id === info.id)) return false
 
     // 新节点子级留空：展开时按新路径去服务端拉取
-    const nodeData = { ...new FileInfo(), ...info, isDir: true, children: [] }
+    const nodeData = { ...new FileInfo(), ...info, is_dir: true, children: [] }
     const ref = findInsertRef(parentNode, nodeData.name)
     if (ref) tree.insertBefore(nodeData, ref)
     else tree.append(nodeData, parentNode.data)
@@ -752,7 +752,7 @@
 
     tree.remove(oldId)
 
-    const nodeData = { ...new FileInfo(), ...info, isDir: true, children: [] }
+    const nodeData = { ...new FileInfo(), ...info, is_dir: true, children: [] }
     if (nextData) {
       tree.insertBefore(nodeData, nextData)
     } else if (isRootLevel) {
@@ -840,8 +840,8 @@
       path: node.path,
       size: 1,
       current: 1,
-      sortField: FileStoryField.NAME,
-      sortType: SortType.ASC
+      sort_field: FileStoryField.NAME,
+      sort_type: SortType.ASC
     })
 
     if (res.records) {
@@ -883,7 +883,7 @@
   }
 
   const dbClickWorkSpaceFile = async (row: FileInfo) => {
-    if (!row.isDir) return
+    if (!row.is_dir) return
     let targetNode = treeRef.value.getNode(row.id)
     if (targetNode) {
       await handleNodeClick(targetNode.data, true)
@@ -908,26 +908,26 @@
   // 监听排序字段的变化
   const handleSortChange = (field: any) => {
     console.log(field)
-    const sortParams = { sortField: FileStoryField.NAME, sortType: SortType.ASC }
+    const sortParams = { sort_field: FileStoryField.NAME, sort_type: SortType.ASC }
     switch (field.prop) {
       case 'name':
-        sortParams.sortField = FileStoryField.NAME
+        sortParams.sort_field = FileStoryField.NAME
         break
       case 'size':
-        sortParams.sortField = FileStoryField.SIZE
+        sortParams.sort_field = FileStoryField.SIZE
         break
-      case 'modifyTime':
-        sortParams.sortField = FileStoryField.MODIFY_TIME
+      case 'modify_time':
+        sortParams.sort_field = FileStoryField.MODIFY_TIME
         break
       default:
         break
     }
     if (field.order) {
       if (field.order === 'ascending') {
-        sortParams.sortType = SortType.ASC
+        sortParams.sort_type = SortType.ASC
       }
       if (field.order === 'descending') {
-        sortParams.sortType = SortType.DESC
+        sortParams.sort_type = SortType.DESC
       }
     }
     Object.assign(searchParams, sortParams)
@@ -985,7 +985,7 @@
             } else if (isSnapshot) {
               iconColor = '#67C23A'
               iconName = Timer
-            } else if (row.isDir) {
+            } else if (row.is_dir) {
               iconColor = '#E6A23C'
               iconName = Folder
             } else {
@@ -1012,7 +1012,7 @@
         {
           prop: 'extension',
           label: '类型',
-          formatter: (row: any) => (row.isDir ? '文件夹' : row.extension)
+          formatter: (row: any) => (row.is_dir ? '文件夹' : row.extension)
         },
         {
           prop: 'purposes',
@@ -1051,7 +1051,7 @@
           sortable: 'custom'
         },
         {
-          prop: 'modifyTime',
+          prop: 'modify_time',
           label: '修改时间',
           sortable: 'custom'
         }

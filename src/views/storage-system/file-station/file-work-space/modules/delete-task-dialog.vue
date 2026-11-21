@@ -40,14 +40,14 @@
           <span>任务受理中，请稍候...</span>
         </div>
         <p class="phase-sub">{{ initPayload?.message }}</p>
-        <div v-if="initPayload?.pathList?.length" class="path-preview">
-          <p class="path-label">待删除路径（{{ initPayload.pathList.length }}）：</p>
+        <div v-if="initPayload?.path_list?.length" class="path-preview">
+          <p class="path-label">待删除路径（{{ initPayload.path_list.length }}）：</p>
           <ul class="path-list">
-            <li v-for="p in initPayload.pathList.slice(0, 5)" :key="p" class="path-item">{{
+            <li v-for="p in initPayload.path_list.slice(0, 5)" :key="p" class="path-item">{{
               p
             }}</li>
-            <li v-if="initPayload.pathList.length > 5" class="path-more">
-              ...还有 {{ initPayload.pathList.length - 5 }} 条
+            <li v-if="initPayload.path_list.length > 5" class="path-more">
+              ...还有 {{ initPayload.path_list.length - 5 }} 条
             </li>
           </ul>
         </div>
@@ -61,21 +61,21 @@
         </div>
         <div class="stats-grid">
           <div class="stat-card">
-            <span class="stat-val">{{ scanPayload?.filesFound ?? 0 }}</span>
+            <span class="stat-val">{{ scanPayload?.files_found ?? 0 }}</span>
             <span class="stat-label">文件</span>
           </div>
           <div class="stat-card">
-            <span class="stat-val">{{ scanPayload?.dirsFound ?? 0 }}</span>
+            <span class="stat-val">{{ scanPayload?.dirs_found ?? 0 }}</span>
             <span class="stat-label">目录</span>
           </div>
           <div class="stat-card">
-            <span class="stat-val">{{ formatBytes(scanPayload?.bytesFound ?? 0) }}</span>
+            <span class="stat-val">{{ formatBytes(scanPayload?.bytes_found ?? 0) }}</span>
             <span class="stat-label">大小</span>
           </div>
         </div>
-        <p v-if="scanPayload?.currentPath" class="current-path">
+        <p v-if="scanPayload?.current_path" class="current-path">
           <ElIcon><Folder /></ElIcon>
-          {{ scanPayload.currentPath }}
+          {{ scanPayload.current_path }}
         </p>
       </div>
 
@@ -87,16 +87,16 @@
         </div>
         <div class="stats-grid">
           <div class="stat-card">
-            <span class="stat-val">{{ scannedPayload?.totalFiles ?? 0 }}</span>
+            <span class="stat-val">{{ scannedPayload?.total_files ?? 0 }}</span>
             <span class="stat-label">文件</span>
           </div>
           <div class="stat-card">
-            <span class="stat-val">{{ scannedPayload?.totalDirs ?? 0 }}</span>
+            <span class="stat-val">{{ scannedPayload?.total_dirs ?? 0 }}</span>
             <span class="stat-label">目录</span>
           </div>
           <div class="stat-card">
             <span class="stat-val">{{
-              scannedPayload?.totalSizeHuman || formatBytes(scannedPayload?.totalSize ?? 0)
+              scannedPayload?.total_size_human || formatBytes(scannedPayload?.total_size ?? 0)
             }}</span>
             <span class="stat-label">总大小</span>
           </div>
@@ -110,7 +110,7 @@
           <span>正在删除文件...</span>
         </div>
         <ElProgress
-          :percentage="deletePayload?.progressPct ?? 0"
+          :percentage="deletePayload?.progress_pct ?? 0"
           :color="progressColor"
           :stroke-width="12"
           striped
@@ -118,26 +118,26 @@
         />
         <div class="stats-grid" style="margin-top: 16px">
           <div class="stat-card">
-            <span class="stat-val">{{ deletePayload?.deletedCount ?? 0 }}</span>
+            <span class="stat-val">{{ deletePayload?.deleted_count ?? 0 }}</span>
             <span class="stat-label">已删除</span>
           </div>
           <div class="stat-card">
-            <span class="stat-val">{{ deletePayload?.totalCount ?? 0 }}</span>
+            <span class="stat-val">{{ deletePayload?.total_count ?? 0 }}</span>
             <span class="stat-label">总计</span>
           </div>
-          <div class="stat-card" :class="{ 'has-error': (deletePayload?.failedCount ?? 0) > 0 }">
+          <div class="stat-card" :class="{ 'has-error': (deletePayload?.failed_count ?? 0) > 0 }">
             <span
               class="stat-val"
-              :style="{ color: (deletePayload?.failedCount ?? 0) > 0 ? '#f56c6c' : '' }"
+              :style="{ color: (deletePayload?.failed_count ?? 0) > 0 ? '#f56c6c' : '' }"
             >
-              {{ deletePayload?.failedCount ?? 0 }}
+              {{ deletePayload?.failed_count ?? 0 }}
             </span>
             <span class="stat-label">失败</span>
           </div>
         </div>
-        <p v-if="deletePayload?.currentPath" class="current-path">
+        <p v-if="deletePayload?.current_path" class="current-path">
           <ElIcon><Document /></ElIcon>
-          {{ deletePayload.currentPath }}
+          {{ deletePayload.current_path }}
         </p>
       </div>
 
@@ -145,21 +145,21 @@
       <div v-else-if="currentPhase === TaskPhase.Completed" class="phase-panel">
         <!-- 存在失败文件：显示异常警告 -->
         <ElResult
-          v-if="(resultPayload?.failedCount ?? 0) > 0"
+          v-if="(resultPayload?.failed_count ?? 0) > 0"
           icon="warning"
           title="删除完成，部分文件失败"
           :sub-title="
             resultPayload?.message ||
-            `成功删除 ${resultPayload?.deletedFiles ?? 0} 个文件、${resultPayload?.deletedDirs ?? 0} 个目录，${resultPayload?.failedCount ?? 0} 个文件删除失败`
+            `成功删除 ${resultPayload?.deleted_files ?? 0} 个文件、${resultPayload?.deleted_dirs ?? 0} 个目录，${resultPayload?.failed_count ?? 0} 个文件删除失败`
           "
         >
           <template #extra>
             <div class="result-summary">
-              <ElTag type="success">文件 {{ resultPayload?.deletedFiles ?? 0 }}</ElTag>
-              <ElTag type="success">目录 {{ resultPayload?.deletedDirs ?? 0 }}</ElTag>
-              <ElTag type="danger">失败 {{ resultPayload?.failedCount ?? 0 }}</ElTag>
+              <ElTag type="success">文件 {{ resultPayload?.deleted_files ?? 0 }}</ElTag>
+              <ElTag type="success">目录 {{ resultPayload?.deleted_dirs ?? 0 }}</ElTag>
+              <ElTag type="danger">失败 {{ resultPayload?.failed_count ?? 0 }}</ElTag>
               <ElTag v-if="resultPayload" type="info">
-                耗时 {{ formatDuration(resultPayload.startTime, resultPayload.endTime) }}
+                耗时 {{ formatDuration(resultPayload.start_time, resultPayload.end_time) }}
               </ElTag>
             </div>
           </template>
@@ -168,10 +168,10 @@
         <ElResult v-else icon="success" title="删除完成" :sub-title="resultPayload?.message ?? ''">
           <template #extra>
             <div class="result-summary">
-              <ElTag type="success">文件 {{ resultPayload?.deletedFiles ?? 0 }}</ElTag>
-              <ElTag type="success">目录 {{ resultPayload?.deletedDirs ?? 0 }}</ElTag>
+              <ElTag type="success">文件 {{ resultPayload?.deleted_files ?? 0 }}</ElTag>
+              <ElTag type="success">目录 {{ resultPayload?.deleted_dirs ?? 0 }}</ElTag>
               <ElTag v-if="resultPayload" type="info">
-                耗时 {{ formatDuration(resultPayload.startTime, resultPayload.endTime) }}
+                耗时 {{ formatDuration(resultPayload.start_time, resultPayload.end_time) }}
               </ElTag>
             </div>
           </template>
@@ -183,10 +183,10 @@
         <ElResult icon="warning" title="删除已取消" :sub-title="resultPayload?.message ?? ''">
           <template v-if="resultPayload" #extra>
             <div class="result-summary">
-              <ElTag type="warning">已删除文件 {{ resultPayload.deletedFiles }}</ElTag>
-              <ElTag type="warning">已删除目录 {{ resultPayload.deletedDirs }}</ElTag>
-              <ElTag v-if="resultPayload.failedCount > 0" type="danger">
-                失败 {{ resultPayload.failedCount }}
+              <ElTag type="warning">已删除文件 {{ resultPayload.deleted_files }}</ElTag>
+              <ElTag type="warning">已删除目录 {{ resultPayload.deleted_dirs }}</ElTag>
+              <ElTag v-if="resultPayload.failed_count > 0" type="danger">
+                失败 {{ resultPayload.failed_count }}
               </ElTag>
             </div>
           </template>
@@ -198,9 +198,9 @@
         <ElResult icon="error" title="删除失败" :sub-title="resultPayload?.message ?? '未知错误'">
           <template v-if="resultPayload" #extra>
             <div class="result-summary">
-              <ElTag type="info">已删除文件 {{ resultPayload.deletedFiles }}</ElTag>
-              <ElTag type="info">已删除目录 {{ resultPayload.deletedDirs }}</ElTag>
-              <ElTag type="danger">失败 {{ resultPayload.failedCount }}</ElTag>
+              <ElTag type="info">已删除文件 {{ resultPayload.deleted_files }}</ElTag>
+              <ElTag type="info">已删除目录 {{ resultPayload.deleted_dirs }}</ElTag>
+              <ElTag type="danger">失败 {{ resultPayload.failed_count }}</ElTag>
             </div>
           </template>
         </ElResult>
@@ -239,13 +239,13 @@
 
   interface Props {
     visible: boolean
-    taskId: string
+    task_id: string
   }
 
   interface Emits {
     (e: 'update:visible', value: boolean): void
     /** 任务结束后触发，通知父组件刷新列表；outcome.success 表示是否全部删除成功 */
-    (e: 'task-done', taskId: string, outcome: { success: boolean }): void
+    (e: 'task-done', task_id: string, outcome: { success: boolean }): void
   }
 
   const props = defineProps<Props>()
@@ -272,41 +272,41 @@
   )
   // 任务启动..
   const initPayload = ref<InitPayload>({
-    pathList: [],
+    path_list: [],
     message: ''
   })
   // 扫描信息
   const scanPayload = ref<ScanProgressPayload>({
-    currentPath: '',
-    filesFound: 0,
-    dirsFound: 0,
-    bytesFound: 0
+    current_path: '',
+    files_found: 0,
+    dirs_found: 0,
+    bytes_found: 0
   })
 
   const scannedPayload = ref<ScannedPayload>({
-    pathList: [],
-    totalFiles: 0,
-    totalDirs: 0,
-    totalSize: 0,
-    totalSizeHuman: ''
+    path_list: [],
+    total_files: 0,
+    total_dirs: 0,
+    total_size: 0,
+    total_size_human: ''
   })
 
   const deletePayload = ref<DeletingPayload>({
-    currentPath: '',
-    deletedCount: 0,
-    failedCount: 0,
-    totalCount: 0,
-    progressPct: 0
+    current_path: '',
+    deleted_count: 0,
+    failed_count: 0,
+    total_count: 0,
+    progress_pct: 0
   })
 
   const resultPayload = ref<TaskResultPayload>({
     phase: TaskPhase.Init,
     message: '',
-    deletedFiles: 0,
-    deletedDirs: 0,
-    failedCount: 0,
-    startTime: '',
-    endTime: ''
+    deleted_files: 0,
+    deleted_dirs: 0,
+    failed_count: 0,
+    start_time: '',
+    end_time: ''
   })
 
   const currentEvent = ref('')
@@ -315,38 +315,38 @@
   const loadingEventData = () => {
     // 每次打开弹窗时重置所有 payload 为初始值
     currentEvent.value = ''
-    Object.assign(initPayload.value, { pathList: [], message: '' })
+    Object.assign(initPayload.value, { path_list: [], message: '' })
     Object.assign(scanPayload.value, {
-      currentPath: '',
-      filesFound: 0,
-      dirsFound: 0,
-      bytesFound: 0
+      current_path: '',
+      files_found: 0,
+      dirs_found: 0,
+      bytes_found: 0
     })
     Object.assign(scannedPayload.value, {
-      pathList: [],
-      totalFiles: 0,
-      totalDirs: 0,
-      totalSize: 0,
-      totalSizeHuman: ''
+      path_list: [],
+      total_files: 0,
+      total_dirs: 0,
+      total_size: 0,
+      total_size_human: ''
     })
     Object.assign(deletePayload.value, {
-      currentPath: '',
-      deletedCount: 0,
-      failedCount: 0,
-      totalCount: 0,
-      progressPct: 0
+      current_path: '',
+      deleted_count: 0,
+      failed_count: 0,
+      total_count: 0,
+      progress_pct: 0
     })
     Object.assign(resultPayload.value, {
       phase: TaskPhase.Init,
       message: '',
-      deletedFiles: 0,
-      deletedDirs: 0,
-      failedCount: 0,
-      startTime: '',
-      endTime: ''
+      deleted_files: 0,
+      deleted_dirs: 0,
+      failed_count: 0,
+      start_time: '',
+      end_time: ''
     })
 
-    sse.subscribe(props.taskId, (data: SSEEvent) => {
+    sse.subscribe(props.task_id, (data: SSEEvent) => {
       currentEvent.value = data.status
       switch (data.status) {
         case TaskPhase.Init:
@@ -408,14 +408,14 @@
       [TaskPhase.Failed]: '删除失败'
     }
     // 删除完成但存在失败文件时，显示"删除异常"
-    if (currentPhase.value === TaskPhase.Completed && (resultPayload.value?.failedCount ?? 0) > 0) {
+    if (currentPhase.value === TaskPhase.Completed && (resultPayload.value?.failed_count ?? 0) > 0) {
       return '删除任务 - 删除异常'
     }
     return `删除任务 - ${labelMap[currentPhase.value] ?? '进行中'}`
   })
 
   const progressColor = computed(() => {
-    const pct = deletePayload.value?.progressPct ?? 0
+    const pct = deletePayload.value?.progress_pct ?? 0
     if (pct >= 100) return '#67c23a'
     if (pct >= 60) return '#409eff'
     return '#e6a23c'
@@ -469,7 +469,7 @@
     const isError =
       phase === TaskPhase.Failed ||
       phase === TaskPhase.Canceled ||
-      (phase === TaskPhase.Completed && (resultPayload.value?.failedCount ?? 0) > 0)
+      (phase === TaskPhase.Completed && (resultPayload.value?.failed_count ?? 0) > 0)
 
     return phaseOrder.map((step, idx) => ({
       ...step,
@@ -484,7 +484,7 @@
   const handleCancel = async () => {
     try {
       canceling.value = true
-      await fetchSubmitCancelTask({ taskId: props.taskId })
+      await fetchSubmitCancelTask({ task_id: props.task_id })
     } catch {
       ElMessage.error('取消失败，请重试')
     } finally {
@@ -497,20 +497,20 @@
   /** 只有「已完成且没有失败项」才算全部删除成功 */
   const buildOutcome = (): { success: boolean } => ({
     success:
-      currentPhase.value === TaskPhase.Completed && (resultPayload.value?.failedCount ?? 0) === 0
+      currentPhase.value === TaskPhase.Completed && (resultPayload.value?.failed_count ?? 0) === 0
   })
 
   const forceHandleClose = async () => {
     if (!isFinished.value) {
-      await fetchSubmitCancelTask({ taskId: props.taskId })
+      await fetchSubmitCancelTask({ task_id: props.task_id })
     }
     dialogVisible.value = false
-    emit('task-done', props.taskId, buildOutcome())
+    emit('task-done', props.task_id, buildOutcome())
   }
 
   const handleClose = () => {
     dialogVisible.value = false
-    emit('task-done', props.taskId, buildOutcome())
+    emit('task-done', props.task_id, buildOutcome())
   }
 
   // ======================== 工具函数 ========================

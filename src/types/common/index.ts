@@ -26,8 +26,8 @@ export type KeyValue<T = any> = {
 
 // 时间范围类型
 export interface TimeRange {
-  startTime: string
-  endTime: string
+  start_time: string
+  end_time: string
 }
 
 // 文件类型

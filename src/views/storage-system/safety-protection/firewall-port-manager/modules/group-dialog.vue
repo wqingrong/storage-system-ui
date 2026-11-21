@@ -6,17 +6,17 @@
     align-center
   >
     <ElForm ref="formRef" :model="formData" :rules="rules" label-width="100px">
-      <ElFormItem label="模式" prop="ruleModel">
-        <el-select v-model="formData.ruleModel" placeholder="Select">
+      <ElFormItem label="模式" prop="rule_model">
+        <el-select v-model="formData.rule_model" placeholder="Select">
           <el-option
-            v-for="item in ruleModel"
+            v-for="item in rule_model"
             :key="item.value"
             :label="item.label"
             :value="item.value"
           />
         </el-select>
       </ElFormItem>
-      <div v-if="formData.ruleModel === 'port'">
+      <div v-if="formData.rule_model === 'port'">
         <ElFormItem label="端口号" prop="port">
           <ElInput v-model="formData.port" placeholder="端口号" :disabled="props.type == 'edit'" />
         </ElFormItem>
@@ -31,9 +31,9 @@
           </el-select>
         </ElFormItem>
       </div>
-      <div v-if="formData.ruleModel === 'server'">
-        <ElFormItem label="服务" prop="serverName">
-          <el-select v-model="formData.serverName" placeholder="Select">
+      <div v-if="formData.rule_model === 'server'">
+        <ElFormItem label="服务" prop="server_name">
+          <el-select v-model="formData.server_name" placeholder="Select">
             <el-option
               v-for="item in serverOptions"
               :key="item.value"
@@ -56,8 +56,8 @@
           />
         </el-select>
       </ElFormItem>
-      <ElFormItem v-if="formData.active !== 'allow'" label="限制IP" prop="sourceIp">
-        <ElInput v-model="formData.sourceIp" placeholder="IP限制名单" />
+      <ElFormItem v-if="formData.active !== 'allow'" label="限制IP" prop="source_ip">
+        <ElInput v-model="formData.source_ip" placeholder="IP限制名单" />
       </ElFormItem>
     </ElForm>
 
@@ -77,6 +77,8 @@
     visible: boolean
     type: string
     groupData?: Partial<Api.Sys.SysGroup>
+    // 历史遗留:父组件从未传入该prop,运行时始终为undefined,仅为类型兼容声明
+    firewallItem?: Record<string, any>
   }
 
   interface Emits {
@@ -101,11 +103,11 @@
 
   // 表单数据
   const formData = reactive({
-    ruleModel: 'port',
+    rule_model: 'port',
     port: '',
     protocol: 'TCP',
-    serverName: '',
-    sourceIp: '',
+    server_name: '',
+    source_ip: '',
     active: 'allow',
     desc: ''
   })
@@ -119,7 +121,7 @@
     { label: 'TCP', value: 'TCP' },
     { label: 'UDP', value: 'UDP' }
   ])
-  const ruleModel = ref([
+  const rule_model = ref([
     { label: '服务模式', value: 'server' },
     { label: '端口模式', value: 'port' }
   ])
@@ -156,7 +158,7 @@
         trigger: 'blur'
       }
     ],
-    sourceIp: [
+    source_ip: [
       { required: false, message: '请输入源IP地址', trigger: 'blur' },
       {
         validator: (rule, value, callback) => {
@@ -207,9 +209,9 @@
       active: isEdit && row ? row.active || '' : '',
       desc: isEdit && row ? row.desc || '' : '',
       protocol: isEdit && row ? row.protocol || '' : '',
-      ruleModel: isEdit && row ? row.ruleModel || '' : '',
-      serverName: isEdit && row ? row.serverName || '' : '',
-      sourceIp: isEdit && row ? row.sourceIp || '' : ''
+      rule_model: isEdit && row ? row.rule_model || '' : '',
+      server_name: isEdit && row ? row.server_name || '' : '',
+      source_ip: isEdit && row ? row.source_ip || '' : ''
     })
   }
 

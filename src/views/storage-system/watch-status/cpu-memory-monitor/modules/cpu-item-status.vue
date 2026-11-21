@@ -39,11 +39,11 @@
     cpuList.value = []
     revenueData.value[0].data = []
 
-    if (props.cpuStatusInfo?.cpuItemStatusInfoList) {
-      props.cpuStatusInfo.cpuItemStatusInfoList.forEach((item) => {
+    if (props.cpuStatusInfo?.cpu_item_status_info_list) {
+      props.cpuStatusInfo.cpu_item_status_info_list.forEach((item) => {
         if (item) {
-          cpuList.value.push(item.cpuIndex)
-          revenueData.value[0].data.push(item.usageRate)
+          cpuList.value.push(item.cpu_index)
+          revenueData.value[0].data.push(item.usage_rate)
         }
       })
     }

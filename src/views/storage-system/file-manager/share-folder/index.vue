@@ -35,10 +35,10 @@
       <div
         v-else
         v-for="item in filteredShareFolderList"
-        :key="item.folder.folderName"
+        :key="item.folder.folder_name"
         class="storage-info-container"
         :style="
-          currentShareFolder?.folder.folderPath === item.folder.folderPath
+          currentShareFolder?.folder.folder_path === item.folder.folder_path
             ? 'background: #e6f2fd;'
             : ''
         "
@@ -52,7 +52,7 @@
         >
           <div class="title-with-icon">
             <ThemeSvg :src="folder" style="width: 35px; height: 35px" />
-            <span class="main-title">{{ item.folder.folderName }}</span>
+            <span class="main-title">{{ item.folder.folder_name }}</span>
             <ElTag
               v-for="protocol in getProtocols(item)"
               :key="protocol"
@@ -65,17 +65,17 @@
           <div class="header-actions">
             <el-button
               type="text"
-              :icon="item.isExpanded ? 'ArrowUp' : 'ArrowDown'"
+              :icon="item.is_expanded ? 'ArrowUp' : 'ArrowDown'"
               @click="toggleExpand(item)"
               class="expand-btn"
             >
-              {{ item.isExpanded ? '收起' : '展开' }}
+              {{ item.is_expanded ? '收起' : '展开' }}
             </el-button>
           </div>
         </div>
         <!-- 信息卡片（可展开收起） -->
         <el-collapse-transition>
-          <div v-show="item.isExpanded" class="info-grid-wrapper">
+          <div v-show="item.is_expanded" class="info-grid-wrapper">
             <div class="info-grid" @click="handleCurrentShareFolder(item)">
               <!--              存储空间-->
               <div class="info-item">
@@ -83,7 +83,7 @@
                   <span>存储空间：</span>
                 </div>
                 <div class="info-value">
-                  <span>{{ item.storageSpace?.spaceName }}</span>
+                  <span>{{ item.storage_space?.space_name }}</span>
                 </div>
               </div>
               <!--              共享路径-->
@@ -92,7 +92,7 @@
                   <span>路径：</span>
                 </div>
                 <div class="info-value">
-                  <span>{{ item.folder?.folderPath }}</span>
+                  <span>{{ item.folder?.folder_path }}</span>
                 </div>
               </div>
               <!-- 回收站 -->
@@ -101,7 +101,7 @@
                   <span>samba回收站：</span>
                 </div>
                 <div class="info-value">
-                  <span>{{ item.sambaShareFolderConfig?.recycle?.recyclePath }}</span>
+                  <span>{{ item.samba_share_folder_config?.recycle?.recycle_path }}</span>
                 </div>
               </div>
             </div>
@@ -149,23 +149,23 @@
 
   /**
    * 获取共享文件夹已启用的协议列表
-   * 通过 shareProtocol 数组和 sambaShareFolderConfig 判断
+   * 通过 share_protocol 数组和 samba_share_folder_config 判断
    */
   const getProtocols = (item: Api.Sys.ShareFolder): string[] => {
     const protocols: string[] = []
-    // 通过 shareProtocol 数组获取协议
-    if (Array.isArray(item.shareProtocol) && item.shareProtocol.length > 0) {
-      protocols.push(...(item.shareProtocol as string[]))
+    // 通过 share_protocol 数组获取协议
+    if (Array.isArray(item.share_protocol) && item.share_protocol.length > 0) {
+      protocols.push(...(item.share_protocol as string[]))
     }
-    // 通过 sambaShareFolderConfig 判断 SMB 是否已配置
+    // 通过 samba_share_folder_config 判断 SMB 是否已配置
     if (
       !protocols.includes('SMB') &&
-      item.sambaShareFolderConfig &&
-      (item.sambaShareFolderConfig.shareName ||
-        item.sambaShareFolderConfig.permission?.writeUserList?.length ||
-        item.sambaShareFolderConfig.permission?.readUserList?.length ||
-        item.sambaShareFolderConfig.permission?.writeGroupList?.length ||
-        item.sambaShareFolderConfig.permission?.readGroupList?.length)
+      item.samba_share_folder_config &&
+      (item.samba_share_folder_config.share_name ||
+        item.samba_share_folder_config.permission?.write_user_list?.length ||
+        item.samba_share_folder_config.permission?.read_user_list?.length ||
+        item.samba_share_folder_config.permission?.write_group_list?.length ||
+        item.samba_share_folder_config.permission?.read_group_list?.length)
     ) {
       protocols.push('SMB')
     }
@@ -219,14 +219,14 @@
     contextMenuVisible.value = true
     // 构造适配 file-attribute-dialog 的 fileInfo 对象
     rightClickFolder.value = {
-      name: item.folder.folderName,
-      path: item.folder.folderPath,
-      isDir: true,
-      modifyTime: item.folder.modifyTime,
+      name: item.folder.folder_name,
+      path: item.folder.folder_path,
+      is_dir: true,
+      modify_time: item.folder.modify_time,
       permission: '',
-      totalBytes: 0,
-      totalDirs: 0,
-      totalFiles: 0
+      total_bytes: 0,
+      total_dirs: 0,
+      total_files: 0
     }
   }
 
@@ -263,7 +263,7 @@
 
   // 切换展开/收起
   const toggleExpand = (item: ShareFolder) => {
-    item.isExpanded = !item.isExpanded
+    item.is_expanded = !item.is_expanded
   }
   // 点击了创建的的按钮
   const handleNewShareClick = () => {
@@ -280,7 +280,7 @@
   const handleDeleteShareClick = () => {
     if (currentShareFolder.value) {
       ElMessageBox.confirm(
-        `您是否确认将${currentShareFolder.value?.folder.folderName}文件夹所有共享配置删除?`,
+        `您是否确认将${currentShareFolder.value?.folder.folder_name}文件夹所有共享配置删除?`,
         '删除警告',
         {
           confirmButtonText: '确认',

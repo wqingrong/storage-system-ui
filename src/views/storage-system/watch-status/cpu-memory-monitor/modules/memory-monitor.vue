@@ -1,7 +1,7 @@
 <template>
   <div class="custom-card card art-custom-card customer-satisfaction">
     <div class="custom-card-header">
-      <span class="title">内存利用率 {{ props.memoryInfo?.usageRate }}%</span>
+      <span class="title">内存利用率 {{ props.memoryInfo?.usage_rate }}%</span>
     </div>
     <div class="custom-card-body">
       <ArtLineChart
@@ -61,15 +61,15 @@
   ]
   const xAxisData = ref<string[]>([])
   const updateData = () => {
-    if (props.memoryInfo?.currentTime) {
-      xAxisData.value.push(props.memoryInfo.currentTime)
+    if (props.memoryInfo?.current_time) {
+      xAxisData.value.push(props.memoryInfo.current_time)
     }
-    if (props.memoryInfo?.usageRate) {
-      chartData.value[0].data.push(props.memoryInfo.usageRate)
+    if (props.memoryInfo?.usage_rate) {
+      chartData.value[0].data.push(props.memoryInfo.usage_rate)
     }
-    list[0].num = props.memoryInfo?.totalSize
-    list[1].num = props.memoryInfo?.usedSize
-    list[2].num = props.memoryInfo?.availableSize
+    list[0].num = props.memoryInfo?.total_size
+    list[1].num = props.memoryInfo?.used_size
+    list[2].num = props.memoryInfo?.available_size
   }
   // 监听 props 变化，当父组件传入新数据时更新
   watch(

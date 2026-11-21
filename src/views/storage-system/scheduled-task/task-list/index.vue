@@ -50,19 +50,19 @@
           </ElTag>
         </template>
         <!-- 最近执行结果 -->
-        <template #lastResult="{ row }">
+        <template #last_result="{ row }">
           <ElTag
             :type="
-              row.lastResult === 'success'
+              row.last_result === 'success'
                 ? 'success'
-                : row.lastResult === 'fail'
+                : row.last_result === 'fail'
                   ? 'danger'
                   : 'info'
             "
             size="small"
           >
             {{
-              row.lastResult === 'success' ? '成功' : row.lastResult === 'fail' ? '失败' : '无记录'
+              row.last_result === 'success' ? '成功' : row.last_result === 'fail' ? '失败' : '无记录'
             }}
           </ElTag>
         </template>
@@ -132,7 +132,7 @@
           minWidth: 180
         },
         {
-          prop: 'cronExpr',
+          prop: 'cron_expr',
           label: 'Cron 表达式',
           width: 160
         },
@@ -149,20 +149,20 @@
           slot: 'status'
         },
         {
-          prop: 'lastExecuteTimeStr',
+          prop: 'last_execute_time_str',
           label: '上次执行时间',
           width: 180
         },
         {
-          prop: 'nextExecuteTimeStr',
+          prop: 'next_execute_time_str',
           label: '下次执行时间',
           width: 180
         },
         {
-          prop: 'lastResult',
+          prop: 'last_result',
           label: '执行结果',
           width: 100,
-          slot: 'lastResult'
+          slot: 'last_result'
         },
         {
           prop: 'action',

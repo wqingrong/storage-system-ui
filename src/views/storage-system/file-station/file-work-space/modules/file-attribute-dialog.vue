@@ -20,7 +20,7 @@
         </div>
         <div class="attr-row">
           <label>类型：</label>
-          <span>{{ fileAttribute.isDir ? '文件夹' : '文件' }}</span>
+          <span>{{ fileAttribute.is_dir ? '文件夹' : '文件' }}</span>
         </div>
         <div class="attr-row">
           <label>权限：</label>
@@ -29,20 +29,20 @@
         <div class="attr-row">
           <label>总大小：</label>
           <span
-            >{{ unitConvertAdapter(fileAttribute.totalBytes, 'b') }}({{
-              fileAttribute.totalBytes
+            >{{ unitConvertAdapter(fileAttribute.total_bytes, 'b') }}({{
+              fileAttribute.total_bytes
             }}
             Bytes)</span
           >
         </div>
         <div class="attr-row">
           <label>修改时间：</label>
-          <span>{{ fileAttribute.modifyTime }}</span>
+          <span>{{ fileAttribute.modify_time }}</span>
         </div>
       </div>
 
       <!-- 统计信息 -->
-      <div class="attr-block" v-if="fileAttribute.isDir">
+      <div class="attr-block" v-if="fileAttribute.is_dir">
         <!-- 统计状态提示 -->
         <div v-if="computingStatus === 'running'" class="computing-hint">
           <ElIcon class="is-loading"><Loading /></ElIcon>
@@ -56,52 +56,52 @@
         <div class="attr-row">
           <label>总大小：</label>
           <span
-            >{{ unitConvertAdapter(fileAttribute.totalBytes, 'b') }}({{
-              fileAttribute.totalBytes
+            >{{ unitConvertAdapter(fileAttribute.total_bytes, 'b') }}({{
+              fileAttribute.total_bytes
             }}
             Bytes)</span
           >
         </div>
         <div class="attr-row">
           <label>子文件夹数量：</label>
-          <span>{{ fileAttribute.totalDirs }}</span>
+          <span>{{ fileAttribute.total_dirs }}</span>
         </div>
         <div class="attr-row">
           <label>文件数量：</label>
-          <span>{{ fileAttribute.totalFiles }}</span>
+          <span>{{ fileAttribute.total_files }}</span>
         </div>
       </div>
 
       <!-- 所有者/用户组信息 -->
-      <div class="attr-block" v-if="fileAttribute.userInfo">
+      <div class="attr-block" v-if="fileAttribute.user_info">
         <div class="block-title">归属用户与组</div>
         <div class="attr-row">
           <label>用户名：</label>
-          <span>{{ fileAttribute.userInfo.userName }}</span>
+          <span>{{ fileAttribute.user_info.user_name }}</span>
         </div>
         <div class="attr-row">
           <label>UID：</label>
-          <span>{{ fileAttribute.userInfo.uid }}</span>
+          <span>{{ fileAttribute.user_info.uid }}</span>
         </div>
         <div class="attr-row">
           <label>用户别名：</label>
-          <span>{{ fileAttribute.userInfo.userAlias || '-' }}</span>
+          <span>{{ fileAttribute.user_info.user_alias || '-' }}</span>
         </div>
         <div class="attr-row">
           <label>用户邮箱：</label>
-          <span>{{ fileAttribute.userInfo.userEmail || '-' }}</span>
+          <span>{{ fileAttribute.user_info.user_email || '-' }}</span>
         </div>
         <div class="attr-row">
           <label>用户组：</label>
-          <span>{{ fileAttribute.userInfo.groupName }}</span>
+          <span>{{ fileAttribute.user_info.group_name }}</span>
         </div>
         <div class="attr-row">
           <label>GID：</label>
-          <span>{{ fileAttribute.userInfo.gid }}</span>
+          <span>{{ fileAttribute.user_info.gid }}</span>
         </div>
         <div class="attr-row">
           <label>组别名：</label>
-          <span>{{ fileAttribute.userInfo.groupAlias || '-' }}</span>
+          <span>{{ fileAttribute.user_info.group_alias || '-' }}</span>
         </div>
       </div>
     </div>
@@ -131,17 +131,17 @@
   const props = defineProps<Props>()
   const emit = defineEmits<Emits>()
 
-  // 初始化userInfo不能给空对象，要给undefined，避免类型报错
+  // 初始化user_info不能给空对象，要给undefined，避免类型报错
   const fileAttribute = ref<FileAttribute>({
     name: '',
     path: '',
     permission: '',
-    modifyTime: '',
-    isDir: false,
-    totalBytes: 0,
-    totalDirs: 0,
-    totalFiles: 0,
-    userInfo: undefined
+    modify_time: '',
+    is_dir: false,
+    total_bytes: 0,
+    total_dirs: 0,
+    total_files: 0,
+    user_info: undefined
   })
 
   // 统计状态：'' | 'running' | 'success'
@@ -158,12 +158,12 @@
       name: '',
       path: '',
       permission: '',
-      modifyTime: '',
-      isDir: false,
-      totalBytes: 0,
-      totalDirs: 0,
-      totalFiles: 0,
-      userInfo: undefined
+      modify_time: '',
+      is_dir: false,
+      total_bytes: 0,
+      total_dirs: 0,
+      total_files: 0,
+      user_info: undefined
     }
     Object.assign(fileAttribute.value, props.fileInfo)
   }
@@ -171,19 +171,19 @@
   let computeTaskId = ''
   const receiveAttributeData = (path: string) => {
     fetchGetFileAttribute({ path: path }).then((res) => {
-      computeTaskId = res.taskId
+      computeTaskId = res.task_id
       receiveFileAttribute(computeTaskId)
     })
   }
 
-  const cancelComputeFileAttributeTask = (taskId: string) => {
-    fetchSubmitCancelTask({ taskId: taskId }).then((res) => {
+  const cancelComputeFileAttributeTask = (task_id: string) => {
+    fetchSubmitCancelTask({ task_id: task_id }).then((res) => {
       console.log('取消任务的返回值', res)
     })
   }
   const event = new SSEEvent()
-  const receiveFileAttribute = (taskId: string) => {
-    sse.subscribe(taskId, (data: any) => {
+  const receiveFileAttribute = (task_id: string) => {
+    sse.subscribe(task_id, (data: any) => {
       Object.assign(event, data)
       Object.assign(fileAttribute.value, event.data)
       // 根据 SSE 消息的 status 更新统计状态

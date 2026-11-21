@@ -33,17 +33,17 @@
           <div class="header-actions">
             <el-button
               type="text"
-              :icon="item.isExpanded ? 'ArrowUp' : 'ArrowDown'"
+              :icon="item.is_expanded ? 'ArrowUp' : 'ArrowDown'"
               @click="toggleExpand(item)"
               class="expand-btn"
             >
-              {{ item.isExpanded ? '收起' : '展开' }}
+              {{ item.is_expanded ? '收起' : '展开' }}
             </el-button>
           </div>
         </div>
         <!-- 信息卡片（可展开收起） -->
         <el-collapse-transition>
-          <div v-show="item.isExpanded" class="info-grid-wrapper">
+          <div v-show="item.is_expanded" class="info-grid-wrapper">
             <div class="info-grid">
               <div class="info-item">
                 <div class="info-label">
@@ -66,7 +66,7 @@
                   <span>MAC地址：</span>
                 </div>
                 <div class="info-value">
-                  <span>{{ item.macAddress }}</span>
+                  <span>{{ item.mac_address }}</span>
                 </div>
               </div>
               <!--              MTU值-->
@@ -93,13 +93,13 @@
                   <span>IPV4获取方式：</span>
                 </div>
                 <div class="info-value">
-                  <span v-if="item.ipv4Method === AddressMethod.STATIC">静态IP</span>
-                  <span v-else-if="item.ipv4Method === AddressMethod.DHCP">DHCP</span>
+                  <span v-if="item.ipv4_method === AddressMethod.STATIC">静态IP</span>
+                  <span v-else-if="item.ipv4_method === AddressMethod.DHCP">DHCP</span>
                   <span v-else>未知</span>
                 </div>
               </div>
               <!--              ip地址显示-->
-              <div v-for="(ip, index) in item.ipv4Addresses" :key="ip.address">
+              <div v-for="(ip, index) in item.ipv4_addresses" :key="ip.address">
                 <div class="info-item">
                   <div class="info-label">
                     <span>IPV4地址{{ index + 1 }}：</span>
@@ -127,7 +127,7 @@
                 </div>
               </div>
               <!--              DNS-->
-              <div v-for="(dns, index) in item.dnsServers" :key="dns">
+              <div v-for="(dns, index) in item.dns_servers" :key="dns">
                 <div class="info-item">
                   <div class="info-label">
                     <span>DNS{{ index }}：</span>
@@ -188,7 +188,7 @@
   // 切换展开/收起
   const toggleExpand = (item: any) => {
     currentNetworkItem.value = item
-    currentNetworkItem.value.isExpanded = !item.isExpanded
+    currentNetworkItem.value.is_expanded = !item.is_expanded
   }
   // 点击了创建的的按钮
   const handleCreateBondClick = () => {

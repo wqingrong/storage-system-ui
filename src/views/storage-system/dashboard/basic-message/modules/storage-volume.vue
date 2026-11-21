@@ -21,17 +21,17 @@
       <!-- 顶部：池名称 + 容量概览 + 状态醒目卡片 -->
       <div
         class="pool-header"
-        :style="{ borderLeftColor: getStoragePoolStatus(item.poolStatus).color }"
+        :style="{ borderLeftColor: getStoragePoolStatus(item.pool_status).color }"
       >
         <!-- 存储池状态醒目卡片 -->
         <div
           class="pool-status-card"
-          :class="`status-${getStoragePoolStatus(item.poolStatus).status}`"
+          :class="`status-${getStoragePoolStatus(item.pool_status).status}`"
         >
           <div class="status-card-left">
             <img
               class="status-img"
-              :src="getStoragePoolStatus(item.poolStatus).imageUrl"
+              :src="getStoragePoolStatus(item.pool_status).imageUrl"
               alt="status"
             />
           </div>
@@ -39,35 +39,35 @@
             <div class="status-label">存储池状态</div>
             <div
               class="status-value"
-              :style="{ color: getStoragePoolStatus(item.poolStatus).color }"
+              :style="{ color: getStoragePoolStatus(item.pool_status).color }"
             >
-              {{ getStoragePoolStatus(item.poolStatus).statusTxt }}
+              {{ getStoragePoolStatus(item.pool_status).statusTxt }}
             </div>
-            <div class="status-pool-name">{{ item.poolName }}</div>
+            <div class="status-pool-name">{{ item.pool_name }}</div>
           </div>
           <!-- 右上角状态角标 -->
           <div
             class="status-card-badge"
-            :style="{ backgroundColor: getStoragePoolStatus(item.poolStatus).color }"
+            :style="{ backgroundColor: getStoragePoolStatus(item.pool_status).color }"
           >
-            {{ getStoragePoolStatus(item.poolStatus).statusTxt }}
+            {{ getStoragePoolStatus(item.pool_status).statusTxt }}
           </div>
         </div>
 
         <!-- 容量概览 -->
         <div class="capacity-summary">
           <div class="capacity-item">
-            <span class="capacity-value">{{ item.storageSize }}</span>
+            <span class="capacity-value">{{ item.storage_size }}</span>
             <span class="capacity-label">总容量</span>
           </div>
           <div class="capacity-divider"></div>
           <div class="capacity-item">
-            <span class="capacity-value">{{ item.freeSize }}</span>
+            <span class="capacity-value">{{ item.free_size }}</span>
             <span class="capacity-label">未分配</span>
           </div>
           <div class="capacity-divider"></div>
           <div class="capacity-item">
-            <span class="capacity-value">{{ item.useRatio }}%</span>
+            <span class="capacity-value">{{ item.use_ratio }}%</span>
             <span class="capacity-label">已使用</span>
           </div>
         </div>
@@ -75,11 +75,11 @@
         <!-- 状态指示点（WARN/ERROR 时呼吸灯） -->
         <span
           class="status-dot"
-          :style="{ backgroundColor: getStoragePoolStatus(item.poolStatus).color }"
+          :style="{ backgroundColor: getStoragePoolStatus(item.pool_status).color }"
           :class="{
             'pulse-warn':
-              getStoragePoolStatus(item.poolStatus).status === 'WARN' ||
-              getStoragePoolStatus(item.poolStatus).status === 'ERROR'
+              getStoragePoolStatus(item.pool_status).status === 'WARN' ||
+              getStoragePoolStatus(item.pool_status).status === 'ERROR'
           }"
         ></span>
 
@@ -95,18 +95,18 @@
         <div class="volume-list-title">存储卷</div>
         <div class="volume-grid">
           <volumeProgress
-            v-for="(volume, vIndex) in item.storageSpaceList"
+            v-for="(volume, vIndex) in item.storage_space_list"
             :key="vIndex"
-            :volume-name="volume.spaceName"
-            :free-size="volume.freeSize"
-            :total-size="volume.spaceSize"
-            :precent="volume.useRatio"
-            :file-system="volume.fileSystem"
-            :mount-status="volume.mountStatus"
+            :volume_name="volume.space_name"
+            :free_size="volume.free_size"
+            :total_size="volume.space_size"
+            :precent="volume.use_ratio"
+            :file_system="volume.file_system"
+            :mount_status="volume.mount_status"
           />
         </div>
         <ElEmpty
-          v-if="!item.storageSpaceList || item.storageSpaceList.length === 0"
+          v-if="!item.storage_space_list || item.storage_space_list.length === 0"
           :image-size="60"
           description="暂无存储卷"
         />

@@ -2,7 +2,7 @@
   <div class="card about-project art-custom-card">
     <div>
       <h2 class="box-title">关于项目</h2>
-      <p>{{ systemName }} 是一款兼具设计美学与高效开发的后台系统</p>
+      <p>{{ system_name }} 是一款兼具设计美学与高效开发的后台系统</p>
       <p>使用了 Vue3、TypeScript、Vite、Element Plus 等前沿技术</p>
 
       <div class="button-wrap">
@@ -32,7 +32,7 @@
   import AppConfig from '@/config'
   import { WEB_LINKS } from '@/utils/constants'
 
-  const systemName = AppConfig.systemInfo.name
+  const system_name = AppConfig.systemInfo.name
 
   /**
    * 在新标签页中打开指定 URL

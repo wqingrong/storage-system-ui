@@ -14,7 +14,7 @@
         <span class="dsm-field__label">站点名称：</span>
         <div class="dsm-field__control">
           <ElInput
-            v-model="form.siteName"
+            v-model="form.site_name"
             class="dsm-input"
             maxlength="40"
             clearable
@@ -33,9 +33,9 @@
               :key="theme.key"
               type="button"
               class="pn-theme"
-              :class="{ 'is-active': form.siteNameTheme === theme.key }"
+              :class="{ 'is-active': form.site_name_theme === theme.key }"
               :title="theme.desc"
-              @click="form.siteNameTheme = theme.key"
+              @click="form.site_name_theme = theme.key"
             >
               <span class="pn-theme__demo" :style="getThemeDemoStyle(theme.key)">
                 {{ themeDemoText }}
@@ -53,7 +53,7 @@
       <div class="dsm-field">
         <span class="dsm-field__label">名称字号：</span>
         <div class="dsm-field__control dsm-field__control--inline">
-          <ElSelect v-model="form.siteNameSize" class="dsm-title-size" size="small">
+          <ElSelect v-model="form.site_name_size" class="dsm-title-size" size="small">
             <ElOption
               v-for="size in portalSiteNameSizeOptions"
               :key="size"
@@ -83,7 +83,7 @@
       <div class="dsm-field">
         <span class="dsm-field__label">标题字号：</span>
         <div class="dsm-field__control dsm-field__control--inline">
-          <ElSelect v-model="form.titleSize" class="dsm-title-size" size="small">
+          <ElSelect v-model="form.title_size" class="dsm-title-size" size="small">
             <ElOption
               v-for="size in portalTitleSizeOptions"
               :key="size"
@@ -289,22 +289,22 @@
 
   /** 字号预览样式 */
   const titlePreviewStyle = computed<CSSProperties>(() => ({
-    fontSize: `${normalizeTitleSize(form.value.titleSize)}px`
+    fontSize: `${normalizeTitleSize(form.value.title_size)}px`
   }))
 
   /** 模板卡片示例文字：优先使用当前填写的站点名称 */
   const themeDemoText = computed(() => {
-    const name = form.value.siteName.trim() || AppConfig.systemInfo.name
+    const name = form.value.site_name.trim() || AppConfig.systemInfo.name
     return name.length > 14 ? `${name.slice(0, 14)}…` : name
   })
 
   /** 模板卡片用浅色主题配色，字号固定，保证不同模板之间可对比 */
-  const getThemeDemoStyle = (key: PortalSiteNameTheme) => getPortalSiteNameStyle({ siteNameTheme: key })
+  const getThemeDemoStyle = (key: PortalSiteNameTheme) => getPortalSiteNameStyle({ site_name_theme: key })
 
   /** 名称字号实时预览：套用当前选中的模板 */
   const siteSizePreviewStyle = computed<CSSProperties>(() => ({
-    ...getPortalSiteNameStyle({ siteNameTheme: form.value.siteNameTheme }),
-    fontSize: `${normalizeSiteNameSize(form.value.siteNameSize)}px`
+    ...getPortalSiteNameStyle({ site_name_theme: form.value.site_name_theme }),
+    fontSize: `${normalizeSiteNameSize(form.value.site_name_size)}px`
   }))
 
   /** 触发文件选择 */
@@ -361,10 +361,10 @@
 
     const payload: PortalSettings = {
       ...form.value,
-      siteName: form.value.siteName.trim(),
-      siteNameSize: normalizeSiteNameSize(form.value.siteNameSize),
+      site_name: form.value.site_name.trim(),
+      site_name_size: normalizeSiteNameSize(form.value.site_name_size),
       title: form.value.title.trim(),
-      titleSize: normalizeTitleSize(form.value.titleSize),
+      title_size: normalizeTitleSize(form.value.title_size),
       slogan: form.value.slogan.trim(),
       background: { ...background }
     }

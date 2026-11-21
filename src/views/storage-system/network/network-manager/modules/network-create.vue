@@ -19,7 +19,7 @@
         <el-table-column property="device" label="物理网口" width="120" />
         <el-table-column property="speed" label="速率" width="120" />
         <el-table-column property="state" label="状态" width="100" />
-        <el-table-column property="actualDuplex" label="模式" width="180" />
+        <el-table-column property="actual_duplex" label="模式" width="180" />
       </el-table>
     </div>
     <div v-if="currentStep === 1">
@@ -30,7 +30,7 @@
               <div style="margin-bottom: 10px">
                 <!-- DHCP/手动单选 -->
                 <el-radio-group
-                  v-model="formData.ipv4Method"
+                  v-model="formData.ipv4_method"
                   style="
                     display: flex;
                     flex-direction: column;
@@ -46,18 +46,18 @@
               <!-- IP地址 -->
               <el-form-item label="IP 地址:" label-position="left">
                 <el-input
-                  v-model="formData.ipv4Addresses[0].address"
+                  v-model="formData.ipv4_addresses[0].address"
                   placeholder="192.168.10.111"
-                  :disabled="formData.ipv4Method === 'dhcp'"
+                  :disabled="formData.ipv4_method === 'dhcp'"
                 />
               </el-form-item>
 
               <!-- 子网掩码 -->
               <el-form-item label="子网掩码 (mask):" label-position="left">
                 <el-input
-                  v-model="formData.ipv4Addresses[0].mask"
+                  v-model="formData.ipv4_addresses[0].mask"
                   placeholder="255.255.255.0"
-                  :disabled="formData.ipv4Method === 'dhcp'"
+                  :disabled="formData.ipv4_method === 'dhcp'"
                 />
               </el-form-item>
 
@@ -67,7 +67,7 @@
                   <el-input
                     v-model="formData.gateway4"
                     placeholder="192.168.10.1"
-                    :disabled="formData.ipv4Method === 'dhcp'"
+                    :disabled="formData.ipv4_method === 'dhcp'"
                   />
                   <el-tooltip content="网关说明：访问跨网段流量出口地址" placement="right">
                     <el-icon class="tip-icon">
@@ -82,7 +82,7 @@
                 <el-input
                   v-model="dnsInputText"
                   placeholder="多个DNS用英文逗号分隔，如 192.168.10.1,223.5.5.5"
-                  :disabled="formData.ipv4Method === 'dhcp'"
+                  :disabled="formData.ipv4_method === 'dhcp'"
                   @blur="handleDnsInputConfirm"
                   @keyup.enter="handleDnsInputConfirm"
                   clearable
@@ -182,11 +182,11 @@
     name: '',
     type: InterfaceType.ETHERNET,
     state: InterfaceState.UP,
-    macAddress: '',
+    mac_address: '',
     description: '',
     namespace: '',
     speed: '',
-    ipv4Addresses: [
+    ipv4_addresses: [
       {
         address: '',
         prefix: '',
@@ -195,23 +195,23 @@
         version: IPVersion.IPv4
       }
     ],
-    ipv6Addresses: [],
-    ipv4Method: AddressMethod.STATIC,
-    ipv6Method: AddressMethod.NONE,
+    ipv6_addresses: [],
+    ipv4_method: AddressMethod.STATIC,
+    ipv6_method: AddressMethod.NONE,
     gateway4: '',
     gateway6: '',
     routes: [],
-    dnsServers: [],
-    dnsSearchDomains: [],
+    dns_servers: [],
+    dns_search_domains: [],
     mtu: 1500,
     enabled: true,
-    autoStart: true,
-    vlanId: 0,
-    parentInterface: '',
-    updatedAt: null,
-    createdAt: null,
-    isExpanded: true,
-    bonder: { mode: BondMode.BOND_MODE_UNKNOWN, slaveInterfaces: [] }
+    auto_start: true,
+    vlan_id: 0,
+    parent_interface: '',
+    updated_at: null,
+    created_at: null,
+    is_expanded: true,
+    bonder: { mode: BondMode.BOND_MODE_UNKNOWN, slave_interfaces: [] }
   })
 
   const emit = defineEmits(['update:visible', 'emitReload'])
@@ -260,7 +260,7 @@
   const handleDnsInputConfirm = () => {
     const raw = dnsInputText.value.trim()
     if (!raw) {
-      formData.value.dnsServers = []
+      formData.value.dns_servers = []
       return
     }
     // 按英文逗号分割、去空格、过滤空字符串
@@ -269,7 +269,7 @@
       .map((item) => item.trim())
       .filter((item) => item.length > 0)
     // 去重后赋值给数组
-    formData.value.dnsServers = [...new Set(dnsList)]
+    formData.value.dns_servers = [...new Set(dnsList)]
   }
 
   // 弹窗双向绑定
@@ -293,7 +293,7 @@
 
   // 监听数组变化，同步回填到输入框（编辑回显）
   watch(
-    formData.value.dnsServers,
+    formData.value.dns_servers,
     (newArr) => {
       dnsInputText.value = newArr.join(',')
     },

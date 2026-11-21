@@ -4,7 +4,7 @@ import type { PortalSettings } from '@/types/portal'
 /** 图片上传结果 */
 export interface PortalImageUploadResult {
   /** 保存后的文件名 */
-  fileName: string
+  file_name: string
   /** 可直接访问的地址（带版本号，避免浏览器缓存） */
   url: string
 }

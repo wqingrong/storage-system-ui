@@ -5,11 +5,11 @@ declare namespace Disk {
     interface DeviceMessage {
       model: string
       vendor: string
-      serialNumber: string
-      interfaceType: string
-      totalSize: string
+      serial_number: string
+      interface_type: string
+      total_size: string
       device: string
-      devicePath: string
+      device_path: string
       format: boolean
       wwn: string
     }
@@ -17,28 +17,28 @@ declare namespace Disk {
     interface DiskDeviceDetail {
       model: string // 磁盘型号
       vendor: string // 磁盘厂商
-      serialNumber: string // 磁盘序列号
-      interfaceType: string // 磁盘接口类型
-      totalSize: string // 磁盘总大小
+      serial_number: string // 磁盘序列号
+      interface_type: string // 磁盘接口类型
+      total_size: string // 磁盘总大小
       device: string // 盘符
-      devicePath: string // 盘符路径
+      device_path: string // 盘符路径
       use: string // 磁盘的用途
-      raidMetData: RaidMetData
-      diskHealth: DiskHealth
+      raid_met_data: RaidMetData
+      disk_health: DiskHealth
     }
 
     interface DiskHealth {
-      healthStatus: string
+      health_status: string
       temperature: string
-      runningTime: string
-      healthValue: string
+      running_time: string
+      health_value: string
     }
 
     interface RaidMetData {
       StoragePool: string
       Status: string
       grade: string
-      orderNumber: number
+      order_number: number
       RaidClass: string
     }
     type DiskDeviceList = Api.Common.PaginatedResponse<DiskDeviceDetail>
@@ -47,109 +47,109 @@ declare namespace Disk {
     // 创建存储池的请求参数
     interface CreateStoragePoolDto {
       grade: RaidGrade
-      diskDeviceList: Device.DeviceMessage[] // 创建raid的磁盘列表
-      spareDeviceList: Device.DeviceMessage[] // 热备盘磁盘列表
-      storagePoolDesc: string
-      chunkSize: string
+      disk_device_list: Device.DeviceMessage[] // 创建raid的磁盘列表
+      spare_device_list: Device.DeviceMessage[] // 热备盘磁盘列表
+      storage_pool_desc: string
+      chunk_size: string
     }
 
     interface CreateZPoolDto {
       grade: RaidGrade
-      diskDeviceList: Device.DeviceMessage[]
-      spareDeviceList: Device.DeviceMessage[]
-      storagePoolDesc: string
-      chunkSize: string
+      disk_device_list: Device.DeviceMessage[]
+      spare_device_list: Device.DeviceMessage[]
+      storage_pool_desc: string
+      chunk_size: string
     }
 
     interface RaidStatusInfo {
       status: string
-      devicePath: string
+      device_path: string
       device: string
-      chunkSize: string
+      chunk_size: string
       grade: string
-      diskDeviceList: Disk.Device.DeviceMessage[]
+      disk_device_list: Disk.Device.DeviceMessage[]
     }
 
     interface CreateStoragePoolSuccessResponse {
       raidStatusInfo: RaidStatusInfo
-      poolSize: string
-      poolName: string
-      vgName: string
-      storagePoolDesc: string
+      pool_size: string
+      pool_name: string
+      vg_name: string
+      storage_pool_desc: string
     }
 
     interface CreateZPoolSuccessResponse {
       zpoolStatusInfo: RaidStatusInfo
-      poolSize: string
-      poolName: string
-      storagePoolDesc: string
+      pool_size: string
+      pool_name: string
+      storage_pool_desc: string
     }
 
     interface RaidDetailInfo {
       status: string
-      devicePath: string
+      device_path: string
       device: string
-      chunkSize: string
+      chunk_size: string
       grade: string
-      UUID: string
-      diskDeviceList: Device.DiskDeviceDetail[]
+      uuid: string
+      disk_device_list: Device.DiskDeviceDetail[]
     }
 
     interface StorageSpace {
-      spaceName: string
-      volumeName: string
-      mountPath: string
-      vgName: string
-      fileSystem: string
-      spaceSize: string
-      useSize: string
-      freeSize: string
-      useRatio: number
-      mountStatus: string
+      space_name: string
+      volume_name: string
+      mount_path: string
+      vg_name: string
+      file_system: string
+      space_size: string
+      use_size: string
+      free_size: string
+      use_ratio: number
+      mount_status: string
     }
 
     interface StoragePool {
-      UUID: string
-      poolType: string
-      poolName: string
-      poolStatus: string
-      vgName: string
-      raidDetailInfo: Device.RaidDetailInfo
-      storageSpaceList: Device.StorageSpace[]
-      storageSize: string
-      useSize: string
-      freeSize: string
-      useRatio: number
+      uuid: string
+      pool_type: string
+      pool_name: string
+      pool_status: string
+      vg_name: string
+      raid_detail_info: Device.RaidDetailInfo
+      storage_space_list: Device.StorageSpace[]
+      storage_size: string
+      use_size: string
+      free_size: string
+      use_ratio: number
     }
 
     interface StoragePoolSimpleInfo {
-      poolName: string
-      poolType: string
-      vgName: string
-      storageSize: string
-      freeSize: string
+      pool_name: string
+      pool_type: string
+      vg_name: string
+      storage_size: string
+      free_size: string
       grad: string
       unit: string
     }
 
     interface StorageSpaceFormData {
-      storagePoolName: string
-      poolType: string
-      vgName: string
-      descTxt: string
-      spaceSize: string
-      fileSystem: string
+      storage_pool_name: string
+      pool_type: string
+      vg_name: string
+      desc_txt: string
+      space_size: string
+      file_system: string
       unit: string
     }
 
     interface NewStorageSpaceResult {
-      storagePoolName: string
-      storageSpaceName: string
+      storage_pool_name: string
+      storage_space_name: string
       unit: string
-      vgName: string
-      descTxt: string
-      spaceSize: string
-      fileSystem: string
+      vg_name: string
+      desc_txt: string
+      space_size: string
+      file_system: string
       success: boolean
     }
 

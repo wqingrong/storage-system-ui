@@ -6,16 +6,16 @@
       <div class="filter-left">
         <span class="filter-label">数据集</span>
         <ElSelect
-          v-model="searchParams.volumeName"
+          v-model="searchParams.volume_name"
           placeholder="选择数据集"
           style="width: 220px"
           @change="handleVolumeChange"
         >
           <ElOption
             v-for="vol in volumeOptions"
-            :key="vol.volumeName"
-            :label="vol.volumeName"
-            :value="vol.volumeName"
+            :key="vol.volume_name"
+            :label="vol.volume_name"
+            :value="vol.volume_name"
           />
         </ElSelect>
       </div>
@@ -60,12 +60,12 @@
     >
       <ElForm :model="createForm" label-width="100px">
         <ElFormItem label="数据集" required>
-          <ElSelect v-model="createForm.volumeName" placeholder="请选择数据集" style="width: 100%">
+          <ElSelect v-model="createForm.volume_name" placeholder="请选择数据集" style="width: 100%">
             <ElOption
               v-for="vol in volumeOptions"
-              :key="vol.volumeName"
-              :label="vol.volumeName"
-              :value="vol.volumeName"
+              :key="vol.volume_name"
+              :label="vol.volume_name"
+              :value="vol.volume_name"
             />
           </ElSelect>
         </ElFormItem>
@@ -98,12 +98,12 @@
   type SnapshotSortField = 'used' | 'refer' | 'creation'
 
   // interface SnapshotListParams {
-  //   mountPath: string
-  //   volumeName: string
+  //   mount_path: string
+  //   volume_name: string
   //   size: number
   //   current: number
-  //   sortField: SnapshotSortField
-  //   sortType: SortDirection
+  //   sort_field: SnapshotSortField
+  //   sort_type: SortDirection
   // }
 
   type SnapshotStatus = 'available' | 'mounted' | 'deleted'
@@ -112,18 +112,18 @@
     id: string
     name: string
     dataset: string
-    snapshotName: string
-    snapPath: string
+    snapshot_name: string
+    snap_path: string
     used: number
     available: number
     referenced: number
-    compressRatio: number
-    creationTime: string
-    mountPoint: string
+    compress_ratio: number
+    creation_time: string
+    mount_point: string
     mounted: boolean
     status: SnapshotStatus
-    isActive: boolean
-    isReadOnly: boolean
+    is_active: boolean
+    is_read_only: boolean
     description: string
     clone_children: string[]
   }
@@ -149,17 +149,17 @@
       apiParams: {
         current: 1,
         size: 50,
-        sortField: 'creation' as SnapshotSortField,
-        sortType: 'desc' as SortDirection
+        sort_field: 'creation' as SnapshotSortField,
+        sort_type: 'desc' as SortDirection
       },
       immediate: false,
       columnsFactory: () => [
         { type: 'selection', width: 50 },
         { type: 'index', width: 60, label: '序号' },
         { prop: 'name', label: '快照名称', minWidth: 300 },
-        { prop: 'sizeFormat', label: '快照大小', width: 220 },
+        { prop: 'size_format', label: '快照大小', width: 220 },
         { prop: 'status', label: '状态', width: 200, slot: 'status' },
-        { prop: 'creationTime', label: '创建时间', width: 180 }
+        { prop: 'creation_time', label: '创建时间', width: 180 }
       ]
     }
   })
@@ -175,8 +175,8 @@
       volumeOptions.value = res.records || []
       if (volumeOptions.value.length > 0) {
         const first = volumeOptions.value[0]
-        searchParams.volumeName = first.volumeName
-        searchParams.mountPath = first.mountPath
+        searchParams.volume_name = first.volume_name
+        searchParams.mount_path = first.mount_path
       }
     } finally {
       await getData()
@@ -184,10 +184,10 @@
   }
 
   /** 数据集变更时重新加载列表 */
-  const handleVolumeChange = (volumeName: string) => {
-    const selected = volumeOptions.value.find((v) => v.volumeName === volumeName)
+  const handleVolumeChange = (volume_name: string) => {
+    const selected = volumeOptions.value.find((v) => v.volume_name === volume_name)
     if (selected) {
-      searchParams.mountPath = selected.mountPath
+      searchParams.mount_path = selected.mount_path
     }
     getData()
   }
@@ -211,7 +211,7 @@
   /** 批量删除 */
   const handleBatchDelete = () => {
     if (selectedRows.value.length === 0) return
-    const names = selectedRows.value.map((r) => r.snapshotName).join('、')
+    const names = selectedRows.value.map((r) => r.snapshot_name).join('、')
     ElMessageBox.confirm(
       `确定删除以下 ${selectedRows.value.length} 个快照吗？<br/>「${names}」<br/>删除后数据将无法恢复。`,
       '批量删除确认',
@@ -235,7 +235,7 @@
   /** 快照回滚 */
   const handleRollback = () => {
     if (selectedRows.value.length !== 1) return
-    const names = selectedRows.value.map((r) => r.snapshotName).join('、')
+    const names = selectedRows.value.map((r) => r.snapshot_name).join('、')
     ElMessageBox.confirm(
       `确定将以下 ${selectedRows.value.length} 个快照进行回滚吗？<br/>「${names}」<br/>回滚后当前数据将被覆盖。`,
       '批量回滚确认',
@@ -282,17 +282,17 @@
   // ===== 创建快照 =====
   const createDialogVisible = ref(false)
   const createForm = ref({
-    snapshotName: '',
-    volumeName: '',
+    snapshot_name: '',
+    volume_name: '',
     description: ''
   })
 
   const canCreate = computed(() => {
-    return !!createForm.value.volumeName
+    return !!createForm.value.volume_name
   })
 
   const handleCreate = () => {
-    createForm.value = { snapshotName: '', volumeName: '', description: '' }
+    createForm.value = { snapshot_name: '', volume_name: '', description: '' }
     createDialogVisible.value = true
   }
 

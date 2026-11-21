@@ -7,7 +7,7 @@
         <div class="filter-item">
           <span class="filter-label">排序字段：</span>
           <ElSelect
-            v-model="sortField"
+            v-model="sort_field"
             size="small"
             @change="handleFilterChange"
             style="width: 120px"
@@ -53,7 +53,7 @@
   defineOptions({ name: 'SystemProgressMonitor' })
 
   // 顶部筛选状态
-  const sortField = ref<string>('memory')
+  const sort_field = ref<string>('memory')
   const pageSize = ref<number>(20)
   let timer: number | null = null
 
@@ -62,7 +62,7 @@
     core: {
       apiFn: fetchGetSystemProgress,
       apiParams: {
-        sort_field: sortField.value,
+        sort_field: sort_field.value,
         head_size: pageSize.value
       },
       columnsFactory: () => [
@@ -78,22 +78,22 @@
           width: 100
         },
         {
-          prop: 'cpuRatio',
+          prop: 'cpu_ratio',
           label: 'CPU利用率 %',
           width: 140
         },
         {
-          prop: 'memoryRatio',
+          prop: 'memory_ratio',
           label: '内存利用率 %',
           width: 140
         },
         {
-          prop: 'memoryUsage',
+          prop: 'memory_usage',
           label: '使用内存',
           width: 120
         },
         {
-          prop: 'progressCmd',
+          prop: 'progress_cmd',
           label: '进程',
           minWidth: 320
         }
@@ -104,7 +104,7 @@
   // 筛选变更，重新请求接口
   const handleFilterChange = () => {
     // 刷新列表
-    searchParams.sort_field = sortField.value
+    searchParams.sort_field = sort_field.value
     searchParams.head_size = pageSize.value
     fetchData()
   }

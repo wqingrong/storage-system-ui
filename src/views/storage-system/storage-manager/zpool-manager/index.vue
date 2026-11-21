@@ -24,17 +24,17 @@
         </span>
       </div>
       <div class="unimport-list">
-        <div v-for="pool in unImportPoolList" :key="pool.UUID" class="unimport-item">
-          <span class="unimport-pool-name">{{ pool.poolName }}</span>
-          <span class="unimport-pool-uuid" :title="pool.UUID">UUID: {{ pool.UUID }}</span>
+        <div v-for="pool in unImportPoolList" :key="pool.uuid" class="unimport-item">
+          <span class="unimport-pool-name">{{ pool.pool_name }}</span>
+          <span class="unimport-pool-uuid" :title="pool.uuid">UUID: {{ pool.uuid }}</span>
           <span class="unimport-disk-count">
-            {{ pool.raidDetailInfo?.diskDeviceList?.length ?? 0 }} 块盘
+            {{ pool.raid_detail_info?.disk_device_list?.length ?? 0 }} 块盘
           </span>
-          <span class="unimport-grade">{{ pool.raidDetailInfo?.grade || '—' }}</span>
+          <span class="unimport-grade">{{ pool.raid_detail_info?.grade || '—' }}</span>
           <ElButton
             type="primary"
             size="small"
-            :loading="importingUuid === pool.UUID"
+            :loading="importingUuid === pool.uuid"
             @click="handleImportUnImportPool(pool)"
           >
             导入
@@ -420,8 +420,8 @@
       v-model:pool-item="replacePoolItem"
       v-model:option-disk-item="replaceDiskItem"
       v-model:option="replaceOption"
-      :raid-grade="replaceGrade"
-      :raid-device-path="replaceRaidDevicePath"
+      :raid_grade="replaceGrade"
+      :raid_device_path="replaceRaidDevicePath"
       @refresh-storage-list="handleReplaceDiskSuccess"
     />
     <!-- 右键菜单组件 -->
@@ -696,16 +696,16 @@
 
   /** 导入未导入的Zpool（需二次确认，按UUID导入） */
   const handleImportUnImportPool = (pool: Disk.Device.StoragePool) => {
-    ElMessageBox.confirm(`确定导入Zpool存储池「${pool.poolName}」吗？`, '导入确认', {
+    ElMessageBox.confirm(`确定导入Zpool存储池「${pool.pool_name}」吗？`, '导入确认', {
       confirmButtonText: '确定导入',
       cancelButtonText: '取消',
       type: 'info'
     })
       .then(() => {
-        importingUuid.value = pool.UUID
-        fetchImportZPool(pool.UUID, pool.poolName)
+        importingUuid.value = pool.uuid
+        fetchImportZPool(pool.uuid, pool.pool_name)
           .then(() => {
-            ElMessage.success(`Zpool存储池「${pool.poolName}」导入成功`)
+            ElMessage.success(`Zpool存储池「${pool.pool_name}」导入成功`)
             refreshZpoolData()
           })
           .finally(() => {
@@ -951,9 +951,9 @@
   // 替换故障盘弹窗显隐
   const replaceDialogVisible = ref(false)
   // 替换弹窗关联的存储池（仅需名称/类型，软RAID详情由外部传入）
-  const replacePoolItem = ref<{ poolName: string; poolType: string }>({
-    poolName: '',
-    poolType: 'ZFS'
+  const replacePoolItem = ref<{ pool_name: string; pool_type: string }>({
+    pool_name: '',
+    pool_type: 'ZFS'
   })
   // 待替换的故障盘vdev
   const replaceDiskItem = ref<VdevNode | null>(null)
@@ -970,7 +970,7 @@
   /** 替换：打开磁盘选择弹窗，选择新盘替换故障盘 */
   const handleReplaceDisk = (pool: ZFSPool | null, leaf: DiskLeaf) => {
     if (!pool) return
-    replacePoolItem.value = { poolName: pool.pool_name, poolType: 'ZFS' }
+    replacePoolItem.value = { pool_name: pool.pool_name, pool_type: 'ZFS' }
     replaceDiskItem.value = leaf.vdev
     replaceGrade.value = leaf.parent?.vdev_type ?? ''
     replaceRaidDevicePath.value = leaf.parent?.dev_path ?? ''

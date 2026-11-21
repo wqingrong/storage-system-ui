@@ -6,18 +6,18 @@
     align-center
   >
     <ElForm ref="formRef" :model="formData" :rules="rules" label-width="100px">
-      <ElFormItem label="用户组名" prop="groupName">
+      <ElFormItem label="用户组名" prop="group_name">
         <ElInput
-          v-model="formData.groupName"
+          v-model="formData.group_name"
           placeholder="用户组名"
           :disabled="props.type == 'edit'"
         />
       </ElFormItem>
-      <ElFormItem label="用户组别名" prop="groupAlias">
-        <ElInput v-model="formData.groupAlias" placeholder="用户组别名" />
+      <ElFormItem label="用户组别名" prop="group_alias">
+        <ElInput v-model="formData.group_alias" placeholder="用户组别名" />
       </ElFormItem>
-      <ElFormItem label="描述信息" prop="groupDesc">
-        <ElInput v-model="formData.groupDesc" placeholder="用户组描述信息" />
+      <ElFormItem label="描述信息" prop="group_desc">
+        <ElInput v-model="formData.group_desc" placeholder="用户组描述信息" />
       </ElFormItem>
     </ElForm>
     <template #footer>
@@ -60,14 +60,14 @@
 
   // 表单数据
   const formData = reactive({
-    groupName: '',
-    groupAlias: '',
-    groupDesc: ''
+    group_name: '',
+    group_alias: '',
+    group_desc: ''
   })
 
   // 表单验证规则
   const rules: FormRules = {
-    groupName: [
+    group_name: [
       { required: true, message: '请输入用户组名', trigger: 'blur' },
       { min: 2, max: 32, message: '长度在 2 到 32 个字符', trigger: 'blur' },
       {
@@ -76,11 +76,11 @@
         trigger: 'blur'
       }
     ],
-    groupAlias: [
+    group_alias: [
       { required: true, message: '请输如用户组别名', trigger: 'blur' },
       { min: 2, max: 32, message: '用户组别名长度再2~32个字符之间', trigger: 'blur' }
     ],
-    groupDesc: [{ required: false, message: '输出描述信息', trigger: 'blur' }]
+    group_desc: [{ required: false, message: '输出描述信息', trigger: 'blur' }]
   }
 
   /**
@@ -91,9 +91,9 @@
     const isEdit = props.type === 'edit' && props.groupData
     const row = props.groupData
     Object.assign(formData, {
-      groupName: isEdit && row ? row.groupName || '' : '',
-      groupAlias: isEdit && row ? row.groupAlias || '' : '',
-      groupDesc: isEdit && row ? row.groupDesc || '' : ''
+      group_name: isEdit && row ? row.group_name || '' : '',
+      group_alias: isEdit && row ? row.group_alias || '' : '',
+      group_desc: isEdit && row ? row.group_desc || '' : ''
     })
   }
 

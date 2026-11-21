@@ -10,7 +10,7 @@
 
       <el-table
         ref="spareTableRef"
-        :data="diskDeviceList"
+        :data="disk_device_list"
         row-key="device"
         style="width: 100%; margin-top: 10px"
         @selection-change="handleSelectionChange"
@@ -18,7 +18,7 @@
         <el-table-column type="selection" width="55" />
         <el-table-column property="device" label="盘符" width="120" />
         <el-table-column property="model" label="型号" width="250" />
-        <el-table-column property="totalSize" label="容量" />
+        <el-table-column property="total_size" label="容量" />
       </el-table>
     </div>
     <template #footer>
@@ -28,7 +28,7 @@
     <!-- 格式化磁盘弹窗 -->
     <disk-format-dialog
       v-model:formatDialogVisible="formatDialogVisible"
-      v-model:disk-device-list="diskDeviceList"
+      v-model:disk_device_list="disk_device_list"
       v-model:format-device-list="formatDeviceList"
     />
   </el-dialog>
@@ -44,9 +44,9 @@
 
   /** 弹窗所需的存储池最小信息（软RAID场景传完整StoragePool，ZFS场景可只传名称/类型） */
   interface PoolItemLike {
-    poolName: string
-    poolType: string
-    raidDetailInfo?: { grade?: string; devicePath?: string }
+    pool_name: string
+    pool_type: string
+    raid_detail_info?: { grade?: string; device_path?: string }
   }
 
   interface Props {
@@ -54,13 +54,13 @@
     poolItem: PoolItemLike
     optionDiskItem: any
     option: string
-    /** 可选：外部传入的raid等级（ZFS场景为vdev分组类型，如 mirror/raidz2），缺省回退 poolItem.raidDetailInfo.grade */
-    raidGrade?: string
-    /** 可选：外部传入的raid设备路径（ZFS场景为分组dev_path），缺省回退 poolItem.raidDetailInfo.devicePath */
-    raidDevicePath?: string
+    /** 可选：外部传入的raid等级（ZFS场景为vdev分组类型，如 mirror/raidz2），缺省回退 poolItem.raid_detail_info.grade */
+    raid_grade?: string
+    /** 可选：外部传入的raid设备路径（ZFS场景为分组dev_path），缺省回退 poolItem.raid_detail_info.device_path */
+    raid_device_path?: string
   }
 
-  const diskDeviceList = ref<Disk.Device.DeviceMessage[]>([])
+  const disk_device_list = ref<Disk.Device.DeviceMessage[]>([])
   const dialogViable = ref(false)
   const spareTableRef = ref()
   const selectedDisk = ref<Disk.Device.DeviceMessage | null>(null)
@@ -92,7 +92,7 @@
 
   const loadingDiskList = () => {
     fetchGetFreeDiscDeviceList().then((res) => {
-      diskDeviceList.value = res.records
+      disk_device_list.value = res.records
     })
   }
 
@@ -120,22 +120,22 @@
   }
 
   interface PoolImportDisk {
-    poolName: string
-    poolType: string
+    pool_name: string
+    pool_type: string
     grade: string
-    raidDevicePath: string
-    diskDeviceBasic: any
+    raid_device_path: string
+    disk_device_basic: any
   }
 
   const confirmImport = () => {
     switch (props.option) {
       case 'sortRaidImportDisk': {
         const params: PoolImportDisk = {
-          poolName: props.poolItem.poolName,
-          poolType: props.poolItem.poolType,
-          grade: props.raidGrade ?? props.poolItem.raidDetailInfo?.grade ?? '',
-          raidDevicePath: props.raidDevicePath ?? props.poolItem.raidDetailInfo?.devicePath ?? '',
-          diskDeviceBasic: selectedDisk.value
+          pool_name: props.poolItem.pool_name,
+          pool_type: props.poolItem.pool_type,
+          grade: props.raid_grade ?? props.poolItem.raid_detail_info?.grade ?? '',
+          raid_device_path: props.raid_device_path ?? props.poolItem.raid_detail_info?.device_path ?? '',
+          disk_device_basic: selectedDisk.value
         }
         fetchPoolImportDisk(params).then(() => {
           emit('refreshStorageList')
@@ -145,13 +145,13 @@
       }
       case 'zfsReplaceDisk': {
         const params = {
-          poolName: props.poolItem.poolName,
-          poolType: props.poolItem.poolType,
-          grade: props.raidGrade ?? props.poolItem.raidDetailInfo?.grade ?? '',
-          raidDevicePath: props.raidDevicePath ?? props.poolItem.raidDetailInfo?.devicePath ?? '',
-          isForce: false,
-          olderDiskDevice: props.optionDiskItem,
-          newerDiskDevice: selectedDisk.value
+          pool_name: props.poolItem.pool_name,
+          pool_type: props.poolItem.pool_type,
+          grade: props.raid_grade ?? props.poolItem.raid_detail_info?.grade ?? '',
+          raid_device_path: props.raid_device_path ?? props.poolItem.raid_detail_info?.device_path ?? '',
+          is_force: false,
+          older_disk_device: props.optionDiskItem,
+          newer_disk_device: selectedDisk.value
         }
         const checked = ref<boolean | string | number>(false)
         ElMessageBox({
@@ -171,7 +171,7 @@
           cancelButtonText: '取消',
           beforeClose: (action, _, done) => {
             if (action === 'confirm') {
-              params.isForce = !!checked.value
+              params.is_force = !!checked.value
               fetchPoolReplaceDisk(params).then(() => {
                 emit('refreshStorageList')
                 handleDialogClose()

@@ -10,7 +10,7 @@
   >
     <div class="pv-stage" :class="{ 'has-image': !!backgroundImage }" :style="bgStyle">
       <!-- 左上角站点名称（艺术字模板 + 按预览比例缩放） -->
-      <div class="pv-brand" :style="[siteNameStyle, siteNameSizeStyle]">{{ siteName }}</div>
+      <div class="pv-brand" :style="[siteNameStyle, siteNameSizeStyle]">{{ site_name }}</div>
 
       <!-- 标题与标语 -->
       <div class="pv-text">
@@ -82,7 +82,7 @@
   const bgStyle = computed(() => getPortalBackgroundStyle(source.value))
   const titleStyle = computed(() => getPortalTitleStyle(source.value))
 
-  const siteName = computed(() => resolvePortalSiteName(source.value, AppConfig.systemInfo.name))
+  const site_name = computed(() => resolvePortalSiteName(source.value, AppConfig.systemInfo.name))
   /** 站点名称艺术字：与登录页使用同一套模板，配色随是否有背景图切换 */
   const siteNameStyle = computed(() =>
     getPortalSiteNameStyle(source.value, { onImage: !!backgroundImage.value })

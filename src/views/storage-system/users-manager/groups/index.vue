@@ -20,7 +20,7 @@
               ref="groupTableRef"
               v-loading="loading"
               :data="data"
-              row-key="groupName"
+              row-key="group_name"
               style="width: 100%"
               height="100%"
               @selection-change="handleSelectionChange"
@@ -30,7 +30,7 @@
               <ElTableColumn type="expand" width="50">
                 <template #default="{ row }">
                   <div class="expand-user-list">
-                    <div class="expand-loading" v-if="expandLoadingMap[row.groupName]">
+                    <div class="expand-loading" v-if="expandLoadingMap[row.group_name]">
                       <ElIcon class="is-loading"><Loading /></ElIcon>
                       <span>加载中...</span>
                     </div>
@@ -38,30 +38,30 @@
                       <div class="expand-header">
                         <span class="expand-title">组成员列表</span>
                         <span class="expand-count"
-                          >共 {{ expandUserTotalMap[row.groupName] || 0 }} 人</span
+                          >共 {{ expandUserTotalMap[row.group_name] || 0 }} 人</span
                         >
                         <ElButton
                           class="expand-refresh-btn"
                           size="small"
                           text
-                          :loading="expandLoadingMap[row.groupName]"
-                          @click="refreshGroupUsers(row.groupName)"
+                          :loading="expandLoadingMap[row.group_name]"
+                          @click="refreshGroupUsers(row.group_name)"
                         >
                           <ElIcon><Refresh /></ElIcon>
                         </ElButton>
                       </div>
                       <ElTable
-                        v-if="(expandUserDataMap[row.groupName]?.records?.length || 0) > 0"
-                        :data="expandUserDataMap[row.groupName]?.records || []"
+                        v-if="(expandUserDataMap[row.group_name]?.records?.length || 0) > 0"
+                        :data="expandUserDataMap[row.group_name]?.records || []"
                         size="small"
                         class="nested-user-table"
                       >
-                        <ElTableColumn prop="userName" label="用户名" width="120" />
-                        <ElTableColumn prop="userAlias" label="别名" width="120" />
+                        <ElTableColumn prop="user_name" label="用户名" width="120" />
+                        <ElTableColumn prop="user_alias" label="别名" width="120" />
                         <ElTableColumn prop="userId" label="UID" width="80" />
                         <ElTableColumn prop="userPhone" label="手机号" width="130" />
-                        <ElTableColumn prop="userEmail" label="邮箱" min-width="160" />
-                        <ElTableColumn prop="userDesc" label="描述" min-width="120" />
+                        <ElTableColumn prop="user_email" label="邮箱" min-width="160" />
+                        <ElTableColumn prop="user_desc" label="描述" min-width="120" />
                         <ElTableColumn label="操作" width="70" fixed="right">
                           <template #default="scope">
                             <ArtButtonTable type="edit" @click="showEditUserDialog(scope.row)" />
@@ -71,18 +71,18 @@
                       <ElEmpty v-else :image-size="40" description="该组暂无成员" />
                       <!-- 组成员分页 -->
                       <div
-                        v-if="(expandUserTotalMap[row.groupName] || 0) > 0"
+                        v-if="(expandUserTotalMap[row.group_name] || 0) > 0"
                         class="expand-pagination"
                       >
                         <ElPagination
-                          v-model:current-page="expandPaginationMap[row.groupName].current"
-                          v-model:page-size="expandPaginationMap[row.groupName].size"
-                          :total="expandUserTotalMap[row.groupName] || 0"
+                          v-model:current-page="expandPaginationMap[row.group_name].current"
+                          v-model:page-size="expandPaginationMap[row.group_name].size"
+                          :total="expandUserTotalMap[row.group_name] || 0"
                           :page-sizes="[5, 10, 20, 50]"
                           layout="total, sizes, prev, pager, next"
                           small
-                          @size-change="handleGroupUserPageChange(row.groupName)"
-                          @current-change="handleGroupUserPageChange(row.groupName)"
+                          @size-change="handleGroupUserPageChange(row.group_name)"
+                          @current-change="handleGroupUserPageChange(row.group_name)"
                         />
                       </div>
                     </template>
@@ -90,10 +90,10 @@
                 </template>
               </ElTableColumn>
               <ElTableColumn prop="gid" label="GID" width="80" />
-              <ElTableColumn prop="groupName" label="组名" width="150" />
-              <ElTableColumn prop="groupAlias" label="组别名" width="150" />
-              <ElTableColumn prop="groupDesc" label="描述信息" min-width="160" />
-              <ElTableColumn prop="totalPeople" label="成员人数" width="100" />
+              <ElTableColumn prop="group_name" label="组名" width="150" />
+              <ElTableColumn prop="group_alias" label="组别名" width="150" />
+              <ElTableColumn prop="group_desc" label="描述信息" min-width="160" />
+              <ElTableColumn prop="total_people" label="成员人数" width="100" />
               <ElTableColumn label="操作" width="100" fixed="right">
                 <template #default="{ row }">
                   <ArtButtonTable type="edit" @click="showGroupDialog('edit', row)" />
@@ -175,57 +175,57 @@
   const expandLoadingMap = ref<Record<string, boolean>>({})
 
   /** 获取某组的分页参数（无则创建默认值） */
-  const getGroupPagination = (groupName: string) => {
-    if (!expandPaginationMap.value[groupName]) {
-      expandPaginationMap.value[groupName] = { current: 1, size: 10 }
+  const getGroupPagination = (group_name: string) => {
+    if (!expandPaginationMap.value[group_name]) {
+      expandPaginationMap.value[group_name] = { current: 1, size: 10 }
     }
-    return expandPaginationMap.value[groupName]
+    return expandPaginationMap.value[group_name]
   }
 
   /** 加载指定组的用户列表（按分页） */
-  const loadGroupUsers = (groupName: string) => {
-    if (expandLoadingMap.value[groupName]) return
+  const loadGroupUsers = (group_name: string) => {
+    if (expandLoadingMap.value[group_name]) return
 
-    const pg = getGroupPagination(groupName)
-    expandLoadingMap.value[groupName] = true
+    const pg = getGroupPagination(group_name)
+    expandLoadingMap.value[group_name] = true
     fetchQueryUserListBuGroupName({
-      userName: '',
-      userAlias: '',
+      user_name: '',
+      user_alias: '',
       current: pg.current,
       size: pg.size,
-      orderBy: '',
+      order_by: '',
       sort: '',
-      groupName
+      group_name
     } as any)
       .then((res) => {
-        expandUserDataMap.value[groupName] = {
+        expandUserDataMap.value[group_name] = {
           records: res?.records || [],
           total: res?.total || 0
         }
-        expandUserTotalMap.value[groupName] = res?.total || 0
+        expandUserTotalMap.value[group_name] = res?.total || 0
       })
       .finally(() => {
-        expandLoadingMap.value[groupName] = false
+        expandLoadingMap.value[group_name] = false
       })
   }
 
   /** 展开行变化回调 */
   const handleExpandChange = (row: SysGroup, expandedRows: SysGroup[]) => {
-    const isExpanding = expandedRows.some((r) => r.groupName === row.groupName)
+    const isExpanding = expandedRows.some((r) => r.group_name === row.group_name)
     if (!isExpanding) return
     // 已加载过则跳过
-    if (expandUserDataMap.value[row.groupName]) return
-    loadGroupUsers(row.groupName)
+    if (expandUserDataMap.value[row.group_name]) return
+    loadGroupUsers(row.group_name)
   }
 
   /** 刷新某组的用户列表 */
-  const refreshGroupUsers = (groupName: string) => {
-    loadGroupUsers(groupName)
+  const refreshGroupUsers = (group_name: string) => {
+    loadGroupUsers(group_name)
   }
 
   /** 组成员分页变化 */
-  const handleGroupUserPageChange = (groupName: string) => {
-    loadGroupUsers(groupName)
+  const handleGroupUserPageChange = (group_name: string) => {
+    loadGroupUsers(group_name)
   }
 
   const showGroupDialog = (type: Form.DialogType, row?: SysGroup): void => {
@@ -250,7 +250,7 @@
     currentUserData.value = userData
     dialogType.value = 'edit'
     // 记录当前展开的组名，编辑完成后刷新
-    editingGroupName.value = userData.masterGroup?.groupName || userData.groupName || ''
+    editingGroupName.value = userData.master_group?.group_name || userData.group_name || ''
     dialogVisible.value = true
   }
 
@@ -273,7 +273,7 @@
     if (selectedGroupRows.value.length > 0) {
       for (let i = 0; i < selectedGroupRows.value.length; i++) {
         deleteGroupDtoList.value.push({
-          groupName: selectedGroupRows.value[i].groupName,
+          group_name: selectedGroupRows.value[i].group_name,
           gid: selectedGroupRows.value[i].gid
         })
       }
@@ -289,9 +289,9 @@
       ).then(() => {
         fetchDelGroups(deleteGroupDtoList.value).then(() => {
           for (const item of deleteGroupDtoList.value) {
-            delete expandUserDataMap.value[item.groupName]
-            delete expandUserTotalMap.value[item.groupName]
-            delete expandPaginationMap.value[item.groupName]
+            delete expandUserDataMap.value[item.group_name]
+            delete expandUserTotalMap.value[item.group_name]
+            delete expandPaginationMap.value[item.group_name]
           }
           refreshData()
         })
@@ -314,19 +314,19 @@
       apiParams: {
         current: 1,
         size: 20,
-        groupName: '',
+        group_name: '',
         gid: 0,
-        orderBy: '',
+        order_by: '',
         sort: ''
       },
       columnsFactory: () => [
         { type: 'selection' },
         { type: 'expand', width: 50 },
         { prop: 'gid', label: 'GID', width: 80 },
-        { prop: 'groupName', label: '组名', width: 150 },
-        { prop: 'groupAlias', label: '组别名', width: 150 },
-        { prop: 'groupDesc', label: '描述信息', minWidth: 160 },
-        { prop: 'totalPeople', label: '成员人数', width: 100 },
+        { prop: 'group_name', label: '组名', width: 150 },
+        { prop: 'group_alias', label: '组别名', width: 150 },
+        { prop: 'group_desc', label: '描述信息', minWidth: 160 },
+        { prop: 'total_people', label: '成员人数', width: 100 },
         {
           prop: 'operation',
           label: '操作',

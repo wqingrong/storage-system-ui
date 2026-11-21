@@ -1,6 +1,6 @@
 <template>
   <div class="demo-collapse">
-    <el-collapse v-for="item in diskDeviceList" :key="item.device" @change="handleChange(item)">
+    <el-collapse v-for="item in disk_device_list" :key="item.device" @change="handleChange(item)">
       <el-collapse-item
         name="1"
         :class="currentSelectItemDevice == item.device ? 'active-item' : ''"
@@ -9,7 +9,7 @@
           <div style="display: flex; flex-direction: row; align-items: center">
             <img
               style="width: 60px; height: 60px; margin: 10px"
-              :src="getDiskHealthStatusImage(item.diskHealth.healthStatus)"
+              :src="getDiskHealthStatusImage(item.disk_health.health_status)"
             />
             <div
               style="
@@ -24,19 +24,19 @@
               <div style="display: flex; justify-self: flex-start; width: 100%">
                 <div style="width: 60%"
                   ><span
-                    >硬盘 {{ item.device }} - ({{ item.serialNumber }}) ({{ item.model }})</span
+                    >硬盘 {{ item.device }} - ({{ item.serial_number }}) ({{ item.model }})</span
                   ></div
                 >
                 <div style="width: 40%">
-                  <span>{{ item.totalSize }}</span>
+                  <span>{{ item.total_size }}</span>
                 </div>
               </div>
               <div style="display: flex; align-items: center; gap: 8px">
-                <span v-if="item.diskHealth.healthStatus === HealthStatus.OK" style="color: #4caf50"
+                <span v-if="item.disk_health.health_status === HealthStatus.OK" style="color: #4caf50"
                   >良好</span
                 >
                 <span
-                  v-else-if="item.diskHealth.healthStatus === HealthStatus.WARNING"
+                  v-else-if="item.disk_health.health_status === HealthStatus.WARNING"
                   style="color: #ec6f30"
                   >异常</span
                 >
@@ -53,7 +53,7 @@
               <span>位置:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.devicePath }}</span>
+              <span>{{ item.device_path }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -69,7 +69,7 @@
               <span>序列号:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.serialNumber }}</span>
+              <span>{{ item.serial_number }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -77,7 +77,7 @@
               <span>接口类型:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.interfaceType }}</span>
+              <span>{{ item.interface_type }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -86,22 +86,22 @@
             </div>
             <div class="detail-value">
               <span
-                v-if="item.diskHealth.healthStatus === HealthStatus.OK"
+                v-if="item.disk_health.health_status === HealthStatus.OK"
                 class="detail-value status-good"
                 >良好</span
               >
               <span
-                v-else-if="item.diskHealth.healthStatus === HealthStatus.WARNING"
+                v-else-if="item.disk_health.health_status === HealthStatus.WARNING"
                 class="detail-value status-warning"
                 >异常</span
               >
               <span
-                v-else-if="item.diskHealth.healthStatus === HealthStatus.BAD"
+                v-else-if="item.disk_health.health_status === HealthStatus.BAD"
                 class="detail-value status-warning"
                 >异常</span
               >
               <span
-                v-else-if="item.diskHealth.healthStatus === HealthStatus.UNKNOWN"
+                v-else-if="item.disk_health.health_status === HealthStatus.UNKNOWN"
                 class="detail-value status-bad"
                 >未检测</span
               >
@@ -112,7 +112,7 @@
               <span>健康值:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.diskHealth.healthValue }}</span>
+              <span>{{ item.disk_health.health_value }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -120,7 +120,7 @@
               <span>温度:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.diskHealth.temperature }}</span>
+              <span>{{ item.disk_health.temperature }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -128,7 +128,7 @@
               <span>运行天数:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.diskHealth.runningTime }}</span>
+              <span>{{ item.disk_health.running_time }}</span>
             </div>
           </div>
         </div>
@@ -142,7 +142,7 @@
   import { fetchGetDiscDeviceDetailList } from '@/api/system-manage'
   import { HealthStatus } from '@/enums/appEnum'
   import { Disk } from '@/typings/disk'
-  const diskDeviceList = ref<Disk.Device.DiskDeviceDetail[]>([])
+  const disk_device_list = ref<Disk.Device.DiskDeviceDetail[]>([])
   const getDiskHealthStatusImage = (status: string) => {
     if (status === HealthStatus.OK) {
       return new URL('/src/assets/img/disk-img/disk-ok.png', import.meta.url).href
@@ -161,7 +161,7 @@
   onMounted(() => {
     fetchGetDiscDeviceDetailList().then((res) => {
       if (res) {
-        diskDeviceList.value = res.records
+        disk_device_list.value = res.records
       }
     })
   })

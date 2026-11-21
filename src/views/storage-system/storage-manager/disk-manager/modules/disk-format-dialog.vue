@@ -27,7 +27,7 @@
         <el-table :data="props.formatDeviceList" row-key="device" style="width: 100%">
           <el-table-column property="device" label="盘符" width="120" />
           <el-table-column property="model" label="型号" width="250" />
-          <el-table-column property="totalSize" label="容量" />
+          <el-table-column property="total_size" label="容量" />
         </el-table>
         <div class="dialog-footer">
           <el-button @click="handleClose">取消</el-button>
@@ -84,7 +84,7 @@
   interface Props {
     formatDialogVisible: boolean
     formatDeviceList: Disk.Device.DeviceMessage[]
-    diskDeviceList: Disk.Device.DeviceMessage[]
+    disk_device_list: Disk.Device.DeviceMessage[]
   }
 
   const props = defineProps<Props>()
@@ -125,7 +125,7 @@
         dialogVisible.value = true
         resetFormatState()
         console.log('打开弹窗')
-        console.log('参数信息', props.diskDeviceList, props.formatDeviceList)
+        console.log('参数信息', props.disk_device_list, props.formatDeviceList)
       } else {
         dialogVisible.value = false
         console.log('关闭弹窗')
@@ -136,7 +136,7 @@
   // 关闭弹窗
   const handleClose = () => {
     resetFormatState()
-    cancelFormatDiskTask(taskId)
+    cancelFormatDiskTask(task_id)
     emit('update:formatDialogVisible', false)
   }
 
@@ -148,42 +148,42 @@
     canceling.value = false
   }
   // 接收sse事件信息
-  const receiveFormatEvent = (taskId: string) => {
+  const receiveFormatEvent = (task_id: string) => {
     let formatDiskList = []
-    sse.subscribe(taskId, (data: any) => {
+    sse.subscribe(task_id, (data: any) => {
       if (data.status === 'running') {
         formatDiskList.push(data.data)
         currentStep.value++
         if (currentStep.value < props.formatDeviceList.length) {
-          currentDiskName.value = props.formatDeviceList[currentStep.value].devicePath
+          currentDiskName.value = props.formatDeviceList[currentStep.value].device_path
         }
       }
       if (data.status === 'success') {
         formatStep.value = 'finished'
-        taskId = ''
+        task_id = ''
       }
     })
   }
 
-  const cancelFormatDiskTask = (taskId: string) => {
-    if (taskId) {
-      fetchSubmitCancelTask({ taskId: taskId })
+  const cancelFormatDiskTask = (task_id: string) => {
+    if (task_id) {
+      fetchSubmitCancelTask({ task_id: task_id })
     }
   }
 
-  let taskId = ''
+  let task_id = ''
   // 开始格式化
   const startFormat = () => {
     if (props.formatDeviceList.length === 0) {
       return
     }
-    fetchSubmitDiskFormat({ diskList: props.formatDeviceList }).then((res) => {
-      if (res.taskId) {
+    fetchSubmitDiskFormat({ disk_list: props.formatDeviceList }).then((res) => {
+      if (res.task_id) {
         formatStep.value = 'processing'
         currentStep.value = 0
         currentDiskName.value = getDiskName(props.formatDeviceList[0])
-        taskId = res.taskId
-        receiveFormatEvent(taskId)
+        task_id = res.task_id
+        receiveFormatEvent(task_id)
       }
     })
   }
@@ -192,12 +192,12 @@
   const handleCancelFormat = () => {
     handleClose()
     canceling.value = true
-    cancelFormatDiskTask(taskId)
+    cancelFormatDiskTask(task_id)
   }
 
   // 取磁盘名称
   const getDiskName = (disk: Disk.Device.DeviceMessage) => {
-    return disk.devicePath
+    return disk.device_path
   }
 </script>
 

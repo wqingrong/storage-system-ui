@@ -8,15 +8,15 @@
   >
     <ElForm ref="formRef" :model="sysUserFormDto" :rules="rules" label-width="80px">
       <div v-if="currentStep == 0">
-        <ElFormItem label="用户名" prop="userName">
+        <ElFormItem label="用户名" prop="user_name">
           <ElInput
-            v-model="sysUserFormDto.userName"
+            v-model="sysUserFormDto.user_name"
             :disabled="props.type === 'edit'"
             placeholder="请输入用户名"
           />
         </ElFormItem>
-        <ElFormItem label="别名" prop="userAlias">
-          <ElInput v-model="sysUserFormDto.userAlias" placeholder="请输入用户别名" />
+        <ElFormItem label="别名" prop="user_alias">
+          <ElInput v-model="sysUserFormDto.user_alias" placeholder="请输入用户别名" />
         </ElFormItem>
         <ElFormItem label="密码" prop="password">
           <ElInput
@@ -26,8 +26,8 @@
             :show-password="true"
           />
         </ElFormItem>
-        <ElFormItem label="备注" prop="userDesc">
-          <ElInput v-model="sysUserFormDto.userDesc" placeholder="请输入备注信息" />
+        <ElFormItem label="备注" prop="user_desc">
+          <ElInput v-model="sysUserFormDto.user_desc" placeholder="请输入备注信息" />
         </ElFormItem>
       </div>
       <!--  选中用户组-->
@@ -43,10 +43,10 @@
             :reserve-selection="true"
           >
             <el-table-column type="selection" width="55" />
-            <el-table-column property="groupName" label="用户组" align="center"></el-table-column>
-            <el-table-column property="groupAlias" label="用户组别名" align="center" />
-            <el-table-column property="groupDesc" label="描述信息" align="left" />
-            <el-table-column property="totalPeople" label="成员数" align="center" />
+            <el-table-column property="group_name" label="用户组" align="center"></el-table-column>
+            <el-table-column property="group_alias" label="用户组别名" align="center" />
+            <el-table-column property="group_desc" label="描述信息" align="left" />
+            <el-table-column property="total_people" label="成员数" align="center" />
           </el-table>
         </div>
         <el-pagination
@@ -77,10 +77,10 @@
             style="width: 100%"
           >
             <el-table-column type="selection" width="55" />
-            <el-table-column property="groupName" label="用户组" align="center"></el-table-column>
-            <el-table-column property="groupAlias" label="用户组别名" align="center" />
-            <el-table-column property="groupDesc" label="描述信息" align="left" />
-            <el-table-column property="totalPeople" label="成员数" align="center" />
+            <el-table-column property="group_name" label="用户组" align="center"></el-table-column>
+            <el-table-column property="group_alias" label="用户组别名" align="center" />
+            <el-table-column property="group_desc" label="描述信息" align="left" />
+            <el-table-column property="total_people" label="成员数" align="center" />
           </el-table>
         </div>
       </div>
@@ -92,13 +92,13 @@
           <div>
             <div class="form-item">
               <div style="width: 50%">用户名</div>
-              <div style="width: 50%">{{ sysUserFormDto.userName }}</div>
+              <div style="width: 50%">{{ sysUserFormDto.user_name }}</div>
             </div>
             <el-divider style="margin: 12px 0" />
 
             <div class="form-item">
               <div style="width: 50%">用户别名</div>
-              <div style="width: 50%">{{ sysUserFormDto.userAlias }}</div>
+              <div style="width: 50%">{{ sysUserFormDto.user_alias }}</div>
             </div>
             <el-divider style="margin: 12px 0" />
 
@@ -110,13 +110,13 @@
 
             <div class="form-item">
               <div style="width: 50%">主要组</div>
-              <div style="width: 50%">{{ sysUserFormDto.masterGroup.groupName }}</div>
+              <div style="width: 50%">{{ sysUserFormDto.master_group.group_name }}</div>
             </div>
             <el-divider style="margin: 12px 0" />
 
             <div class="form-item">
               <div style="width: 50%">描述信息</div>
-              <div style="width: 50%">{{ sysUserFormDto.userDesc }}</div>
+              <div style="width: 50%">{{ sysUserFormDto.user_desc }}</div>
             </div>
             <el-divider style="margin: 12px 0" />
             <div>
@@ -125,18 +125,18 @@
             <div style="max-height: 400px">
               <el-table
                 ref="masterGroupRef"
-                :data="sysUserFormDto.slaveGroupList"
+                :data="sysUserFormDto.slave_group_list"
                 row-key="gid"
                 style="width: 100%"
               >
                 <el-table-column
-                  property="groupName"
+                  property="group_name"
                   label="用户组"
                   align="center"
                 ></el-table-column>
-                <el-table-column property="groupAlias" label="用户组别名" align="center" />
-                <el-table-column property="groupDesc" label="描述信息" align="left" />
-                <el-table-column property="totalPeople" label="成员数" align="center" />
+                <el-table-column property="group_alias" label="用户组别名" align="center" />
+                <el-table-column property="group_desc" label="描述信息" align="left" />
+                <el-table-column property="total_people" label="成员数" align="center" />
               </el-table>
             </div>
           </div>
@@ -211,19 +211,19 @@
   //  初始化表单信息
   const sysUserFormDto = ref<Api.Dto.SysUserFormDto>({
     uid: 0,
-    userName: '',
-    userAlias: '',
-    userDesc: '',
+    user_name: '',
+    user_alias: '',
+    user_desc: '',
     password: '',
-    masterGroup: {
-      groupName: '',
-      groupAlias: '',
-      createTime: '',
-      groupDesc: '',
+    master_group: {
+      group_name: '',
+      group_alias: '',
+      create_time: '',
+      group_desc: '',
       gid: 0,
-      totalPeople: 0
+      total_people: 0
     },
-    slaveGroupList: []
+    slave_group_list: []
   })
 
   const props = defineProps<Props>()
@@ -243,7 +243,7 @@
 
   // 表单验证规则
   const rules: FormRules = {
-    userName: [
+    user_name: [
       { required: true, message: '请输入用户名', trigger: 'blur' },
       {
         pattern: /^[a-zA-Z0-9_]+$/,
@@ -261,10 +261,10 @@
         trigger: 'blur'
       }
     ],
-    userAlias: [
+    user_alias: [
       { required: false, max: 50, message: '别名长度最长不超过50个字符', trigger: 'blur' }
     ],
-    userDesc: [{ required: false, max: 50, message: '描述信息最长不超过50个字符', trigger: 'blur' }]
+    user_desc: [{ required: false, max: 50, message: '描述信息最长不超过50个字符', trigger: 'blur' }]
   }
 
   // 返回的表单信息
@@ -300,9 +300,9 @@
       table.clearSelection()
       nextTick(() => {
         table.toggleRowSelection(row, true)
-        sysUserFormDto.value.masterGroup = row
+        sysUserFormDto.value.master_group = row
         // 排除掉主要组
-        sysUserFormDto.value.slaveGroupList = selectGroups.value.filter(
+        sysUserFormDto.value.slave_group_list = selectGroups.value.filter(
           (item) => item.gid !== row.gid
         )
       })
@@ -313,9 +313,9 @@
     current: 1,
     size: 10,
     gid: 0,
-    groupName: '',
+    group_name: '',
     sort: '', // 排序的字段
-    orderBy: '' // 升序asc 还是降序 desc
+    order_by: '' // 升序asc 还是降序 desc
   })
 
   const loadGroupDataList = async () => {
@@ -344,19 +344,19 @@
   const initAddSysUserDtoFormData = () => {
     sysUserFormDto.value = {
       uid: 0,
-      userName: '',
-      userAlias: '',
-      userDesc: '',
+      user_name: '',
+      user_alias: '',
+      user_desc: '',
       password: '',
-      masterGroup: {
-        groupName: '',
-        groupAlias: '',
-        createTime: '',
-        groupDesc: '',
+      master_group: {
+        group_name: '',
+        group_alias: '',
+        create_time: '',
+        group_desc: '',
         gid: 0,
-        totalPeople: 0
+        total_people: 0
       },
-      slaveGroupList: []
+      slave_group_list: []
     }
   }
 
@@ -383,9 +383,9 @@
       // 反显选中的用户组信息
       if (newValue == 1) {
         nextTick(() => {
-          let tmpGroupList = [...sysUserFormDto.value.slaveGroupList]
-          if (sysUserFormDto.value.masterGroup.groupName) {
-            tmpGroupList.push(sysUserFormDto.value.masterGroup)
+          let tmpGroupList = [...sysUserFormDto.value.slave_group_list]
+          if (sysUserFormDto.value.master_group.group_name) {
+            tmpGroupList.push(sysUserFormDto.value.master_group)
           }
           const table = selectGroupTableRef.value
           table.clearSelection()
@@ -395,20 +395,20 @@
         })
       } else if (newValue == 2) {
         nextTick(() => {
-          sysUserFormDto.value.slaveGroupList = selectGroups.value
+          sysUserFormDto.value.slave_group_list = selectGroups.value
           let table = masterGroupRef.value
-          if (sysUserFormDto.value.masterGroup.groupName) {
+          if (sysUserFormDto.value.master_group.group_name) {
             table.clearSelection()
-            table.toggleRowSelection(sysUserFormDto.value.masterGroup, true)
-            sysUserFormDto.value.slaveGroupList = sysUserFormDto.value.slaveGroupList.filter(
-              (item) => item.gid !== sysUserFormDto.value.masterGroup.gid
+            table.toggleRowSelection(sysUserFormDto.value.master_group, true)
+            sysUserFormDto.value.slave_group_list = sysUserFormDto.value.slave_group_list.filter(
+              (item) => item.gid !== sysUserFormDto.value.master_group.gid
             )
             //触发选中的点击事件
           }
         })
       } else if (newValue === 3) {
-        if (!sysUserFormDto.value.userAlias) {
-          sysUserFormDto.value.userAlias = sysUserFormDto.value.userName
+        if (!sysUserFormDto.value.user_alias) {
+          sysUserFormDto.value.user_alias = sysUserFormDto.value.user_name
         }
       }
     }

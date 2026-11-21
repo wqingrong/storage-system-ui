@@ -53,11 +53,11 @@ export interface UploadTask {
   uploadedBytes: number
   errorMsg?: string
   /** 目标目录 ID（后端为加密后的路径字符串） */
-  targetPathId: string
+  target_path_id: string
   /** 挂载点路径，如 /data */
-  mountPath: string
-  fileMd5: string
-  totalChunks: number
+  mount_path: string
+  file_md5: string
+  total_chunks: number
   uploadedChunkCount: number
   /** 文件夹：文件总数 */
   fileCount?: number
@@ -65,7 +65,7 @@ export interface UploadTask {
   completedFiles?: number
   /** 文件夹：当前处理中的文件 */
   currentFile?: string
-  createdAt: number
+  created_at: number
 }
 
 export interface UploadStats {
@@ -82,17 +82,17 @@ export interface UploadStats {
 
 export interface UseChunkUploadOptions {
   /** 分片大小，默认 5MB */
-  chunkSize?: number
+  chunk_size?: number
   /** 同时执行的任务数，默认 2 */
   concurrency?: number
   /** 单个任务内并行的分片数，默认 2 */
   chunkConcurrency?: number
   /** 当前目标目录 ID */
-  targetPathId?: string
+  target_path_id?: string
   /** 当前目录完整路径 */
-  currentPath?: string
+  current_path?: string
   /** 当前挂载点路径 */
-  mountPath?: string
+  mount_path?: string
 }
 
 /** 上传目标 */
@@ -147,7 +147,7 @@ interface UploadFileContext {
   task: UploadTask
   rt: TaskRuntime
   file: File
-  targetPathId: string
+  target_path_id: string
   /** 该文件在任务总进度中的起始字节偏移（文件夹任务使用） */
   offset: number
 }
@@ -194,16 +194,16 @@ export function resolveMountPath(path: string): string {
 
 function createUploadStore(initial: UseChunkUploadOptions) {
   const config = {
-    chunkSize: initial.chunkSize || DEFAULT_CHUNK_SIZE,
+    chunk_size: initial.chunk_size || DEFAULT_CHUNK_SIZE,
     concurrency: Math.max(1, initial.concurrency || DEFAULT_CONCURRENCY),
     chunkConcurrency: Math.max(1, initial.chunkConcurrency || DEFAULT_CHUNK_CONCURRENCY)
   }
 
   /** 当前上传目标（由页面在入队前设置，入队时快照到任务上） */
-  const target: { id: string; path: string; mountPath: string } = {
-    id: initial.targetPathId || '',
-    path: initial.currentPath || '',
-    mountPath: initial.mountPath || resolveMountPath(initial.currentPath || '')
+  const target: { id: string; path: string; mount_path: string } = {
+    id: initial.target_path_id || '',
+    path: initial.current_path || '',
+    mount_path: initial.mount_path || resolveMountPath(initial.current_path || '')
   }
 
   /**
@@ -303,9 +303,9 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     return Math.max(0, Math.min(100, Math.round((bytes / total) * 100)))
   }
 
-  function chunkBytes(fileSize: number, chunkSize: number, index: number): number {
-    const start = index * chunkSize
-    return Math.max(0, Math.min(chunkSize, fileSize - start))
+  function chunkBytes(fileSize: number, chunk_size: number, index: number): number {
+    const start = index * chunk_size
+    return Math.max(0, Math.min(chunk_size, fileSize - start))
   }
 
   function toErrorMessage(err: any): string {
@@ -409,7 +409,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
       task,
       rt,
       file,
-      targetPathId: task.targetPathId,
+      target_path_id: task.target_path_id,
       offset: 0
     })
   }
@@ -418,19 +418,19 @@ function createUploadStore(initial: UseChunkUploadOptions) {
    * 单个文件完整流程：指纹 → 校验断点 → 上传缺失分片 → 合并
    */
   async function uploadFile(ctx: UploadFileContext): Promise<void> {
-    const { task, rt, file, targetPathId, offset } = ctx
+    const { task, rt, file, target_path_id, offset } = ctx
     const signal = rt.controller.signal
-    const chunkSize = config.chunkSize
+    const chunk_size = config.chunk_size
 
     // ---- 1. 计算文件指纹（Worker 内） ----
     setStage(task, 'hashing')
     task.currentFile = file.name
 
-    const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize))
-    task.totalChunks = totalChunks
+    const total_chunks = Math.max(1, Math.ceil(file.size / chunk_size))
+    task.total_chunks = total_chunks
 
     const hashResult = await hashFile(file, {
-      chunkSize,
+      chunkSize: chunk_size,
       signal,
       onProgress: (percent) => {
         if (rt.stopped) return
@@ -442,18 +442,18 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     assertRunning(rt)
 
     rt.chunkMd5s = hashResult.chunkMd5s
-    task.fileMd5 = hashResult.md5
+    task.file_md5 = hashResult.md5
 
     // ---- 2. 校验服务端已上传分片 ----
     setStage(task, 'checking')
     const checkResp: CheckUploadResp | null = await fetchCheckChunkUpload(
-      { fileMd5: hashResult.md5, totalChunks, mountPath: task.mountPath },
+      { file_md5: hashResult.md5, total_chunks, mount_path: task.mount_path },
       signal
     )
     assertRunning(rt)
 
     // 秒传（后端已存在完整文件）
-    if (checkResp?.isUploaded) {
+    if (checkResp?.is_uploaded) {
       task.uploadedBytes = offset + file.size
       task.progress = calcProgress(offset + file.size, task.size)
       markDirty()
@@ -461,20 +461,20 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     }
 
     const uploadedSet = new Set<number>(
-      Array.isArray(checkResp?.uploadedChunks) ? checkResp.uploadedChunks : []
+      Array.isArray(checkResp?.uploaded_chunks) ? checkResp.uploaded_chunks : []
     )
 
     // ---- 3. 上传缺失分片 ----
     let fileUploaded = 0
     for (const index of uploadedSet) {
-      fileUploaded += chunkBytes(file.size, chunkSize, index)
+      fileUploaded += chunkBytes(file.size, chunk_size, index)
     }
     task.uploadedChunkCount = uploadedSet.size
     task.uploadedBytes = offset + fileUploaded
     task.progress = Math.min(99, calcProgress(offset + fileUploaded, task.size))
 
     const missing: number[] = []
-    for (let index = 0; index < totalChunks; index++) {
+    for (let index = 0; index < total_chunks; index++) {
       if (!uploadedSet.has(index)) missing.push(index)
     }
 
@@ -494,7 +494,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     // ---- 4. 合并分片 ----
     setStage(task, 'merging')
     const mergeResp: MergeResp | null = await fetchMergeChunkUpload(
-      { fileMd5: hashResult.md5, fileName: file.name, totalChunks, targetPathId },
+      { file_md5: hashResult.md5, file_name: file.name, total_chunks, target_path_id },
       signal
     )
     assertRunning(rt)
@@ -556,19 +556,19 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     onChunkDone: (bytes: number) => void
   ): Promise<void> {
     const { task, rt, file } = ctx
-    const chunkSize = config.chunkSize
-    const start = index * chunkSize
-    const end = Math.min(start + chunkSize, file.size)
+    const chunk_size = config.chunk_size
+    const start = index * chunk_size
+    const end = Math.min(start + chunk_size, file.size)
     const blob = file.slice(start, end)
 
     const formData = new FormData()
-    formData.append('fileMd5', task.fileMd5)
-    formData.append('chunkIndex', String(index))
-    formData.append('totalChunks', String(task.totalChunks))
-    formData.append('chunkMd5', rt.chunkMd5s[index] || '')
-    formData.append('chunkFile', blob, `${task.fileMd5}_${index}`)
-    formData.append('mountPath', task.mountPath)
-    formData.append('targetPathId', task.targetPathId)
+    formData.append('file_md5', task.file_md5)
+    formData.append('chunk_index', String(index))
+    formData.append('total_chunks', String(task.total_chunks))
+    formData.append('chunk_md5', rt.chunkMd5s[index] || '')
+    formData.append('chunk_file', blob, `${task.file_md5}_${index}`)
+    formData.append('mount_path', task.mount_path)
+    formData.append('target_path_id', task.target_path_id)
 
     await fetchChunkUpload(formData, rt.controller.signal)
     assertRunning(rt)
@@ -614,7 +614,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     // 通知外部：根目录已建好（用于左侧目录树增量插入节点）
     if (root.dirId && root.dirPath) {
       emitFolderCreated({
-        parentId: task.targetPathId,
+        parentId: task.target_path_id,
         parentPath: rt.basePath,
         id: root.dirId,
         path: root.dirPath,
@@ -642,7 +642,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
         task,
         rt,
         file: job.file,
-        targetPathId: job.dirId,
+        target_path_id: job.dirId,
         offset
       })
 
@@ -694,8 +694,8 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     rt: TaskRuntime,
     onProgress: (current: string) => void
   ): Promise<void> {
-    const queue: Array<{ node: FolderNode; fatherPath: string }> = [
-      { node: root, fatherPath: rt.basePath }
+    const queue: Array<{ node: FolderNode; father_path: string }> = [
+      { node: root, father_path: rt.basePath }
     ]
 
     while (queue.length > 0) {
@@ -705,9 +705,9 @@ function createUploadStore(initial: UseChunkUploadOptions) {
 
       const info: any = await fetchNewFolder(
         {
-          fatherPath: item.fatherPath,
+          father_path: item.father_path,
           name: item.node.name,
-          isSkip: true,
+          is_skip: true,
           loading: 'close'
         },
         rt.controller.signal,
@@ -718,10 +718,10 @@ function createUploadStore(initial: UseChunkUploadOptions) {
       if (!info?.id) throw new Error(`创建文件夹「${item.node.name}」失败`)
 
       item.node.dirId = info.id
-      item.node.dirPath = info.path || `${item.fatherPath}/${item.node.name}`
+      item.node.dirPath = info.path || `${item.father_path}/${item.node.name}`
 
       for (const child of item.node.children) {
-        queue.push({ node: child, fatherPath: item.node.dirPath! })
+        queue.push({ node: child, father_path: item.node.dirPath! })
       }
     }
   }
@@ -731,24 +731,24 @@ function createUploadStore(initial: UseChunkUploadOptions) {
   interface ResolvedTarget {
     id: string
     path: string
-    mountPath: string
+    mount_path: string
   }
 
   /** 解析上传目标，缺失时给出提示并阻止上传 */
   function resolveTarget(explicit?: UploadTarget): ResolvedTarget | null {
     const id = explicit?.id || target.id
     const path = explicit?.path || target.path
-    const mountPath = resolveMountPath(path) || target.mountPath
+    const mount_path = resolveMountPath(path) || target.mount_path
 
     if (!id) {
       ElMessage.warning('请先选择要上传到的目录')
       return null
     }
-    if (!mountPath) {
+    if (!mount_path) {
       ElMessage.warning('无法识别当前挂载点，请重新选择目录后再上传')
       return null
     }
-    return { id, path, mountPath }
+    return { id, path, mount_path }
   }
 
   function isDuplicateTask(file: File): boolean {
@@ -794,12 +794,12 @@ function createUploadStore(initial: UseChunkUploadOptions) {
           progress: 0,
           speed: 0,
           uploadedBytes: 0,
-          targetPathId: resolved.id,
-          mountPath: resolved.mountPath,
-          fileMd5: '',
-          totalChunks: 0,
+          target_path_id: resolved.id,
+          mount_path: resolved.mount_path,
+          file_md5: '',
+          total_chunks: 0,
           uploadedChunkCount: 0,
-          createdAt: Date.now()
+          created_at: Date.now()
         },
         rt
       )
@@ -832,14 +832,14 @@ function createUploadStore(initial: UseChunkUploadOptions) {
         progress: 0,
         speed: 0,
         uploadedBytes: 0,
-        targetPathId: resolved.id,
-        mountPath: resolved.mountPath,
-        fileMd5: '',
-        totalChunks: 0,
+        target_path_id: resolved.id,
+        mount_path: resolved.mount_path,
+        file_md5: '',
+        total_chunks: 0,
         uploadedChunkCount: 0,
         fileCount: 0,
         completedFiles: 0,
-        createdAt: Date.now()
+        created_at: Date.now()
       },
       rt
     )
@@ -968,7 +968,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     task.speed = 0
     task.uploadedBytes = 0
     task.uploadedChunkCount = 0
-    task.fileMd5 = ''
+    task.file_md5 = ''
     task.errorMsg = undefined
     task.completedFiles = 0
 
@@ -981,7 +981,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
   function setTarget(next: UploadTarget): void {
     target.id = next.id
     target.path = next.path
-    target.mountPath = resolveMountPath(next.path)
+    target.mount_path = resolveMountPath(next.path)
   }
 
   /**
@@ -991,18 +991,18 @@ function createUploadStore(initial: UseChunkUploadOptions) {
    */
   function configure(next: UseChunkUploadOptions): void {
     // 分片大小只在空闲时调整，避免影响在途任务的切片边界
-    if (next.chunkSize && running.value === 0 && pendingQueue.length === 0) {
-      config.chunkSize = next.chunkSize
+    if (next.chunk_size && running.value === 0 && pendingQueue.length === 0) {
+      config.chunk_size = next.chunk_size
     }
     if (next.concurrency) config.concurrency = Math.max(1, next.concurrency)
     if (next.chunkConcurrency) config.chunkConcurrency = Math.max(1, next.chunkConcurrency)
 
-    if (next.currentPath) {
-      target.path = next.currentPath
-      target.mountPath = resolveMountPath(next.currentPath)
+    if (next.current_path) {
+      target.path = next.current_path
+      target.mount_path = resolveMountPath(next.current_path)
     }
-    if (next.targetPathId) target.id = next.targetPathId
-    if (next.mountPath) target.mountPath = next.mountPath
+    if (next.target_path_id) target.id = next.target_path_id
+    if (next.mount_path) target.mount_path = next.mount_path
   }
 
   // ---------- 统计 ----------
@@ -1015,7 +1015,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
     let error = 0
     let cancelled = 0
 
-    let totalBytes = 0
+    let total_bytes = 0
     let uploadedBytes = 0
 
     for (const task of list) {
@@ -1027,15 +1027,15 @@ function createUploadStore(initial: UseChunkUploadOptions) {
       if (task.status === 'queued') queued += 1
 
       if (task.size > 0) {
-        totalBytes += task.size
+        total_bytes += task.size
         uploadedBytes +=
           task.status === 'done' ? task.size : Math.min(task.uploadedBytes, task.size)
       }
     }
 
     let overallPercent = 0
-    if (totalBytes > 0) {
-      overallPercent = Math.min(100, Math.round((uploadedBytes / totalBytes) * 100))
+    if (total_bytes > 0) {
+      overallPercent = Math.min(100, Math.round((uploadedBytes / total_bytes) * 100))
     } else if (list.length > 0) {
       overallPercent = Math.round(
         list.reduce((sum, task) => sum + (task.status === 'done' ? 100 : task.progress), 0) /

@@ -1,6 +1,6 @@
 <template>
   <div
-    v-for="(value, key) in diskList"
+    v-for="(value, key) in disk_list"
     :key="key"
     class="custom-card art-custom-card customer-satisfaction"
     style="margin-bottom: 40px"
@@ -32,7 +32,7 @@
 
   const wsStore = websocketStore()
   const { on, send } = wsStore.getWS()
-  const diskList = ref<string[]>([])
+  const disk_list = ref<string[]>([])
 
   // 磁盘 IO 数据结构
   class DiskIoStats {
@@ -141,8 +141,8 @@
 
               watchData.xAxiosData.push(iostats.time)
               diskMap.value.set(iostats.device, watchData)
-              if (!diskList.value.includes(iostats.device)) {
-                diskList.value.push(iostats.device)
+              if (!disk_list.value.includes(iostats.device)) {
+                disk_list.value.push(iostats.device)
               }
             }
           })

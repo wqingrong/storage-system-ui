@@ -37,7 +37,7 @@
 
   const wsStore = websocketStore()
   const { on, send } = wsStore.getWS()
-  const diskList = ref<string[]>([])
+  const disk_list = ref<string[]>([])
   // 磁盘 IO 数据结构
   class NetworkSpeedStats {
     public device: string = ''
@@ -100,8 +100,8 @@
 
               watchData.xAxiosData.push(device.time)
               netDeviceMap.value.set(device.device, watchData)
-              if (!diskList.value.includes(device.device)) {
-                diskList.value.push(device.device)
+              if (!disk_list.value.includes(device.device)) {
+                disk_list.value.push(device.device)
               }
             }
           })

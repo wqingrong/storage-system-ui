@@ -1,7 +1,7 @@
 <template>
   <div class="custom-card art-custom-card customer-satisfaction">
     <div class="custom-card-header">
-      <span class="title">CPU平均利用率 {{ props.cpuStatusInfo.avgUsageRate }} %</span>
+      <span class="title">CPU平均利用率 {{ props.cpuStatusInfo.avg_usage_rate }} %</span>
     </div>
     <div class="custom-card-body">
       <ArtLineChart
@@ -43,11 +43,11 @@
    */
   const xAxisData = ref<string[]>([])
   const updateData = () => {
-    if (props.cpuStatusInfo?.currentTime) {
-      xAxisData.value.push(props.cpuStatusInfo.currentTime)
+    if (props.cpuStatusInfo?.current_time) {
+      xAxisData.value.push(props.cpuStatusInfo.current_time)
     }
-    if (props.cpuStatusInfo?.avgUsageRate) {
-      chartData.value[0].data.push(props.cpuStatusInfo.avgUsageRate)
+    if (props.cpuStatusInfo?.avg_usage_rate) {
+      chartData.value[0].data.push(props.cpuStatusInfo.avg_usage_rate)
     }
   }
   // 监听 props 变化，当父组件传入新数据时更新
