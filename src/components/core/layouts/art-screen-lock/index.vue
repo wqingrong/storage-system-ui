@@ -18,7 +18,15 @@
     <div v-if="!isLock">
       <ElDialog v-model="visible" :width="370" :show-close="false" @open="handleDialogOpen">
         <div class="lock-content">
-          <img class="cover" src="@imgs/user/avatar.webp" alt="用户头像" />
+          <ElAvatar
+            class="cover"
+            :class="{ 'is-fallback': !avatarSrc }"
+            :size="64"
+            :src="avatarSrc"
+            @error="avatarBroken = true"
+          >
+            <ElIcon><UserFilled /></ElIcon>
+          </ElAvatar>
           <div class="username">{{ userInfo.userName }}</div>
           <ElForm ref="formRef" :model="formData" :rules="rules" @submit.prevent="handleLock">
             <ElFormItem prop="password">
@@ -46,9 +54,17 @@
     </div>
 
     <!-- 解锁界面 -->
-    <div v-else class="unlock-content">
+    <div v-else class="unlock-content" :style="lockBackgroundStyle">
       <div class="box">
-        <img class="cover" src="@imgs/user/avatar.webp" alt="用户头像" />
+        <ElAvatar
+          class="cover"
+          :class="{ 'is-fallback': !avatarSrc }"
+          :size="64"
+          :src="avatarSrc"
+          @error="avatarBroken = true"
+        >
+          <ElIcon><UserFilled /></ElIcon>
+        </ElAvatar>
         <div class="username">{{ userInfo.userName }}</div>
         <ElForm
           ref="unlockFormRef"
@@ -85,11 +101,12 @@
 </template>
 
 <script setup lang="ts">
-  import { Lock, Unlock } from '@element-plus/icons-vue'
+  import { Lock, Unlock, UserFilled } from '@element-plus/icons-vue'
   import type { FormInstance, FormRules } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import CryptoJS from 'crypto-js'
   import { useUserStore } from '@/store/modules/user'
+  import { usePortalStore } from '@/store/modules/portal'
   import { mittBus } from '@/utils/sys'
 
   // 国际化
@@ -100,7 +117,20 @@
 
   // Store
   const userStore = useUserStore()
+  const portalStore = usePortalStore()
   const { info: userInfo, lockPassword, isLock } = storeToRefs(userStore)
+
+  /** 用户头像地址，未配置头像时回退到默认图标 */
+  const avatarBroken = ref(false)
+  const rawAvatar = computed(() => userInfo.value.avatar || '')
+  const avatarSrc = computed(() => (avatarBroken.value ? '' : rawAvatar.value))
+  // 切换账号或更新头像后重新尝试加载
+  watch(rawAvatar, () => {
+    avatarBroken.value = false
+  })
+
+  /** 锁屏壁纸沿用门户设置中的背景，未启用时回退到内置锁屏图 */
+  const lockBackgroundStyle = computed(() => portalStore.backgroundStyle)
 
   // 响应式数据
   const visible = ref<boolean>(false)
@@ -397,6 +427,9 @@
     mittBus.on('openLockScreen', openLockScreen)
     document.addEventListener('keydown', handleKeydown)
 
+    // 锁屏壁纸依赖门户设置，进入布局后补一次静默同步
+    portalStore.ensureLoaded()
+
     if (isLock.value) {
       visible.value = true
       setTimeout(() => {
@@ -423,6 +456,20 @@
   .layout-lock-screen {
     :deep(.el-dialog) {
       border-radius: 10px;
+    }
+
+    // 用户头像：有头像显示图片，未设置或加载失败时显示图标
+    .cover {
+      border-radius: 50%;
+
+      &.is-fallback {
+        color: var(--el-color-primary);
+        background-color: var(--el-color-primary-light-8);
+      }
+
+      :deep(.el-icon) {
+        font-size: 28px;
+      }
     }
 
     // 开发者工具警告样式
@@ -526,6 +573,7 @@
         padding: 30px;
         background: rgb(255 255 255 / 90%);
         border-radius: 10px;
+        box-shadow: 0 12px 40px rgb(0 0 0 / 16%);
 
         .cover {
           width: 64px;
