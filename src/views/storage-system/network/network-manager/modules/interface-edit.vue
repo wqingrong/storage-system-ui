@@ -180,7 +180,7 @@
     updated_at: null,
     created_at: null,
     is_expanded: true,
-    bonder: { mode: BondMode.BOND_MODE_UNKNOWN, slave_interfaces: [] }
+    bond: { mode: BondMode.BOND_MODE_UNKNOWN, slave_interfaces: [] }
   })
 
   /** 打开弹窗时的配置快照，用于比对「改前 / 改后」的地址变化 */

@@ -364,7 +364,7 @@
   }
 
   // 提交了确定重命名的请求参数
-  // 请求体严格对齐后端 entity.RenameFileParam：{ name, path, id }
+  // 请求体严格对齐后端 entity.RenameFileParams：{ name, path, id }
   const submitRename = async (params: FileInfo) => {
     const newName = String(params?.name ?? '').trim()
     if (!newName) {

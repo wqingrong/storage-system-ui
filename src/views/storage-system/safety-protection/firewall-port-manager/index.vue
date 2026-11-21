@@ -84,7 +84,7 @@
   }
 
   // 添加用户组请求接口
-  const handleAddGroupDialogSubmit = async (formData: Api.Dto.SysGroupDto) => {
+  const handleAddGroupDialogSubmit = async (formData: Api.Dto.SysGroupParams) => {
     fetchAddGroup(formData).then(() => {
       // 触发刷新操作
       refreshData()
@@ -93,7 +93,7 @@
   }
 
   // 编辑用户组信息接口
-  const handleEditGroupDialogSubmit = async (formData: Api.Dto.SysGroupDto) => {
+  const handleEditGroupDialogSubmit = async (formData: Api.Dto.SysGroupParams) => {
     fetchEditGroup(formData).then(() => {
       dialogAddGroupVisible.value = false
       refreshData()
@@ -102,7 +102,7 @@
 
   // 删除选中的用户组...
   const handleDeleteGroups = () => {
-    let deleteGroupDtoList = ref<Api.Dto.DeleteSysGroupDto[]>([])
+    let deleteGroupDtoList = ref<Api.Dto.DeleteSysGroupParams[]>([])
     if (selectedGroupRows.value.length > 0) {
       for (let i = 0; i < selectedGroupRows.value.length; i++) {
         deleteGroupDtoList.value.push({

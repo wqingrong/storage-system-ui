@@ -9,19 +9,19 @@ import { NFSShareFolderConfig } from '@/entity/share-folder'
 declare namespace Api {
   //  接口参数实体类型的包装
   namespace Dto {
-    interface MountStorageSpaceDto {
+    interface MountStorageSpaceParams {
       file_system: string
       vg_name: string
       volume_name: string
     }
 
-    interface UmountStorageSpaceDto {
+    interface UmountStorageSpaceParams {
       file_system: string
       vg_name: string
       volume_name: string
     }
 
-    interface DestroyStorageSpace {
+    interface DestroyStorageSpaceParams {
       file_system: string
       vg_name: string
       volume_name: string
@@ -47,13 +47,13 @@ declare namespace Api {
     }
 
     // 添加用户组的参数信息
-    interface SysGroupDto {
+    interface SysGroupParams {
       group_name: string
       group_alias: string
       group_desc: string
     }
     // 系统用户的表单信息
-    interface SysUserFormDto {
+    interface SysUserFormParams {
       uid: number
       user_name: string
       user_alias: string
@@ -70,24 +70,24 @@ declare namespace Api {
     }
 
     // 删除用户组参数信息
-    interface DeleteSysGroupDto {
+    interface DeleteSysGroupParams {
       gid: number
       group_name: string
     }
 
     // 创建共享目录的dto
-    interface NewShareFolderDto {
+    interface NewShareFolderParams {
       mount_path: string
       folder_name: string
       folder_path: string
     }
 
-    interface ReloadSoftRaidDto {
+    interface ReloadSoftRaidParams {
       uuid: string
       device_path: string
       disk_device_list: Disk.Device.DiskDeviceDetail[]
     }
-    interface ImportZPoolDto {
+    interface ZPoolOperationParams {
       uuid: string
       device_path: string
       pool_name: string
@@ -105,11 +105,11 @@ declare namespace Api {
       pool_name: string
     }
 
-    interface StopSoftRaidDto {
+    interface StopSoftRaidParams {
       uuid: string
       device_path: string
     }
-    interface DestroySoftRaidDto {
+    interface DestroySoftRaidParams {
       uuid: string
       device_path: string
       disk_device_list: Disk.Device.DiskDeviceDetail[]
@@ -186,7 +186,7 @@ declare namespace Api {
     interface OperationLogger {
       id: number
       log_type: string
-      optionOwner: string
+      operation_owner: string
       operation_message_zh: string
       operation_message_en: string
       operation_time: string
@@ -194,7 +194,7 @@ declare namespace Api {
     // 搜索日志的参数的数据结构
     interface SearchOperationLoggerParams {
       log_type: string
-      optionOwner: string
+      operation_owner: string
       operation_message_zh: string
       operation_message_en: string
       operation_time: string
@@ -246,7 +246,7 @@ declare namespace Api {
       available_size: string
       usage_rate: number
       current_time: string
-      swapeMemoryInfo: SwapMemoryInfo
+      swap_memory_info: SwapMemoryInfo
     }
   }
   // 仪表盘模块相关变量
@@ -327,21 +327,21 @@ declare namespace Api {
       id: number
       avatar: string
       status: string
-      user_name: string
+      userName: string
       userGender: string
       nickName: string
       userPhone: string
-      user_email: string
+      userEmail: string
       userRoles: string[]
       createBy: string
-      create_time: string
+      createTime: string
       updateBy: string
       updateTime: string
     }
 
     /** 用户搜索参数 */
     type UserSearchParams = Partial<
-      Pick<UserListItem, 'id' | 'user_name' | 'userGender' | 'userPhone' | 'user_email' | 'status'> &
+      Pick<UserListItem, 'id' | 'userName' | 'userGender' | 'userPhone' | 'userEmail' | 'status'> &
         Api.Common.CommonSearchParams
     >
 
@@ -355,7 +355,7 @@ declare namespace Api {
       roleCode: string
       description: string
       enabled: boolean
-      create_time: string
+      createTime: string
     }
 
     /** 角色搜索参数 */

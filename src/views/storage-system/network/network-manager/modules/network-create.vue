@@ -211,7 +211,7 @@
     updated_at: null,
     created_at: null,
     is_expanded: true,
-    bonder: { mode: BondMode.BOND_MODE_UNKNOWN, slave_interfaces: [] }
+    bond: { mode: BondMode.BOND_MODE_UNKNOWN, slave_interfaces: [] }
   })
 
   const emit = defineEmits(['update:visible', 'emitReload'])

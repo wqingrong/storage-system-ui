@@ -7,7 +7,7 @@ export enum Purpose {
 /**
  * 分片上传请求参数
  */
-export interface ChunkUploadReq {
+export interface ChunkUploadParams {
   file_md5: string
   chunk_index: number
   total_chunks: number
@@ -29,7 +29,7 @@ export interface CheckUploadRes {
 /**
  * 校验上传接口返回结构
  */
-export interface CheckUploadResp {
+export interface CheckUploadResult {
   /** 是否完整上传完毕（可秒传） */
   is_uploaded: boolean
   /** 已上传分片下标数组 */
@@ -41,7 +41,7 @@ export interface CheckUploadResp {
 /**
  * 合并分片请求参数
  */
-export interface MergeReq {
+export interface MergeParams {
   file_md5: string
   file_name: string
   total_chunks: number
@@ -52,7 +52,7 @@ export interface MergeReq {
 /**
  * 合并分片接口返回结构
  */
-export interface MergeResp {
+export interface MergeResult {
   success: boolean
   file_url?: string
   msg?: string
@@ -67,7 +67,7 @@ export interface CancelUploadRe {
 /**
  * 重命名请求参数
  *
- * 与后端 `entity.RenameFileParam` 严格对应，三个字段都是 `binding:"required,min=1"`：
+ * 与后端 `entity.RenameFileParams` 严格对应，三个字段都是 `binding:"required,min=1"`：
  * - 后端 Go 字段名是 `NewName`，但 json tag 是 `name`，请求体里必须用 `name`
  * - `path` 是文件/目录的**完整旧路径**，后端取 `path.Dir(path)` + 新名字拼出新路径
  * - `id` 是旧路径的加密 id，后端当前不参与计算，但绑定层要求非空，缺了会直接 400

@@ -119,7 +119,7 @@
     confirmDisable.value = !selectedDisk.value
   }
 
-  interface PoolImportDisk {
+  interface PoolImportDiskParams {
     pool_name: string
     pool_type: string
     grade: string
@@ -130,7 +130,7 @@
   const confirmImport = () => {
     switch (props.option) {
       case 'sortRaidImportDisk': {
-        const params: PoolImportDisk = {
+        const params: PoolImportDiskParams = {
           pool_name: props.poolItem.pool_name,
           pool_type: props.poolItem.pool_type,
           grade: props.raid_grade ?? props.poolItem.raid_detail_info?.grade ?? '',

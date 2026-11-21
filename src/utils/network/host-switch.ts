@@ -33,8 +33,8 @@ export interface HostSwitchPlan {
 
 /** 从接口配置里取出静态 IPv4 地址（DHCP / 无地址时返回空数组） */
 export function collectStaticIPv4(config?: Partial<NetworkInterface> | null): string[] {
-  if (!config || config.ipv4Method !== AddressMethod.STATIC) return []
-  return (config.ipv4Addresses ?? [])
+  if (!config || config.ipv4_method !== AddressMethod.STATIC) return []
+  return (config.ipv4_addresses ?? [])
     .map((item) => (item?.address ?? '').trim())
     .filter((ip) => ip.length > 0)
 }
@@ -90,7 +90,7 @@ export function willSwitchToDhcp(
   prev?: Partial<NetworkInterface> | null,
   next?: Partial<NetworkInterface> | null
 ): boolean {
-  if (!next || next.ipv4Method !== AddressMethod.DHCP) return false
+  if (!next || next.ipv4_method !== AddressMethod.DHCP) return false
   return collectStaticIPv4(prev).includes(window.location.hostname)
 }
 

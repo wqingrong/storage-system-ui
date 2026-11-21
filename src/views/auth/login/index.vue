@@ -10,7 +10,7 @@
       <AuthTopBar></AuthTopBar>
       <div class="header">
         <ArtLogo class="icon" />
-        <h1>{{ systemName }}</h1>
+        <h1>{{ system_name }}</h1>
       </div>
       <div class="login-wrap">
         <div class="form">
@@ -130,7 +130,7 @@
   export interface Account {
     key: AccountKey
     label: string
-    userName: string
+    user_name: string
     password: string
     roles: string[]
   }
@@ -139,7 +139,7 @@
     {
       key: 'super',
       label: t('login.roles.super'),
-      userName: 'user1',
+      user_name: 'user1',
       password: 'Abcd1234!',
       roles: ['R_SUPER']
     }
@@ -153,7 +153,7 @@
   const isPassing = ref(false)
   const isClickPass = ref(false)
 
-  const systemName = AppConfig.systemInfo.name
+  const system_name = AppConfig.systemInfo.name
   const formRef = ref<FormInstance>()
 
   const formData = reactive({
@@ -178,7 +178,7 @@
   const setupAccount = (key: AccountKey) => {
     const selectedAccount = accounts.value.find((account: Account) => account.key === key)
     formData.account = key
-    formData.username = selectedAccount?.userName ?? ''
+    formData.username = selectedAccount?.user_name ?? ''
     formData.password = selectedAccount?.password ?? ''
   }
 
@@ -204,14 +204,14 @@
       // 给密码加密
       let enPassword = aesEncrypt(password)
       const { token, user } = await fetchLogin({
-        userName: username,
+        user_name: username,
         password: enPassword
       })
 
       // 存储token和用户信息
       userStore.setToken(token, '')
-      const userInfo = await fetchGetUserInfo()
-      userStore.setUserInfo(userInfo)
+      const user_info = await fetchGetUserInfo()
+      userStore.setUserInfo(user_info)
       userStore.setLoginStatus(true)
       // 登录成功处理
       // 登录成功连接ws / sse
@@ -247,7 +247,7 @@
         type: 'success',
         duration: 2500,
         zIndex: 10000,
-        message: `${t('login.success.message')}, ${systemName}!`
+        message: `${t('login.success.message')}, ${system_name}!`
       })
     }, 150)
   }

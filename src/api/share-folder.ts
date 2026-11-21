@@ -15,8 +15,8 @@ export function fetchGetSambaShareConfig(params: any) {
   })
 }
 
-export function fetchNewShareFolder(data: Api.Dto.NewShareFolderDto) {
-  return request.post<Api.Dto.NewShareFolderDto>({
+export function fetchNewShareFolder(data: Api.Dto.NewShareFolderParams) {
+  return request.post<Api.Dto.NewShareFolderParams>({
     url: '/shareFolder/newShareFolder',
     data
   })

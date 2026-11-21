@@ -2,8 +2,8 @@ import request from '@utils/http'
 import {
   CancelUploadRe,
   CheckUploadRes,
-  CheckUploadResp,
-  MergeReq,
+  CheckUploadResult,
+  MergeParams,
   RenamePathReq
 } from '@/entity/file-station'
 
@@ -43,7 +43,7 @@ export function fetchNewFolder(data: any, signal?: AbortSignal, silent = false) 
 
 /**
  * 重命名文件 / 文件夹
- * 请求体必须严格是 { name, path, id }，与后端 entity.RenameFileParam 对应
+ * 请求体必须严格是 { name, path, id }，与后端 entity.RenameFileParams 对应
  */
 export function fetchRenamePath(data: RenamePathReq) {
   return request.post<any>({
@@ -54,7 +54,7 @@ export function fetchRenamePath(data: RenamePathReq) {
 
 // 校验文件上传（断点续传 / 秒传判断）
 export function fetchCheckChunkUpload(params: CheckUploadRes, signal?: AbortSignal) {
-  return request.get<CheckUploadResp>({
+  return request.get<CheckUploadResult>({
     url: '/fileStation/checkChunkUpload',
     params,
     loading: false,
@@ -76,7 +76,7 @@ export function fetchChunkUpload(data: any, signal?: AbortSignal) {
 }
 
 // 合并文件块
-export function fetchMergeChunkUpload(data: MergeReq, signal?: AbortSignal) {
+export function fetchMergeChunkUpload(data: MergeParams, signal?: AbortSignal) {
   return request.post<any>({
     url: '/fileStation/mergeChunkUpload',
     data,

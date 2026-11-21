@@ -77,7 +77,7 @@
     if (!formRef.value) return
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return
-    // 只回传后端 NewDirectoryParam 需要的字段（name / father_path / is_skip）
+    // 只回传后端 NewDirectoryParams 需要的字段（name / father_path / is_skip）
     emit('createDirectory', {
       name: formData.name.trim(),
       father_path: formData.father_path,

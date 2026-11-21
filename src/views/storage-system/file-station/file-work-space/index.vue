@@ -606,7 +606,7 @@
   /**
    * 提交重命名
    *
-   * 请求体严格对齐后端 entity.RenameFileParam：{ name, path, id }
+   * 请求体严格对齐后端 entity.RenameFileParams：{ name, path, id }
    *   name = 新名称（仅名称），path / id = 重命名前的完整路径与 id
    */
   const submitRename = async (payload: FileInfo) => {

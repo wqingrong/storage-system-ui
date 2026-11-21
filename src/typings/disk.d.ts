@@ -23,6 +23,7 @@ declare namespace Disk {
       device: string // 盘符
       device_path: string // 盘符路径
       use: string // 磁盘的用途
+      wwn: string
       raid_met_data: RaidMetData
       disk_health: DiskHealth
     }
@@ -35,17 +36,17 @@ declare namespace Disk {
     }
 
     interface RaidMetData {
-      StoragePool: string
-      Status: string
+      storage_pool: string
+      status: string
       grade: string
-      order_number: number
-      RaidClass: string
+      order_number: string
+      raid_class: string
     }
     type DiskDeviceList = Api.Common.PaginatedResponse<DiskDeviceDetail>
     type DiskDeviceSimpleList = Api.Common.PaginatedResponse<DeviceMessage>
 
-    // 创建存储池的请求参数
-    interface CreateStoragePoolDto {
+    // 创建存储池的请求参数(对应后端 entity.PoolCreateParams,软raid与ZFS共用)
+    interface PoolCreateParams {
       grade: RaidGrade
       disk_device_list: Device.DeviceMessage[] // 创建raid的磁盘列表
       spare_device_list: Device.DeviceMessage[] // 热备盘磁盘列表
@@ -53,39 +54,30 @@ declare namespace Disk {
       chunk_size: string
     }
 
-    interface CreateZPoolDto {
-      grade: RaidGrade
-      disk_device_list: Device.DeviceMessage[]
-      spare_device_list: Device.DeviceMessage[]
-      storage_pool_desc: string
-      chunk_size: string
-    }
-
-    interface RaidStatusInfo {
+    // raid阵列信息(对应后端 entity.RaidInfo)
+    interface RaidInfo {
       status: string
       device_path: string
       device: string
       chunk_size: string
       grade: string
+      uuid: string
       disk_device_list: Disk.Device.DeviceMessage[]
+      spare_device_list: Disk.Device.DeviceMessage[]
     }
 
-    interface CreateStoragePoolSuccessResponse {
-      raidStatusInfo: RaidStatusInfo
+    // 存储池配置信息(对应后端 entity.PoolConfigInfo,软raid+LVM与ZFS创建共用;
+    // 原 CreateStoragePoolSuccessResponse / CreateZPoolSuccessResponse 合并,ZFS侧字段 zpoolStatusInfo 已废弃)
+    interface PoolConfigInfo {
+      raid_info: RaidInfo
       pool_size: string
       pool_name: string
       vg_name: string
       storage_pool_desc: string
     }
 
-    interface CreateZPoolSuccessResponse {
-      zpoolStatusInfo: RaidStatusInfo
-      pool_size: string
-      pool_name: string
-      storage_pool_desc: string
-    }
-
     interface RaidDetailInfo {
+      type: string
       status: string
       device_path: string
       device: string
@@ -128,7 +120,7 @@ declare namespace Disk {
       vg_name: string
       storage_size: string
       free_size: string
-      grad: string
+      grade: string
       unit: string
     }
 
@@ -151,6 +143,7 @@ declare namespace Disk {
       space_size: string
       file_system: string
       success: boolean
+      mount_path: string
     }
 
     type StoragePoolList = Api.Common.PaginatedResponse<StoragePool>

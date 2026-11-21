@@ -151,8 +151,8 @@
     sse.init()
   })
 
-  const sseReceiveMessage = (taskId: string) => {
-    sse.subscribe(taskId, (data: any) => {
+  const sseReceiveMessage = (task_id: string) => {
+    sse.subscribe(task_id, (data: any) => {
       let event = new SSEEvent(data)
       noticeList.value = []
       if (Array.isArray(event.data)) {
@@ -161,8 +161,8 @@
           console.log(notify)
           noticeList.value.push({
             title: notify.content,
-            time: notify.notifyTime,
-            type: convertSysNotifyGrad(notify.notifyType)
+            time: notify.notify_time,
+            type: convertSysNotifyGrad(notify.notify_type)
           })
         })
       }

@@ -9,11 +9,11 @@
     >
       <span class="float-item cpu">
         <span class="dot cpu-dot" />
-        CPU {{ cpuInfo.avgUsageRate }}%
+        CPU {{ cpu_info.avg_usage_rate }}%
       </span>
       <span class="float-item mem">
         <span class="dot mem-dot" />
-        MEM {{ memInfo.usageRate }}%
+        MEM {{ memInfo.usage_rate }}%
       </span>
       <span class="float-item net">
         <span class="dot net-dot" />
@@ -40,7 +40,7 @@
           <ElTabPane label="CPU / 内存" name="cpu-mem">
             <div class="tab-content">
               <div class="metric-header">
-                CPU {{ cpuInfo.avgUsageRate }}% &nbsp;|&nbsp; 内存 {{ memInfo.usageRate }}%
+                CPU {{ cpu_info.avg_usage_rate }}% &nbsp;|&nbsp; 内存 {{ memInfo.usage_rate }}%
               </div>
               <div class="chart-wrap">
                 <ArtLineChart
@@ -58,15 +58,15 @@
               <div class="mem-stats">
                 <div class="mem-stat">
                   <span class="mem-label">总内存</span>
-                  <span class="mem-value">{{ memInfo.totalSize }}</span>
+                  <span class="mem-value">{{ memInfo.total_size }}</span>
                 </div>
                 <div class="mem-stat">
                   <span class="mem-label">已用</span>
-                  <span class="mem-value">{{ memInfo.usedSize }}</span>
+                  <span class="mem-value">{{ memInfo.used_size }}</span>
                 </div>
                 <div class="mem-stat">
                   <span class="mem-label">可用</span>
-                  <span class="mem-value">{{ memInfo.availableSize }}</span>
+                  <span class="mem-value">{{ memInfo.available_size }}</span>
                 </div>
               </div>
             </div>
@@ -288,11 +288,11 @@
   const activeTab = ref('cpu-mem')
 
   // ===== CPU 数据 =====
-  const cpuInfo = ref<Api.Monitor.CPUStatusInfo>({
-    avgUsageRate: 0,
-    avgIdle: 0,
-    currentTime: '',
-    cpuItemStatusInfoList: []
+  const cpu_info = ref<Api.Monitor.CPUStatusInfo>({
+    avg_usage_rate: 0,
+    avg_idle: 0,
+    current_time: '',
+    cpu_item_status_info_list: []
   })
 
   const cpuChartData = ref<LineDataItem[]>([
@@ -301,19 +301,19 @@
 
   // ===== 内存数据 =====
   const memInfo = ref<Api.Monitor.MemoryInfo>({
-    totalSize: '',
-    usedSize: '',
-    freeSize: '',
-    availableSize: '',
-    usageRate: 0,
-    currentTime: '',
-    swapeMemoryInfo: {
-      totalSize: '',
-      usedSize: '',
-      freeSize: '',
-      availableSize: '',
-      usageRate: 0,
-      currentTime: ''
+    total_size: '',
+    used_size: '',
+    free_size: '',
+    available_size: '',
+    usage_rate: 0,
+    current_time: '',
+    swap_memory_info: {
+      total_size: '',
+      used_size: '',
+      free_size: '',
+      available_size: '',
+      usage_rate: 0,
+      current_time: ''
     }
   })
 
@@ -411,20 +411,20 @@
       on('message', (data: any) => {
         switch (data.type) {
           case 'cpu_memory_net': {
-            const { cpuInfo: cpu, memoryInfo: mem, netInfo: devices } = data.data || {}
-            const time = cpu?.currentTime || mem?.currentTime || ''
+            const { cpu_info: cpu, memoryInfo: mem, netInfo: devices } = data.data || {}
+            const time = cpu?.current_time || mem?.current_time || ''
             if (time) {
               cpuMemXAxis.value.push(time)
               if (cpuMemXAxis.value.length > 100) cpuMemXAxis.value.shift()
             }
             if (cpu) {
-              cpuInfo.value = cpu
-              cpuChartData.value[0].data.push(cpu.avgUsageRate)
+              cpu_info.value = cpu
+              cpuChartData.value[0].data.push(cpu.avg_usage_rate)
               if (cpuChartData.value[0].data.length > 100) cpuChartData.value[0].data.shift()
             }
             if (mem) {
               memInfo.value = mem
-              memChartData.value[0].data.push(mem.usageRate)
+              memChartData.value[0].data.push(mem.usage_rate)
               if (memChartData.value[0].data.length > 100) memChartData.value[0].data.shift()
             }
             if (devices) {

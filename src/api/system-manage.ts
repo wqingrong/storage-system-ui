@@ -53,8 +53,8 @@ export function fetchGetDiscDeviceDetailList() {
   })
 }
 
-export function fetchCreateStoragePool(data: Disk.Device.CreateStoragePoolDto) {
-  return request.post<Disk.Device.CreateStoragePoolSuccessResponse>({
+export function fetchCreateStoragePool(data: Disk.Device.PoolCreateParams) {
+  return request.post<Disk.Device.PoolConfigInfo>({
     url: 'storage/createStoragePool',
     data
   })
@@ -79,21 +79,21 @@ export function fetchNewtStorageSpace(data: Disk.Device.StorageSpaceFormData) {
   })
 }
 
-export function fetchMountStorageSpace(data: Api.Dto.MountStorageSpaceDto) {
+export function fetchMountStorageSpace(data: Api.Dto.MountStorageSpaceParams) {
   return request.post<Disk.Device.StorageSpace>({
     url: 'storage/mountStorageSpace',
     data
   })
 }
 
-export function fetchUmountStorageSpace(data: Api.Dto.UmountStorageSpaceDto) {
+export function fetchUmountStorageSpace(data: Api.Dto.UmountStorageSpaceParams) {
   return request.post<any>({
     url: 'storage/umountStorageSpace',
     data
   })
 }
 
-export function fetchDestroyStorageSpace(data: Api.Dto.DestroyStorageSpace) {
+export function fetchDestroyStorageSpace(data: Api.Dto.DestroyStorageSpaceParams) {
   return request.post<any>({
     url: 'storage/destroyStorageSpace',
     data
@@ -109,7 +109,7 @@ export function fetchGetGroupList(params: Api.Dto.GetGroupListDto) {
 }
 
 // 添加用户组
-export function fetchAddGroup(data: Api.Dto.SysGroupDto) {
+export function fetchAddGroup(data: Api.Dto.SysGroupParams) {
   return request.post<Api.result.GroupEntity>({
     url: 'user/addGroup',
     data
@@ -117,7 +117,7 @@ export function fetchAddGroup(data: Api.Dto.SysGroupDto) {
 }
 
 // 添加用户接口
-export function fetchAddUser(data: Api.Dto.SysUserFormDto) {
+export function fetchAddUser(data: Api.Dto.SysUserFormParams) {
   return request.post<Api.Sys.SysUser>({
     url: 'user/addUser',
     data
@@ -140,7 +140,7 @@ export function fetchQueryUserListBuGroupName(params: Api.Dto.QueryUserListDto) 
 }
 
 // 编辑用户信息
-export function fetchEditUser(data: Api.Dto.SysUserFormDto) {
+export function fetchEditUser(data: Api.Dto.SysUserFormParams) {
   return request.post<Api.Sys.SysUser>({
     url: 'user/editUser',
     data
@@ -156,15 +156,15 @@ export function fetchDeleteUsers(data: Api.Dto.DeleteUserDto[]) {
 }
 
 //  编辑用户组
-export function fetchEditGroup(data: Api.Dto.SysGroupDto) {
-  return request.post<Api.Dto.SysGroupDto>({
+export function fetchEditGroup(data: Api.Dto.SysGroupParams) {
+  return request.post<Api.Dto.SysGroupParams>({
     url: 'user/editGroup',
     data
   })
 }
 
 // 删除用户组
-export function fetchDelGroups(data: Api.Dto.DeleteSysGroupDto[]) {
+export function fetchDelGroups(data: Api.Dto.DeleteSysGroupParams[]) {
   return request.post<any>({
     url: 'user/delGroups',
     data
@@ -178,15 +178,15 @@ export function fetchGetStorageSpaceList() {
   })
 }
 
-export function fetchCreateZPool(data: Disk.Device.CreateZPoolDto) {
-  return request.post<Disk.Device.CreateZPoolSuccessResponse>({
+export function fetchCreateZPool(data: Disk.Device.PoolCreateParams) {
+  return request.post<Disk.Device.PoolConfigInfo>({
     url: 'zfs/createZPool',
     data
   })
 }
 
 export function fetchCreateZfsDataSet(data: any) {
-  return request.post<Disk.Device.CreateZPoolSuccessResponse>({
+  return request.post<Disk.Device.PoolConfigInfo>({
     url: 'zfs/createZfsDataSet',
     data
   })

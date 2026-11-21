@@ -18,7 +18,7 @@ import {
   fetchMergeChunkUpload,
   fetchNewFolder
 } from '@/api/file-station-service'
-import type { CheckUploadResp, MergeResp } from '@/entity/file-station'
+import type { CheckUploadResult, MergeResult } from '@/entity/file-station'
 import { hashFile } from '@/utils/upload/hash'
 
 // ============================================================
@@ -446,7 +446,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
 
     // ---- 2. 校验服务端已上传分片 ----
     setStage(task, 'checking')
-    const checkResp: CheckUploadResp | null = await fetchCheckChunkUpload(
+    const checkResp: CheckUploadResult | null = await fetchCheckChunkUpload(
       { file_md5: hashResult.md5, total_chunks, mount_path: task.mount_path },
       signal
     )
@@ -493,7 +493,7 @@ function createUploadStore(initial: UseChunkUploadOptions) {
 
     // ---- 4. 合并分片 ----
     setStage(task, 'merging')
-    const mergeResp: MergeResp | null = await fetchMergeChunkUpload(
+    const mergeResp: MergeResult | null = await fetchMergeChunkUpload(
       { file_md5: hashResult.md5, file_name: file.name, total_chunks, target_path_id },
       signal
     )

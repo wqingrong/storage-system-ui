@@ -37,7 +37,7 @@
     available_size: '',
     usage_rate: 0,
     current_time: '',
-    swapeMemoryInfo: {
+    swap_memory_info: {
       total_size: '',
       used_size: '',
       free_size: '',

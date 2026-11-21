@@ -254,14 +254,14 @@
     dialogVisible.value = true
   }
 
-  const handleAddGroupDialogSubmit = async (formData: Api.Dto.SysGroupDto) => {
+  const handleAddGroupDialogSubmit = async (formData: Api.Dto.SysGroupParams) => {
     fetchAddGroup(formData).then(() => {
       refreshData()
     })
     dialogAddGroupVisible.value = false
   }
 
-  const handleEditGroupDialogSubmit = async (formData: Api.Dto.SysGroupDto) => {
+  const handleEditGroupDialogSubmit = async (formData: Api.Dto.SysGroupParams) => {
     fetchEditGroup(formData).then(() => {
       dialogAddGroupVisible.value = false
       refreshData()
@@ -269,7 +269,7 @@
   }
 
   const handleDeleteGroups = () => {
-    let deleteGroupDtoList = ref<Api.Dto.DeleteSysGroupDto[]>([])
+    let deleteGroupDtoList = ref<Api.Dto.DeleteSysGroupParams[]>([])
     if (selectedGroupRows.value.length > 0) {
       for (let i = 0; i < selectedGroupRows.value.length; i++) {
         deleteGroupDtoList.value.push({

@@ -27,14 +27,14 @@
   interface Props {
     advancedSetupVisible: boolean
     disk_device_list: Disk.Device.DeviceMessage[]
-    softRiadFormData: Disk.Device.CreateStoragePoolDto
+    softRiadFormData: Disk.Device.PoolCreateParams
   }
 
   const props = defineProps<Props>()
   const resetLock = ref(false)
   const emit = defineEmits<{
     (e: 'update:advancedSetupVisible', value: boolean): void
-    (e: 'update:softRiadFormData', value: Disk.Device.CreateStoragePoolDto): void
+    (e: 'update:softRiadFormData', value: Disk.Device.PoolCreateParams): void
   }>()
   const spareTableRef = ref() // 表格引用
   // 弹窗显隐

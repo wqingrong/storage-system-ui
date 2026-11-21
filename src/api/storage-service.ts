@@ -1,28 +1,28 @@
 import request from '@/utils/http'
 import { Api } from '@/typings/api'
 
-export function fetchReloadSoftRaid(data: Api.Dto.ReloadSoftRaidDto) {
+export function fetchReloadSoftRaid(data: Api.Dto.ReloadSoftRaidParams) {
   return request.post<any>({
     url: 'storage/reloadSoftRaid',
     data
   })
 }
 
-export function fetchStopSoftRaid(data: Api.Dto.StopSoftRaidDto) {
+export function fetchStopSoftRaid(data: Api.Dto.StopSoftRaidParams) {
   return request.post<any>({
     url: 'storage/stopSoftRaid',
     data
   })
 }
 
-export function fetchDestroySoftRaid(data: Api.Dto.DestroySoftRaidDto) {
+export function fetchDestroySoftRaid(data: Api.Dto.DestroySoftRaidParams) {
   return request.post<any>({
     url: 'storage/destroySoftRaid',
     data
   })
 }
 
-export function fetchImportZPool(data: Api.Dto.ImportZPoolDto) {
+export function fetchImportZPool(data: Api.Dto.ZPoolOperationParams) {
   return request.post<any>({
     url: 'storage/importZPool',
     data

@@ -451,7 +451,7 @@
     groupDialogVisible.value = true
   }
   //  创建文件夹表单信息
-  const sysShareFolderFormDto = ref<Api.Dto.NewShareFolderDto>({
+  const sysShareFolderFormDto = ref<Api.Dto.NewShareFolderParams>({
     folder_name: '',
     mount_path: '',
     folder_path: ''

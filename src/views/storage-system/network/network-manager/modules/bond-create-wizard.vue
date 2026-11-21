@@ -9,7 +9,7 @@
   >
     <div v-if="currentStep === 0">
       <el-form-item label="聚合模式">
-        <el-select v-model="formData.bonder.mode" placeholder="请选择">
+        <el-select v-model="formData.bond.mode" placeholder="请选择">
           <el-option label="active-backup 主备模式" :value="BondMode.ACTIVE_BACKUP" />
           <el-option label="balance-rr 轮询负载" :value="BondMode.ROUND_ROBIN" />
           <el-option label="balance-xor 哈希负载" :value="BondMode.BLANCE_XOR" />
@@ -209,7 +209,7 @@
     updated_at: null,
     created_at: null,
     is_expanded: true,
-    bonder: { mode: BondMode.ACTIVE_BACKUP, slave_interfaces: [] }
+    bond: { mode: BondMode.ACTIVE_BACKUP, slave_interfaces: [] }
   })
 
   const emit = defineEmits(['update:visible', 'emitReload'])
@@ -221,7 +221,7 @@
   const selectNetworkDevice = ref<NetworkDeviceInterface>(null)
   // 2. 单选核心逻辑：只能保留一条选中
   const handleSelectionChange = (selectedRows: NetworkDeviceInterface[]) => {
-    formData.value.bonder.slave_interfaces = selectedRows
+    formData.value.bond.slave_interfaces = selectedRows
   }
 
   // 下一步
@@ -230,7 +230,7 @@
     if (currentStep.value === 1) {
       handleConfirm()
     } else {
-      if (formData.value.bonder.slave_interfaces.length < 2) {
+      if (formData.value.bond.slave_interfaces.length < 2) {
         ElMessage.info('网络接口必须大于等于2')
         return
       }

@@ -27,7 +27,7 @@
           >
             <ElIcon><UserFilled /></ElIcon>
           </ElAvatar>
-          <div class="username">{{ userInfo.userName }}</div>
+          <div class="username">{{ userInfo.user_name }}</div>
           <ElForm ref="formRef" :model="formData" :rules="rules" @submit.prevent="handleLock">
             <ElFormItem prop="password">
               <ElInput
@@ -65,7 +65,7 @@
         >
           <ElIcon><UserFilled /></ElIcon>
         </ElAvatar>
-        <div class="username">{{ userInfo.userName }}</div>
+        <div class="username">{{ userInfo.user_name }}</div>
         <ElForm
           ref="unlockFormRef"
           :model="unlockForm"

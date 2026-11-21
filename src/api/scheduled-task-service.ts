@@ -12,7 +12,7 @@ export function fetchScheduledTaskList(params?: Record<string, any>) {
 /** 创建定时任务 */
 export function fetchCreateScheduledTask(data: Record<string, any>) {
   return request.post<any>({
-    url: '/timeTask/create',
+    url: '/timeTask/save',
     data
   })
 }

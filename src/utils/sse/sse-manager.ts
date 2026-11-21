@@ -2,7 +2,7 @@ import { useUserStore } from '@/store/modules/user'
 import { SSEEvent } from '@/entity/sse'
 
 // type SSEMessage = {
-//   taskId: string
+//   task_id: string
 //   progress?: number
 //   status?: string
 //   message?: string
@@ -40,9 +40,9 @@ class SSEManager {
       try {
         const data = JSON.parse(event.data)
         console.log('sse接收消息>>', data)
-        const taskId = data.taskId || data.eventId || data.event
-        if (taskId && this.listeners[taskId]) {
-          this.listeners[taskId](data)
+        const task_id = data.task_id || data.event_id || data.event
+        if (task_id && this.listeners[task_id]) {
+          this.listeners[task_id](data)
         }
       } catch (err) {
         console.error('SSE 解析失败', err)
@@ -69,13 +69,13 @@ class SSEManager {
   }
 
   // 订阅任务
-  public subscribe(taskId: string, callback: TaskCallback): void {
-    this.listeners[taskId] = callback
+  public subscribe(task_id: string, callback: TaskCallback): void {
+    this.listeners[task_id] = callback
   }
 
   // 取消订阅
-  public unsubscribe(taskId: string): void {
-    delete this.listeners[taskId]
+  public unsubscribe(task_id: string): void {
+    delete this.listeners[task_id]
   }
 
   // 关闭连接

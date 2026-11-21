@@ -78,6 +78,10 @@ export interface VdevNode {
   slow_io_msg: string
   /** 故障辅助原因(如 cannot open) */
   aux: string
+  /** 磁盘序列号(后端VdevNode返回) */
+  serial_number: string
+  /** 磁盘WWN标识(后端VdevNode返回) */
+  wwn: string
 }
 
 /** 永久损坏文件块，来自zpool status -v输出 */

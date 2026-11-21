@@ -197,7 +197,7 @@
   }
 
   //  添加用户组的方法
-  const handleAddGroupDialogSubmit = async (formData: Api.Dto.SysGroupDto) => {
+  const handleAddGroupDialogSubmit = async (formData: Api.Dto.SysGroupParams) => {
     try {
       fetchAddGroup(formData).then((res) => {
         groupDataList.value.records.push(res)
@@ -209,7 +209,7 @@
   }
 
   //  初始化表单信息
-  const sysUserFormDto = ref<Api.Dto.SysUserFormDto>({
+  const sysUserFormDto = ref<Api.Dto.SysUserFormParams>({
     uid: 0,
     user_name: '',
     user_alias: '',

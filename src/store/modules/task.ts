@@ -6,7 +6,7 @@ export type { PhaseRecord, SSEEvent } from '@/entity/sse'
 
 /** 任务记录 */
 export interface TaskRecord {
-  taskId: string
+  task_id: string
   eventType: Event
   phase: TaskPhase
   timestamp: string
@@ -29,7 +29,7 @@ const PHASE_CONFIG: Record<TaskPhase, { label: string; icon: string; color: stri
 
 export const useTaskStore = defineStore('task', {
   state: () => ({
-    /** 所有任务记录，key 为 taskId */
+    /** 所有任务记录，key 为 task_id */
     tasks: {} as Record<string, TaskRecord>
   }),
 
@@ -72,14 +72,14 @@ export const useTaskStore = defineStore('task', {
     /** 处理收到的 SSE 删除事件 */
     handleDeleteEvent(data: SSEEvent): void {
       const {
-        eventId: taskId,
+        event_id: task_id,
         status: phase,
         time: timestamp,
         data: payload,
         event: eventType
       } = data
 
-      const existing = this.tasks[taskId]
+      const existing = this.tasks[task_id]
       const phaseRecord: PhaseRecord = { phase, payload, timestamp }
 
       // 判断是否为终态
@@ -101,8 +101,8 @@ export const useTaskStore = defineStore('task', {
         }
       } else {
         // 新建任务记录
-        this.tasks[taskId] = {
-          taskId,
+        this.tasks[task_id] = {
+          task_id,
           eventType,
           phase,
           timestamp,
@@ -113,8 +113,8 @@ export const useTaskStore = defineStore('task', {
     },
 
     /** 移除已完成的任务 */
-    removeTask(taskId: string): void {
-      delete this.tasks[taskId]
+    removeTask(task_id: string): void {
+      delete this.tasks[task_id]
     },
 
     /** 清空所有已完成任务 */

@@ -120,7 +120,7 @@
     <!--创建成功的显示框-->
     <div v-else-if="currentStep === 3">
       <el-result
-        v-if="createStoragePoolSuccessResponse?.raidStatusInfo.status.toUpperCase() === 'INACTIVE'"
+        v-if="createStoragePoolSuccessResponse?.raid_info.status.toUpperCase() === 'INACTIVE'"
         icon="success"
         style="height: 100px"
         title="存储池创建成功"
@@ -131,7 +131,7 @@
           <div class="form-item">
             <div style="width: 50%">磁盘数量</div>
             <div style="width: 50%">{{
-              createStoragePoolSuccessResponse?.raidStatusInfo.disk_device_list.length
+              createStoragePoolSuccessResponse?.raid_info.disk_device_list.length
             }}</div>
           </div>
           <el-divider />
@@ -141,7 +141,7 @@
           <div>
             <!---------循环显示磁盘列表-------------->
             <div
-              v-for="disk in createStoragePoolSuccessResponse?.raidStatusInfo.disk_device_list"
+              v-for="disk in createStoragePoolSuccessResponse?.raid_info.disk_device_list"
               :key="disk.device"
             >
               <div class="form-item">
@@ -156,9 +156,7 @@
         <div>
           <div class="form-item">
             <div style="width: 50%">RAID等级</div>
-            <div style="width: 50%">{{
-              createStoragePoolSuccessResponse?.raidStatusInfo.grade
-            }}</div>
+            <div style="width: 50%">{{ createStoragePoolSuccessResponse?.raid_info.grade }}</div>
           </div>
           <el-divider />
         </div>
@@ -166,7 +164,7 @@
           <div class="form-item">
             <div style="width: 50%">块大小</div>
             <div style="width: 50%">{{
-              createStoragePoolSuccessResponse?.raidStatusInfo.chunk_size
+              createStoragePoolSuccessResponse?.raid_info.chunk_size
             }}</div>
           </div>
           <el-divider />
@@ -174,9 +172,7 @@
         <div>
           <div class="form-item">
             <div style="width: 50%">RAID状态</div>
-            <div style="width: 50%">{{
-              createStoragePoolSuccessResponse?.raidStatusInfo.status
-            }}</div>
+            <div style="width: 50%">{{ createStoragePoolSuccessResponse?.raid_info.status }}</div>
           </div>
           <el-divider />
         </div>
@@ -255,7 +251,7 @@
 
   // 高级设置显示弹窗
   const advancedSetupVisible = ref(false)
-  const createStoragePoolFormData = ref<Disk.Device.CreateStoragePoolDto>({
+  const createStoragePoolFormData = ref<Disk.Device.PoolCreateParams>({
     grade: RaidGrade.RAID_0,
     disk_device_list: [],
     spare_device_list: [],
@@ -264,7 +260,7 @@
   })
 
   // 创建成功的返回值
-  const createStoragePoolSuccessResponse = ref<Disk.Device.CreateStoragePoolSuccessResponse>()
+  const createStoragePoolSuccessResponse = ref<Disk.Device.PoolConfigInfo>()
   const multipleTableRef = ref<TableInstance>()
   // 至少需要的磁盘数量
   const disk_number = (raid_grade: RaidGrade) => {

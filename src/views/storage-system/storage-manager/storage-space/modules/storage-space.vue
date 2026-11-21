@@ -443,7 +443,7 @@
       switch (item.key) {
         case 'raid_mount':
           if (menuItemData.value.pool_type === 'ZFS') {
-            let dto: Api.Dto.ImportZPoolDto = {
+            let dto: Api.Dto.ZPoolOperationParams = {
               uuid: menuItemData.value.uuid,
               pool_name: menuItemData.value.pool_name,
               device_path: menuItemData.value.vg_name
@@ -452,7 +452,7 @@
               refreshStorageSpaceData()
             })
           } else {
-            let dto: Api.Dto.ReloadSoftRaidDto = {
+            let dto: Api.Dto.ReloadSoftRaidParams = {
               uuid: menuItemData.value.raid_detail_info.uuid,
               device_path: menuItemData.value.raid_detail_info.device_path,
               disk_device_list: menuItemData.value.raid_detail_info.disk_device_list
@@ -473,7 +473,7 @@
               refreshStorageSpaceData()
             })
           } else {
-            let dto: Api.Dto.StopSoftRaidDto = {
+            let dto: Api.Dto.StopSoftRaidParams = {
               uuid: menuItemData.value.raid_detail_info.uuid,
               device_path: menuItemData.value.raid_detail_info.device_path
             }
@@ -493,7 +493,7 @@
               refreshStorageSpaceData()
             })
           } else {
-            let dto: Api.Dto.DestroySoftRaidDto = {
+            let dto: Api.Dto.DestroySoftRaidParams = {
               uuid: menuItemData.value.raid_detail_info.uuid,
               device_path: menuItemData.value.raid_detail_info.device_path,
               disk_device_list: menuItemData.value.raid_detail_info.disk_device_list
@@ -520,7 +520,7 @@
 
   //  存储空间的挂载
   const storageSpaceMount = (menuItemData: any) => {
-    const mountDto = ref<Api.Dto.MountStorageSpaceDto>({
+    const mountDto = ref<Api.Dto.MountStorageSpaceParams>({
       file_system: menuItemData.file_system,
       vg_name: menuItemData?.vg_name,
       volume_name: menuItemData?.volume_name
@@ -536,7 +536,7 @@
 
   // 存储空间的卸载
   const storageSpaceUmount = (menuItemData: any) => {
-    const mountDto = ref<Api.Dto.UmountStorageSpaceDto>({
+    const mountDto = ref<Api.Dto.UmountStorageSpaceParams>({
       file_system: menuItemData.file_system,
       vg_name: menuItemData?.vg_name,
       volume_name: menuItemData?.volume_name
@@ -554,7 +554,7 @@
   }
   // 存储空间的卸载
   const destroyStorageSpace = (menuItemData: any) => {
-    const paramsDto = ref<Api.Dto.DestroyStorageSpace>({
+    const paramsDto = ref<Api.Dto.DestroyStorageSpaceParams>({
       file_system: menuItemData.file_system,
       vg_name: menuItemData?.vg_name,
       volume_name: menuItemData?.volume_name

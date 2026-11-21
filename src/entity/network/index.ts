@@ -133,7 +133,11 @@ export interface NetworkInterface {
   /** 创建时间 */
   created_at?: Date
   is_expanded: boolean
-  bonder: Bond
+  bond: Bond
+  /** 接口UUID(后端NetworkInterface返回) */
+  uuid?: string
+  /** 扩展配置 (存储特定驱动/协议选项) */
+  options?: Record<string, any>
 }
 
 export interface Bond {

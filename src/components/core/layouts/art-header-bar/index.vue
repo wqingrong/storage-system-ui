@@ -93,7 +93,7 @@
                 <div class="user-head">
                   <i class="user-icon iconfont-sys">&#xe734;</i>
                   <div class="user-wrap">
-                    <span class="name">{{ userInfo.userAlias }}</span>
+                    <span class="name">{{ userInfo.user_alias }}</span>
                   </div>
                 </div>
                 <ul class="user-menu">
