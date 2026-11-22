@@ -54,7 +54,9 @@
                   @click="showMenu($event, 'storage_pool', item)"
                 >
                   操作
-                  <el-icon><ArrowDown /></el-icon>
+                  <el-icon>
+                    <ArrowDown />
+                  </el-icon>
                 </button>
               </div>
             </div>
@@ -220,7 +222,7 @@
             </span>
           </div>
 
-          <div v-if="!spaces(item).length" class="space-empty"> 该存储池下还没有创建存储空间 </div>
+          <div v-if="!spaces(item).length" class="space-empty"> 该存储池下还没有创建存储空间</div>
           <div v-else class="space-list">
             <div
               v-for="spaceItem in item.storage_space_list"
@@ -251,7 +253,9 @@
                 title="更多操作"
                 @click.stop="showMenu($event, 'storage_space', spaceItem)"
               >
-                <el-icon><MoreFilled /></el-icon>
+                <el-icon>
+                  <MoreFilled />
+                </el-icon>
               </button>
             </div>
           </div>
@@ -280,7 +284,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, nextTick, ref, defineExpose, onBeforeUnmount } from 'vue'
+  import { computed, defineExpose, nextTick, onBeforeUnmount, ref } from 'vue'
   import {
     fetchDestroyStorageSpace,
     fetchGetStoragePoolList,
@@ -291,7 +295,7 @@
   import type { MenuItemType } from '@/components/core/others/art-menu-right/index.vue'
   import ArtMenuRight from '@/components/core/others/art-menu-right/index.vue'
   import { ElMessageBox } from 'element-plus'
-  import { MoreFilled, ArrowDown } from '@element-plus/icons-vue'
+  import { ArrowDown, MoreFilled } from '@element-plus/icons-vue'
   import {
     fetchDestroySoftRaid,
     fetchDestroyZPool,
@@ -404,6 +408,9 @@
 
   /** 只在有同步/重建任务时轮询，任务结束后自动停，避免常驻请求 */
   const syncPolling = () => {
+    if (!storagePoolList.value) {
+      return
+    }
     const running = storagePoolList.value.some((item) => getPoolProgress(item) > 0)
     if (running && !pollTimer) {
       pollTimer = setInterval(() => {
@@ -740,6 +747,7 @@
     serial_number: string
     wwn: string
   }
+
   // 踢盘
   const handleKickDisk = (poolItem: any, row: any) => {
     // 在这里写你的编辑逻辑

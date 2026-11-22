@@ -16,9 +16,25 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" />
-        <el-table-column property="device" label="盘符" width="120" />
-        <el-table-column property="model" label="型号" width="250" />
-        <el-table-column property="total_size" label="容量" />
+        <el-table-column property="device" label="盘符" width="90" />
+        <el-table-column property="model" label="型号" min-width="150" show-overflow-tooltip />
+        <el-table-column property="total_size" label="容量" width="80" />
+        <!-- format 来自后端 utils.IsFormatDisk(wipefs)：盘上还有分区/文件系统签名时为 true，需先格式化 -->
+        <el-table-column label="磁盘状态" width="104">
+          <template #default="scope">
+            <el-tag
+              :type="scope.row.format ? 'warning' : 'success'"
+              size="small"
+              :title="
+                scope.row.format
+                  ? '磁盘上存在分区 / 文件系统 / RAID 残留签名，需先格式化才能加入阵列'
+                  : '磁盘无残留签名，可直接加入阵列'
+              "
+            >
+              {{ scope.row.format ? '需格式化' : '无需格式化' }}
+            </el-tag>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
     <template #footer>
