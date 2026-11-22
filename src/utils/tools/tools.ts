@@ -61,7 +61,10 @@ export function deepEqual(obj1: any, obj2: any) {
 }
 
 // 返回存储池的状态信息
-export function getStoragePoolStatus(status: string) {
+// progress: 后端 raid_detail_info.status_progress（0~100），用于兜底
+// mdadm 同步时 State 会带 "(12.3%)" 后缀，后端精确匹配不到会回落 UNKNOWN，
+// 此时若进度仍在跑，说明阵列正在同步/重建，不能显示成「已损坏」
+export function getStoragePoolStatus(status: string, progress?: number) {
   if (
     status === PoolStatus.POOL_STATUS_ACTIVE ||
     status === PoolStatus.POOL_STATUS_ONLINE ||
@@ -100,6 +103,14 @@ export function getStoragePoolStatus(status: string) {
       statusTxt: '已降级',
       status: 'WARN',
       color: '#ec6f30'
+    }
+  } else if ((progress ?? 0) > 0) {
+    // 状态串无法识别（如 UNKNOWN）但同步/重建进度仍在推进
+    return {
+      imageUrl: new URL('/src/assets/img/storage/storage-pool-warring.png', import.meta.url).href,
+      statusTxt: '同步中',
+      status: 'WARN',
+      color: '#e6a23c'
     }
   } else {
     return {

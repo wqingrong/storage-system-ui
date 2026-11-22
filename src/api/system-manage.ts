@@ -60,9 +60,11 @@ export function fetchCreateStoragePool(data: Disk.Device.PoolCreateParams) {
   })
 }
 
-export function fetchGetStoragePoolList() {
+// showLoading=false 用于轮询静默刷新，避免每次刷新都弹全屏 loading
+export function fetchGetStoragePoolList(showLoading = true) {
   return request.get<Disk.Device.StoragePoolList>({
-    url: 'storage/getStoragePoolList'
+    url: 'storage/getStoragePoolList',
+    loading: showLoading
   })
 }
 

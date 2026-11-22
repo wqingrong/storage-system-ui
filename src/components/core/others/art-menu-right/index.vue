@@ -9,7 +9,11 @@
             <li
               v-if="!item.children"
               class="menu-item"
-              :class="{ 'is-disabled': item.disabled, 'has-line': item.showLine }"
+              :class="{
+                'is-disabled': item.disabled,
+                'has-line': item.showLine,
+                'is-danger': item.danger
+              }"
               :style="menuItemStyle"
               @click="handleMenuClick(item)"
             >
@@ -29,7 +33,11 @@
                   v-for="child in item.children"
                   :key="child.key"
                   class="menu-item"
-                  :class="{ 'is-disabled': child.disabled, 'has-line': child.showLine }"
+                  :class="{
+                    'is-disabled': child.disabled,
+                    'has-line': child.showLine,
+                    'is-danger': child.danger
+                  }"
                   :style="menuItemStyle"
                   @click="handleMenuClick(child)"
                 >
@@ -59,6 +67,8 @@
     icon?: string
     /** 菜单项是否禁用 */
     disabled?: boolean
+    /** 危险操作（销毁/删除），文字与图标标红 */
+    danger?: boolean
     /** 菜单项是否显示分割线 */
     showLine?: boolean
     /** 子菜单 */
@@ -388,6 +398,20 @@
             }
           }
 
+          &.is-danger:not(.is-disabled) {
+            i:not(.submenu-arrow) {
+              color: var(--el-color-danger);
+            }
+
+            .menu-label {
+              color: var(--el-color-danger);
+            }
+
+            &:hover {
+              background-color: var(--el-color-danger-light-9);
+            }
+          }
+
           &.submenu {
             &:hover {
               .submenu-list {
@@ -484,6 +508,20 @@
 
                   .menu-label {
                     color: var(--el-text-color-disabled) !important;
+                  }
+                }
+
+                &.is-danger:not(.is-disabled) {
+                  i:not(.submenu-arrow) {
+                    color: var(--el-color-danger);
+                  }
+
+                  .menu-label {
+                    color: var(--el-color-danger);
+                  }
+
+                  &:hover {
+                    background-color: var(--el-color-danger-light-9);
                   }
                 }
               }

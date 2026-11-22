@@ -10,7 +10,7 @@
     </ElRow>
     <ElRow :gutter="20">
       <ElCol :sm="24" :md="24" :lg="24">
-        <StorageVolume />
+        <PoolView />
       </ElCol>
     </ElRow>
   </div>
@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
   import GeneralView from './modules/general-view .vue'
-  import StorageVolume from './modules/storage-volume.vue'
+  import PoolView from './modules/pool-view/index.vue'
   import VersionInfo from './modules/version-info.vue'
 
   defineOptions({ name: 'BasicEcommerce' })

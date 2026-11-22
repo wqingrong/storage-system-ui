@@ -3,28 +3,47 @@
     <div class="menu-container" style="margin-bottom: 10px">
       <ElSpace wrap>
         <!--        <ElButton>状态信息</ElButton>-->
+        <ElButton @click="handleCreateStoragePool">创建存储池</ElButton>
         <ElButton @click="handleCreateStorageSpace">创建存储空间</ElButton>
       </ElSpace>
     </div>
     <!--    存储空间详细信息显示-->
-    <StorageSpace ref="storageSpaceRef" />
+    <StorageSpace ref="storageSpaceRef" @create-storage-space="handleCreateStorageSpaceInPool" />
     <!--    创建存储空间弹窗-->
     <CreateStorageSpace
       v-model:visible="createStorageSpaceDialogVisible"
+      :default-pool-name="createSpaceDefaultPoolName"
       @call-storage-method="handleCallStorageMethod"
     />
+    <!--    创建存储池弹窗（与磁盘管理页共用同一套选盘/RAID 流程）-->
+    <CreateStoragePoll v-model:visible="createStoragePoolDialogVisible" />
   </div>
 </template>
 
 <script setup lang="ts">
   import StorageSpace from './modules/storage-space.vue'
   import CreateStorageSpace from '@views/storage-system/storage-manager/storage-space/modules/create-storage-space.vue'
+  import CreateStoragePoll from '@views/storage-system/storage-manager/disk-manager/modules/create-storage-poll.vue'
   defineOptions({ name: 'StorageSpace' })
   const createStorageSpaceDialogVisible = ref(false)
+  // 打开弹窗时默认选中的存储池（为空则选列表第一个）
+  const createSpaceDefaultPoolName = ref('')
   const handleCreateStorageSpace = () => {
+    createSpaceDefaultPoolName.value = ''
     createStorageSpaceDialogVisible.value = true
   }
-  const storageSpaceRef = ref(null)
+  /** 由存储池「操作」菜单触发：在该池上创建存储空间 */
+  const handleCreateStorageSpaceInPool = (poolName: string) => {
+    createSpaceDefaultPoolName.value = poolName
+    createStorageSpaceDialogVisible.value = true
+  }
+  // 创建存储池弹窗
+  const createStoragePoolDialogVisible = ref(false)
+  const handleCreateStoragePool = () => {
+    createStoragePoolDialogVisible.value = true
+  }
+  // 子组件实例：需按方法名动态调用，这里用 any 承接（原 ref(null) 会让调用处报不可调用）
+  const storageSpaceRef = ref<any>(null)
   const handleCallStorageMethod = (methodName: any, ...args: any) => {
     // 校验：实例存在 + 方法存在
     if (storageSpaceRef.value && typeof storageSpaceRef.value[methodName] === 'function') {
@@ -34,6 +53,10 @@
       console.warn(`StorageSpace 中不存在方法：${methodName}`)
     }
   }
+  // 关闭后刷新列表：新建的存储池要立刻出现在本页（后端建完会停掉阵列，此处显示为「已停止」，挂载后才可建空间）
+  watch(createStoragePoolDialogVisible, (visible) => {
+    if (!visible) handleCallStorageMethod('refreshStorageSpaceData')
+  })
 </script>
 
 <style lang="scss" scoped>

@@ -79,6 +79,8 @@ declare namespace Disk {
     interface RaidDetailInfo {
       type: string
       status: string
+      /** 同步 / 重建 / 校验进度 0~100，0 表示无进行中的操作 */
+      status_progress?: number
       device_path: string
       device: string
       chunk_size: string

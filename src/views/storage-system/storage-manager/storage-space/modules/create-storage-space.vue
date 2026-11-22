@@ -175,8 +175,8 @@
     visible: boolean
     // 只展示指定类型的存储池（如 ZFS），不传则展示全部
     filterPoolType?: string
-    // 默认选中的存储池卷组名
-    defaultVgName?: string
+    // 默认选中的存储池名（pool_name，两类存储池都唯一）
+    defaultPoolName?: string
   }
   // 创建存储空间的表单信息
   const createStorageSpaceFormData = reactive<Disk.Device.StorageSpaceFormData>({
@@ -284,8 +284,13 @@
       storagePoolList.value = records
       if (storagePoolList.value.length > 0) {
         // 优先选中指定的存储池，否则默认选中第一个
-        const target = storagePoolList.value.find((item) => item.vg_name === props.defaultVgName)
-        createStorageSpaceFormData.vg_name = target ? target.vg_name : storagePoolList.value[0].vg_name
+        // 按 pool_name 匹配：ZFS 池的 vg_name 是 "/zpool1-RAIDZ1"，软 RAID 是卷组名，两者命名规则不同
+        const target = storagePoolList.value.find(
+          (item) => item.pool_name === props.defaultPoolName
+        )
+        createStorageSpaceFormData.vg_name = target
+          ? target.vg_name
+          : storagePoolList.value[0].vg_name
       }
     })
   }
