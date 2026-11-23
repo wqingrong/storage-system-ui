@@ -8,7 +8,7 @@
       </div>
       <div class="pv-actions">
         <span v-if="updatedAt" class="pv-time">更新于 {{ updatedAt }}</span>
-        <ElButton link type="primary" :loading="loading" @click="load">
+        <ElButton link type="primary" :loading="loading" @click="load(true)">
           <ElIcon v-if="!loading"><Refresh /></ElIcon>
           刷新
         </ElButton>
@@ -36,7 +36,7 @@
     <div v-else-if="error" class="pv-error">
       <ElIcon><WarningFilled /></ElIcon>
       <span>{{ error }}</span>
-      <ElButton link type="primary" @click="load">重试</ElButton>
+      <ElButton link type="primary" @click="load(true)">重试</ElButton>
     </div>
 
     <!-- 空态 -->
@@ -88,11 +88,15 @@
   const pools = computed<PoolVM[]>(() => toPoolVMs(view.value))
   const summary = computed(() => summarizeView(view.value))
 
-  const load = async () => {
+  /**
+   * @param force 用户主动刷新时传 true，跳过后端 5s 缓存拿最新状态；
+   *              首次挂载走缓存，与首页顶部状态条共用同一次采集
+   */
+  const load = async (force = false) => {
     loading.value = true
     error.value = ''
     try {
-      view.value = await fetchGetPoolView()
+      view.value = await fetchGetPoolView(force)
       updatedAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
     } catch (err: any) {
       error.value = err?.message || '存储池信息获取失败'
@@ -101,7 +105,7 @@
     }
   }
 
-  onMounted(load)
+  onMounted(() => load())
 
   interface GroupVM {
     kind: PoolKind

@@ -98,3 +98,57 @@ export interface PoolView {
   /** LVM / 软 RAID 存储池列表 */
   vg_pools: LvmStoragePool[]
 }
+
+// ============ 首页健康摘要 GET /dashboard/getHealthSummary ============
+
+/** 健康等级：healthy 正常 / warning 有告警 / error 有异常 */
+export type HealthLevel = 'healthy' | 'warning' | 'error'
+
+/** 全系统容量汇总，原始字节，格式化交给前端 */
+export interface CapacitySummary {
+  total_bytes: number
+  used_bytes: number
+  free_bytes: number
+  /** 使用率 0~100，保留一位小数 */
+  used_percent: number
+}
+
+/** 首页健康摘要：池的健康分级 + 容量水位 */
+export interface HealthSummary {
+  level: HealthLevel
+  healthy_pools: number
+  warning_pools: number
+  error_pools: number
+  /** 已停止/未启用的池，已包含在 warning_pools 内 */
+  stopped_pools: number
+  capacity: CapacitySummary
+  /** 开机时长，后端原始文案「系统已运行：0天 2小时 13分钟 45秒」 */
+  system_run_time: string
+  /** 采集时间，后端格式化好的字符串 */
+  checked_at: string
+}
+
+// ============ 首页实时负载 GET /dashboard/getRealtimeMetrics ============
+
+/**
+ * 实时负载采样：一次一个瞬时点，历史曲线由前端累积。
+ * 后端不存时序数据，刷新页面曲线会重新开始累积。
+ */
+export interface RealtimeMetrics {
+  /** CPU 使用率 0~100，保留一位小数 */
+  cpu_percent: number
+  /** 内存占用率 0~100，按 MemTotal-MemAvailable 计算 */
+  memory_percent: number
+  /** 已用内存，原始字节 */
+  memory_used: number
+  /** 物理内存总量，原始字节 */
+  memory_total: number
+  /** 下行速率 KB/s */
+  net_rx_kbps: number
+  /** 上行速率 KB/s */
+  net_tx_kbps: number
+  /** 采样的网口（默认路由出口），可能为空 */
+  net_interface: string
+  /** 采样时间 */
+  checked_at: string
+}
