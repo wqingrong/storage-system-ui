@@ -21,7 +21,10 @@
     // 基础配置
     height: useChartOps().chartHeight,
     loading: false,
-    isEmpty: false,
+    // 不设默认值：undefined 表示"按数据推断是否为空"，
+    // 显式传 false 表示"数据一定非空"。空载 CPU（usage 全 0）属于有数据，
+    // 不能被当成空图表——那种图恰恰是运维最想看到的"确实没在跑"。
+    isEmpty: undefined,
     colors: () => useChartOps().colors,
 
     // 数据配置
@@ -76,7 +79,9 @@
 
   // 检查是否为空数据
   const isEmpty = computed(() => {
-    if (props.isEmpty) return true
+    // 调用方显式指定时以它为准：true 强制空态，false 强制按有数据处理。
+    // 只有 undefined 才走下面的推断（推断会把"全 0"当成空，对使用率类指标是错的）。
+    if (props.isEmpty !== undefined) return props.isEmpty
 
     // 检查单数据情况
     if (Array.isArray(props.data) && typeof props.data[0] === 'number') {
@@ -291,7 +296,8 @@
       yAxis: {
         type: 'value',
         min: 0,
-        max: maxValue.value,
+        // yAxisMax 优先：百分比类指标固定 0~100，不让小波动被放大成满屏起伏
+        max: props.yAxisMax ?? maxValue.value,
         splitNumber: 10,
         scale: true,
         axisLabel: getAxisLabelStyle(props.showAxisLabel, props.yAxisUnit),

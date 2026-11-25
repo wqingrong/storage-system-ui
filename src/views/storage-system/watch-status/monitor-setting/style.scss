@@ -1,0 +1,366 @@
+// 监控设置页样式
+// 该文件由 index.vue 以「非 scoped」方式引入，所有选择器都限定在 .monitor-setting 下，
+// 既能让子组件（log-panel / rule-panel / setting-panel）吃到样式，又不会污染全局。
+
+.monitor-setting {
+  padding-bottom: 20px;
+
+  // ---------- 外层卡片 ----------
+  .setting-card {
+    overflow: hidden;
+    border: 1px solid var(--art-card-border);
+    border-radius: calc(var(--custom-radius) + 4px);
+    box-shadow: none;
+
+    .el-card__body {
+      padding: 0;
+    }
+  }
+
+  // ---------- 顶部 Tab ----------
+  .setting-tabs {
+    .el-tabs__header {
+      margin: 0;
+      padding: 0 20px;
+    }
+
+    .el-tabs__nav-wrap::after {
+      height: 1px;
+      background-color: var(--art-border-color);
+    }
+
+    .el-tabs__item {
+      height: 52px;
+      font-size: 14px;
+      color: var(--art-gray-600);
+    }
+
+    .el-tabs__item.is-active {
+      font-weight: 500;
+      color: var(--el-color-primary);
+    }
+
+    .el-tabs__active-bar {
+      height: 2px;
+      border-radius: 2px;
+    }
+
+    .el-tabs__content {
+      padding: 20px;
+    }
+  }
+
+  // Tab 文字 + 数字徽标
+  .setting-tab {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+
+    &__badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      font-size: 11px;
+      line-height: 1;
+      color: #fff;
+      background-color: var(--el-color-primary);
+      border-radius: 9px;
+
+      // 规则数是"存量"而不是"待处理"，用中性灰底更合适
+      &.is-plain {
+        color: var(--art-gray-600);
+        background-color: var(--art-gray-200);
+      }
+    }
+  }
+
+  // ---------- 筛选栏 ----------
+  .table-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .filter-left,
+  .filter-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .filter-tip {
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+
+  // ---------- 表格单元格 ----------
+  .cell-strong {
+    font-weight: 500;
+    color: var(--art-text-gray-900);
+  }
+
+  .cell-mono {
+    font-family: ui-monospace, menlo, consolas, monospace;
+    font-size: 13px;
+    color: var(--art-gray-700);
+  }
+
+  .cell-muted {
+    font-size: 13px;
+    color: var(--art-gray-500);
+  }
+
+  .cell-unread {
+    font-weight: 500;
+    color: var(--el-color-primary);
+  }
+
+  .cell-condition {
+    font-size: 13px;
+    color: var(--art-gray-700);
+  }
+
+  // ---------- 日志页：历史记录关闭横幅 ----------
+  .log-banner {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    background-color: var(--el-color-warning-light-9);
+    border: 1px solid var(--el-color-warning-light-7);
+    border-radius: 8px;
+
+    &__main {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    &__icon {
+      margin-top: 2px;
+      font-size: 18px;
+      color: var(--el-color-warning);
+    }
+
+    &__title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--art-text-gray-900);
+    }
+
+    &__desc {
+      margin-top: 2px;
+      font-size: 13px;
+      color: var(--art-gray-600);
+    }
+  }
+
+  .log-empty {
+    padding: 40px 0 60px;
+  }
+
+  // ---------- 日志详情抽屉 ----------
+  .detail-head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--art-text-gray-900);
+    }
+  }
+
+  // ---------- 设置页 ----------
+  // 设置项是"一段说明 + 一组参数"的长表单，铺满整宽会让一行拉得过长；
+  // 限宽后左对齐，保持与上方的 Tab、其它页面的筛选栏同一条左边线
+  .setting-panel {
+    max-width: 1080px;
+  }
+
+  .setting-block {
+    padding: 24px 0;
+    border-bottom: 1px solid var(--art-border-color);
+
+    &:first-child {
+      padding-top: 4px;
+    }
+
+    &:last-of-type {
+      border-bottom: none;
+    }
+  }
+
+  .setting-head {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    &__text {
+      h3 {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--art-text-gray-900);
+      }
+
+      p {
+        max-width: 720px;
+        margin-top: 8px;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--art-gray-600);
+      }
+    }
+  }
+
+  .setting-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 28px;
+    margin-top: 20px;
+    transition: opacity 0.2s;
+
+    &.is-two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    // 历史记录关闭时整组置灰（控件本身也会 disabled，这里是视觉强化）
+    &.is-off {
+      opacity: 0.55;
+    }
+  }
+
+  .setting-field {
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: var(--art-gray-700);
+    }
+
+    .el-select {
+      width: 100%;
+    }
+  }
+
+  .setting-static {
+    font-size: 13px;
+    line-height: 32px;
+    color: var(--art-gray-600);
+  }
+
+  // 字段下方的一行说明：解释"这个值会影响什么"，不重复标签
+  .setting-hint {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--art-gray-500);
+  }
+
+  // 采集异常 / 计划缺失的提示条
+  .setting-alert {
+    margin-top: 16px;
+  }
+
+  .setting-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 18px;
+    border-top: 1px solid var(--art-border-color);
+
+    &__hint {
+      font-size: 13px;
+      color: var(--art-gray-500);
+    }
+
+    &__actions {
+      display: flex;
+      gap: 12px;
+    }
+  }
+
+  // ---------- 规则弹窗 ----------
+  .condition-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .condition-unit {
+    font-size: 13px;
+    color: var(--art-gray-600);
+  }
+
+  .form-hint {
+    margin-left: 10px;
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+}
+
+// ---------- 响应式 ----------
+@media (width <= 1400px) {
+  .monitor-setting {
+    .filter-tip {
+      display: none;
+    }
+  }
+}
+
+@media (width <= 992px) {
+  .monitor-setting {
+    .setting-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      &.is-two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .setting-head {
+      flex-direction: column;
+      gap: 12px;
+    }
+  }
+}
+
+@media (width <= 640px) {
+  .monitor-setting {
+    .setting-grid,
+    .setting-grid.is-two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .table-filter-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .filter-left,
+    .filter-right {
+      justify-content: space-between;
+    }
+
+    .setting-tabs .el-tabs__content {
+      padding: 16px 14px;
+    }
+  }
+}

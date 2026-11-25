@@ -145,6 +145,13 @@ export interface LineChartProps extends BaseChartProps, AxisDisplayProps, Intera
   animationDelay?: number
   yAxisUnit?: string
   toolTipUnit?: string
+  /**
+   * Y 轴最大值。不传时取数据最大值（按数据自适应缩放）。
+   *
+   * 百分比类指标（CPU / 内存使用率）应固定传 100：
+   * 自适应缩放会把 3% 的波动画成满屏起伏，看起来像负载很重。
+   */
+  yAxisMax?: number
 }
 
 // 雷达图数据项接口
