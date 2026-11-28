@@ -1,105 +1,136 @@
-<!-- CPU 历史曲线 -->
-<!-- 数据来自调度服务写入的 cpu.db（主服务只读），独立成页： -->
-<!-- 回看历史要拉几千个点，塞进状态页会让首屏背着这份渲染成本。 -->
+<!-- 历史监控曲线 -->
+<!-- 一个页面装多个监控维度：CPU 已接入（调度服务 cpu.db，主服务只读）， -->
+<!-- 其余四个维度的采集链路还没做，进去是明确的"待接入"说明，而不是空图。 -->
 <!-- 这里没有"采样粒度"选择器：选时间段就是筛选这段时间里的原始节点，不做聚合。 -->
 <template>
-  <div class="cpu-history">
-    <!-- 顶部状态条 -->
-    <div class="stat-row">
-      <div class="stat-card">
-        <span class="stat-card__label">当前使用率</span>
-        <span class="stat-card__value">
-          {{ latest ? `${latest.usage.toFixed(1)}%` : '—' }}
-          <small v-if="latest">平均负载 {{ latest.load1.toFixed(2) }}</small>
-        </span>
+  <div class="monitor-history">
+    <!-- 页头：标题在左，维度切换在右 -->
+    <div class="page-head">
+      <div class="page-head__text">
+        <h2>历史监控曲线</h2>
+        <p>{{ subtitle }}</p>
       </div>
-      <div class="stat-card">
-        <span class="stat-card__label">采集间隔</span>
-        <span class="stat-card__value">
-          {{ status.sample_interval_sec }} 秒
-          <small>{{ status.history_enabled ? '采集中' : '已停止' }}</small>
-        </span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__label">最后采样</span>
-        <span class="stat-card__value">
-          {{ status.last_sample_time || '尚未采集' }}
-          <small v-if="status.last_sample_time">{{ status.age_seconds }} 秒前</small>
-        </span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__label">区间节点</span>
-        <span class="stat-card__value">
-          {{ history.point_count }}
-          <small>共 {{ formatCount(status.row_count) }} 条</small>
-        </span>
-      </div>
+      <ElRadioGroup v-model="dimension" class="dim-tabs" @change="handleDimensionChange">
+        <ElRadioButton v-for="item in DIMENSIONS" :key="item.key" :value="item.key">
+          {{ item.label }}
+        </ElRadioButton>
+      </ElRadioGroup>
     </div>
 
-    <!-- 曲线 -->
-    <ElCard class="chart-card" shadow="never">
-      <div class="chart-head">
-        <div class="chart-head__text">
-          <h3>{{ METRIC_LABEL[metric] }}</h3>
-          <p>{{ rangeText }}</p>
+    <template v-if="dimension === 'cpu'">
+      <!-- 顶部状态条 -->
+      <div class="stat-row">
+        <div class="stat-card">
+          <span class="stat-card__label">当前使用率</span>
+          <span class="stat-card__value">
+            {{ latest ? `${latest.usage.toFixed(1)}%` : '—' }}
+            <small v-if="latest">平均负载 {{ latest.load1.toFixed(2) }}</small>
+          </span>
         </div>
-        <ElRadioGroup v-model="metric" size="small">
-          <ElRadioButton value="usage">使用率</ElRadioButton>
-          <ElRadioButton value="detail">分项</ElRadioButton>
-          <ElRadioButton value="load">负载</ElRadioButton>
-        </ElRadioGroup>
-      </div>
-
-      <div class="chart-filter">
-        <ElRadioGroup v-model="rangeHours" size="small" @change="handlePreset">
-          <ElRadioButton
-            v-for="item in HISTORY_RANGE_OPTIONS"
-            :key="item.value"
-            :value="item.value"
-          >
-            {{ item.label }}
-          </ElRadioButton>
-        </ElRadioGroup>
-
-        <div class="filter-right">
-          <ElDatePicker
-            v-model="customRange"
-            type="datetimerange"
-            size="small"
-            range-separator="至"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            :shortcuts="dateShortcuts"
-            @change="handleCustomRange"
-          />
-          <ElButton size="small" :loading="loading" @click="reload">刷新</ElButton>
+        <div class="stat-card">
+          <span class="stat-card__label">采集间隔</span>
+          <span class="stat-card__value">
+            {{ status.sample_interval_sec }} 秒
+            <small>{{ status.history_enabled ? '采集中' : '已停止' }}</small>
+          </span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">最后采样</span>
+          <span class="stat-card__value">
+            {{ status.last_sample_time || '尚未采集' }}
+            <small v-if="status.last_sample_time">{{ status.age_seconds }} 秒前</small>
+          </span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">区间节点</span>
+          <span class="stat-card__value">
+            {{ history.point_count }}
+            <small>共 {{ formatCount(status.row_count) }} 条</small>
+          </span>
         </div>
       </div>
 
-      <ElAlert
-        v-if="history.truncated"
-        class="chart-alert"
-        type="warning"
-        :closable="false"
-        show-icon
-        :title="truncatedTitle"
-      >
-        {{ truncatedHint }}
-      </ElAlert>
+      <!-- 曲线 -->
+      <ElCard class="chart-card" shadow="never">
+        <div class="chart-head">
+          <div class="chart-head__text">
+            <h3>{{ METRIC_LABEL[metric] }}</h3>
+            <p>{{ rangeText }}</p>
+          </div>
+          <ElRadioGroup v-model="metric" size="small">
+            <ElRadioButton value="usage">使用率</ElRadioButton>
+            <ElRadioButton value="detail">分项</ElRadioButton>
+            <ElRadioButton value="load">负载</ElRadioButton>
+          </ElRadioGroup>
+        </div>
 
-      <ArtLineChart
-        :data="chartData"
-        :x-axis-data="xAxisData"
-        :loading="loading"
-        :is-empty="history.series.length === 0"
-        :y-axis-max="yAxisMax"
-        :y-axis-unit="yAxisUnit"
-        :tool-tip-unit="yAxisUnit"
-        :show-legend="metric !== 'usage'"
-        :show-area-color="metric === 'usage'"
-        :smooth="false"
-        height="420px"
-      />
+        <div class="chart-filter">
+          <ElRadioGroup v-model="rangeHours" size="small" @change="handlePreset">
+            <ElRadioButton
+              v-for="item in HISTORY_RANGE_OPTIONS"
+              :key="item.value"
+              :value="item.value"
+            >
+              {{ item.label }}
+            </ElRadioButton>
+          </ElRadioGroup>
+
+          <div class="filter-right">
+            <ElDatePicker
+              v-model="customRange"
+              type="datetimerange"
+              size="small"
+              range-separator="至"
+              start-placeholder="开始时间"
+              end-placeholder="结束时间"
+              :shortcuts="dateShortcuts"
+              @change="handleCustomRange"
+            />
+            <ElButton size="small" :loading="loading" @click="reload">刷新</ElButton>
+          </div>
+        </div>
+
+        <ElAlert
+          v-if="history.truncated"
+          class="chart-alert"
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="truncatedTitle"
+        >
+          {{ truncatedHint }}
+        </ElAlert>
+
+        <ArtLineChart
+          :data="chartData"
+          :x-axis-data="xAxisData"
+          :loading="loading"
+          :is-empty="history.series.length === 0"
+          :y-axis-max="yAxisMax"
+          :y-axis-unit="yAxisUnit"
+          :tool-tip-unit="yAxisUnit"
+          :show-legend="metric !== 'usage'"
+          :show-area-color="metric === 'usage'"
+          :smooth="false"
+          height="420px"
+        />
+      </ElCard>
+    </template>
+
+    <!-- 未接入维度：说明清楚"为什么没有数据"，并列出后续要采的指标 -->
+    <ElCard v-else class="pending-card" shadow="never">
+      <ElEmpty :description="`${activeDimension.label}监控数据尚未接入`">
+        <div class="pending-metrics">
+          <span class="pending-metrics__label">规划指标</span>
+          <span v-for="item in activeDimension.metrics" :key="item" class="pending-metrics__item">
+            {{ item }}
+          </span>
+        </div>
+        <p class="pending-hint">
+          采集链路还没有实现：调度服务里没有对应的 monitor 域，也就没有可读的数据库文件。
+          接入后本页会直接出曲线，维度结构不用再改。
+        </p>
+      </ElEmpty>
     </ElCard>
   </div>
 </template>
@@ -115,9 +146,39 @@
   } from '@/entity/monitor-cpu'
   import type { LineDataItem } from '@/types/component/chart'
 
-  defineOptions({ name: 'CpuHistory' })
+  defineOptions({ name: 'MonitorHistory' })
 
   type MetricKey = 'usage' | 'detail' | 'load'
+  type DimensionKey = 'cpu' | 'memory' | 'network' | 'pool' | 'diskio'
+
+  /** 维度顺序固定；后续接入新维度只需要把 metrics 换成真实数据源 */
+  const DIMENSIONS: {
+    key: DimensionKey
+    label: string
+    metrics: string[]
+  }[] = [
+    { key: 'cpu', label: 'CPU', metrics: [] },
+    {
+      key: 'memory',
+      label: '内存',
+      metrics: ['使用率', '可用容量', '缓存与缓冲', 'Swap 使用']
+    },
+    {
+      key: 'network',
+      label: '网络',
+      metrics: ['入/出带宽', '包速率', '错误与丢包']
+    },
+    {
+      key: 'pool',
+      label: '存储池空间',
+      metrics: ['池容量使用率', '已用/可用', '阈值线']
+    },
+    {
+      key: 'diskio',
+      label: '磁盘 IO',
+      metrics: ['读/写带宽', 'IOPS', 'await 与利用率']
+    }
+  ]
 
   const METRIC_LABEL: Record<MetricKey, string> = {
     usage: 'CPU 使用率',
@@ -125,6 +186,7 @@
     load: '系统负载'
   }
 
+  const dimension = ref<DimensionKey>('cpu')
   const loading = ref(false)
   const metric = ref<MetricKey>('usage')
   const rangeHours = ref(12)
@@ -155,6 +217,18 @@
     plan_exists: false,
     sample_interval_sec: 5,
     keep_days: 7
+  })
+
+  const activeDimension = computed(
+    () => DIMENSIONS.find((item) => item.key === dimension.value) ?? DIMENSIONS[0]
+  )
+
+  /** 副标题只讲与维度无关的共性事实，避免切维度时文案自相矛盾 */
+  const subtitle = computed(() => {
+    if (dimension.value !== 'cpu') {
+      return '选时间段即筛选原始节点，不做聚合；未接入的维度只展示规划指标'
+    }
+    return `采集间隔 ${status.value.sample_interval_sec} 秒，保留 ${status.value.keep_days} 天 · 选时间段即筛选这段时间里的原始节点，不做聚合`
   })
 
   /** 百分比类指标固定 0~100，避免 3% 的波动被画成满屏起伏 */
@@ -293,14 +367,54 @@
     loadHistory()
   }
 
+  /** 切维度时只有 CPU 有数据可拉，其余维度不发请求 */
+  const handleDimensionChange = () => {
+    if (dimension.value === 'cpu') {
+      reload()
+    }
+  }
+
   onMounted(() => {
     reload()
   })
 </script>
 
 <style lang="scss" scoped>
-  .cpu-history {
+  .monitor-history {
     padding-bottom: 20px;
+  }
+
+  // ---------- 页头 ----------
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 16px;
+
+    &__text {
+      h2 {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--art-text-gray-900);
+      }
+
+      p {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--art-gray-500);
+      }
+    }
+  }
+
+  .dim-tabs {
+    flex-wrap: wrap;
+
+    :deep(.el-radio-button__inner) {
+      padding: 7px 16px;
+      font-size: 13px;
+    }
   }
 
   // ---------- 顶部状态条 ----------
@@ -391,6 +505,47 @@
 
   .chart-alert {
     margin-bottom: 8px;
+  }
+
+  // ---------- 待接入维度 ----------
+  .pending-card {
+    border: 1px solid var(--art-card-border);
+    border-radius: calc(var(--custom-radius) + 4px);
+    box-shadow: none;
+
+    :deep(.el-card__body) {
+      padding: 56px 20px;
+    }
+  }
+
+  .pending-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+
+    &__label {
+      font-size: 12px;
+      color: var(--art-gray-500);
+    }
+
+    &__item {
+      padding: 3px 10px;
+      font-size: 12px;
+      color: var(--art-gray-700);
+      background-color: var(--art-gray-100);
+      border-radius: 10px;
+    }
+  }
+
+  .pending-hint {
+    max-width: 460px;
+    margin: 0 auto;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--art-gray-500);
   }
 
   @media (width <= 1200px) {

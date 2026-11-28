@@ -134,6 +134,8 @@ declare namespace Disk {
       space_size: string
       file_system: string
       unit: string
+      /** 按比例分配：1~100，unit 为 % 时生效，与 space_size 二选一（目前仅 LVM / ZFS 支持） */
+      max_space_size?: string
     }
 
     interface NewStorageSpaceResult {

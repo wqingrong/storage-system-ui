@@ -348,7 +348,8 @@
   }
 
   const goHistory = () => {
-    router.push('/watch-status/cpu-history')
+    // 历史曲线页按维度切换，CPU 是其中一个 Tab，路由本身不再区分维度
+    router.push('/watch-status/monitor-history')
   }
 
   const refresh = () => load()

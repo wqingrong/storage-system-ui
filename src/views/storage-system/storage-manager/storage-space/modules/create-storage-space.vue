@@ -29,7 +29,9 @@
             }}</span>
           </el-form-item>
           <el-form-item label="可用容量:" label-position="left" label-width="200px">
-            <span>{{ getTargetStoragePoolItem(createStorageSpaceFormData.vg_name)?.free_size }}</span>
+            <span>{{
+              getTargetStoragePoolItem(createStorageSpaceFormData.vg_name)?.free_size
+            }}</span>
           </el-form-item>
 
           <el-form-item label="分配大小:" label-position="left" label-width="200px">
@@ -37,8 +39,38 @@
               v-model="createStorageSpaceFormData.space_size"
               placeholder="输入存储空间大小"
               type="number"
-              style="width: 300px"
+              :disabled="proportionFilled"
+              :style="{ width: isLvmPool ? '220px' : '300px' }"
             />
+            <!-- LVM 池可选单位：最小 MB，最大到存储池总容量的单位为止 -->
+            <el-select
+              v-if="isLvmPool"
+              v-model="createStorageSpaceFormData.unit"
+              placeholder="单位"
+              :disabled="proportionFilled"
+              style="width: 90px; margin-left: 8px"
+            >
+              <el-option v-for="item in availableUnits" :label="item" :value="item" :key="item" />
+            </el-select>
+          </el-form-item>
+
+          <!-- 分配大小与按比例分配互斥：填了其一，另一个禁用 -->
+          <el-form-item
+            v-if="isLvmPool"
+            label="按比例分配:"
+            label-position="left"
+            label-width="200px"
+          >
+            <el-input
+              v-model="createStorageSpaceFormData.max_space_size"
+              placeholder="输入最大空间比例(1-100)"
+              type="number"
+              :min="1"
+              :max="100"
+              :disabled="spaceSizeFilled"
+              style="width: 220px"
+            />
+            <span style="margin-left: 8px">%</span>
           </el-form-item>
 
           <el-form-item label="存储空间描述:" label-position="left" label-width="200px">
@@ -58,7 +90,10 @@
       <div class="form-box">
         <el-radio-group v-model="createStorageSpaceFormData.file_system" class="radio-group">
           <div v-for="file_system in fileSystemList" :key="file_system.value" class="radio-item">
-            <el-radio class="radio-button" :value="file_system.value" :disabled="file_system.disable"
+            <el-radio
+              class="radio-button"
+              :value="file_system.value"
+              :disabled="file_system.disable"
               >{{ file_system.label }}
             </el-radio>
             <div style="font-size: 14px !important">
@@ -86,12 +121,20 @@
           </div>
         </div>
         <!--        ---------------------------------------->
-        <div>
+        <!-- 分配大小与按比例分配互斥展示：单位是%时显示比例，否则显示配置容量 -->
+        <div v-if="createStorageSpaceFormData.unit !== '%'">
           <div class="form-item">
             <div style="width: 50%">配置容量</div>
             <div style="width: 50%"
               >{{ createStorageSpaceFormData.space_size }}{{ createStorageSpaceFormData.unit }}</div
             >
+          </div>
+          <el-divider style="margin: 12px 0" />
+        </div>
+        <div v-else>
+          <div class="form-item">
+            <div style="width: 50%">按比例分配</div>
+            <div style="width: 50%">{{ createStorageSpaceFormData.max_space_size || '-' }}%</div>
           </div>
           <el-divider style="margin: 12px 0" />
         </div>
@@ -158,7 +201,7 @@
         :disabled="currentStep === 0 || resultResponse?.success"
         >上一步</el-button
       >
-      <el-button type="primary" @click="nextStep">
+      <el-button type="primary" @click="nextStep" :disabled="isNextDisabled">
         {{ currentStep >= 2 ? '完成' : '下一步' }}
       </el-button>
     </template>
@@ -166,7 +209,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, reactive, watch } from 'vue'
+  import { computed, ref, reactive, watch } from 'vue'
   import { fetchGetStoragePoolSimpleList, fetchNewtStorageSpace } from '@/api/system-manage'
   import { Disk } from '@/typings/disk'
   import { PoolType } from '@/enums/appEnum'
@@ -186,13 +229,73 @@
     desc_txt: '',
     space_size: '',
     file_system: '',
-    unit: ''
+    unit: '',
+    max_space_size: ''
   })
 
   // 创建获取当前选中的存储空间对象
   const getTargetStoragePoolItem = (vg_name: string) => {
     return storagePoolList.value.find((item) => item.vg_name === vg_name)
   }
+
+  // ---------- LVM 分配大小：数值 + 单位，另有按比例分配（与 ZFS 创建弹窗同一套交互） ----------
+  const LVM_UNITS = ['MB', 'GB', 'TB', 'PB'] as const
+  type LvmUnit = (typeof LVM_UNITS)[number]
+
+  const isLvmPool = computed(
+    () => createStorageSpaceFormData.pool_type === PoolType.POOL_TYPE_SOFT_LVM
+  )
+
+  /** 把 "1.82TB"、"500.00GB"、"G" 这类容量文本里的单位归一成可选档位 */
+  const normalizeUnit = (raw?: string): LvmUnit => {
+    const letters = (raw ?? '').toUpperCase().replace(/[^A-Z]/g, '')
+    const map: Record<string, LvmUnit> = {
+      B: 'MB',
+      KB: 'MB',
+      M: 'MB',
+      MB: 'MB',
+      G: 'GB',
+      GB: 'GB',
+      T: 'TB',
+      TB: 'TB',
+      P: 'PB',
+      PB: 'PB'
+    }
+    return map[letters] ?? 'GB'
+  }
+
+  /** 当前存储池总容量的单位：可选单位到它为止（500GB 的池只有 MB / GB） */
+  const poolMaxUnit = computed<LvmUnit>(() =>
+    normalizeUnit(getTargetStoragePoolItem(createStorageSpaceFormData.vg_name)?.storage_size)
+  )
+
+  const availableUnits = computed<LvmUnit[]>(() => {
+    const max = LVM_UNITS.indexOf(poolMaxUnit.value)
+    return LVM_UNITS.slice(0, max >= 0 ? max + 1 : 1)
+  })
+
+  // 分配大小与按比例分配互斥：填了其一，另一个输入框禁用
+  const spaceSizeFilled = computed(() => createStorageSpaceFormData.space_size !== '')
+  const proportionFilled = computed(() => createStorageSpaceFormData.max_space_size !== '')
+
+  /** 选一个落在可选范围内的默认单位，优先用存储池自身的单位 */
+  const pickUnit = (poolUnit?: string): LvmUnit => {
+    const unit = normalizeUnit(poolUnit)
+    if (availableUnits.value.includes(unit)) {
+      return unit
+    }
+    return availableUnits.value[availableUnits.value.length - 1] ?? 'MB'
+  }
+
+  // 按比例分配时单位固定为 %；切回分配大小时恢复成存储池对应的单位
+  watch(proportionFilled, (filled) => {
+    if (!isLvmPool.value) {
+      return
+    }
+    createStorageSpaceFormData.unit = filled
+      ? '%'
+      : pickUnit(getTargetStoragePoolItem(createStorageSpaceFormData.vg_name)?.unit)
+  })
 
   const fileSystemList = [
     {
@@ -255,8 +358,17 @@
       let item = getTargetStoragePoolItem(newVal)
       if (item) {
         createStorageSpaceFormData.storage_pool_name = item.pool_name
-        createStorageSpaceFormData.unit = item.unit
         createStorageSpaceFormData.pool_type = item.pool_type
+        if (item.pool_type === PoolType.POOL_TYPE_SOFT_LVM) {
+          // LVM 分配大小 = 数值 + 单位（MB/GB/TB/PB），比例模式下单位固定 %
+          if (!proportionFilled.value) {
+            createStorageSpaceFormData.unit = pickUnit(item.unit)
+          }
+        } else {
+          // ZFS 池沿用原逻辑：单位由存储池决定，也不提供按比例分配
+          createStorageSpaceFormData.unit = item.unit
+          createStorageSpaceFormData.max_space_size = ''
+        }
         if (createStorageSpaceFormData.pool_type === PoolType.POOL_TYPE_ZFS) {
           createStorageSpaceFormData.file_system = 'zfs'
           fileSystemList.forEach((item) => {
@@ -301,6 +413,7 @@
     createStorageSpaceFormData.file_system = 'btrfs'
     createStorageSpaceFormData.unit = ''
     createStorageSpaceFormData.space_size = ''
+    createStorageSpaceFormData.max_space_size = ''
     createStorageSpaceFormData.vg_name = ''
     createStorageSpaceFormData.storage_pool_name = ''
     createStorageSpaceFormData.desc_txt = ''
@@ -313,6 +426,28 @@
     }
     emit('update:visible', false)
   }
+
+  // 下一步按钮是否禁用：步骤1 需选存储池，分配大小 / 按比例分配二选一，比例需在 1~100
+  const isNextDisabled = computed(() => {
+    if (currentStep.value !== 0) {
+      return false
+    }
+    if (!createStorageSpaceFormData.vg_name) {
+      return true
+    }
+    const pct = createStorageSpaceFormData.max_space_size
+    if (pct !== '' && !(Number(pct) >= 1 && Number(pct) <= 100)) {
+      return true
+    }
+    if (!spaceSizeFilled.value && !proportionFilled.value) {
+      return true
+    }
+    // 分配大小必须是正数；比例已单独校验区间
+    if (spaceSizeFilled.value && !(Number(createStorageSpaceFormData.space_size) > 0)) {
+      return true
+    }
+    return false
+  })
 
   // 下一步
   const nextStep = () => {

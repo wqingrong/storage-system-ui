@@ -58,12 +58,13 @@ export const watchStatusRoutes: AppRouteRecord = {
       }
     },
     {
-      // CPU 历史曲线独立成页：回看要拉几千个点，塞进状态页会拖慢首屏
-      path: 'cpu-history',
-      name: 'CpuHistory',
-      component: '/storage-system/watch-status/cpu-history',
+      // 历史监控曲线独立成页：回看要拉几千个点，塞进状态页会拖慢首屏
+      // 页内按维度切换（CPU / 内存 / 网络 / 存储池空间 / 磁盘 IO）
+      path: 'monitor-history',
+      name: 'MonitorHistory',
+      component: '/storage-system/watch-status/monitor-history',
       meta: {
-        title: 'CPU 历史曲线',
+        title: '历史监控曲线',
         keepAlive: false
       }
     },
