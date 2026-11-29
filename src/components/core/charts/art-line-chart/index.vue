@@ -67,6 +67,14 @@
   // 动画状态和定时器管理
   const isAnimating = ref(false)
   const animationTimer = ref<ReturnType<typeof setTimeout>>()
+  /**
+   * 多数据阶梯动画的定时器。
+   *
+   * 每个系列各有一个 setTimeout，必须逐个能取消：否则切换指标（data 整体换掉）后，
+   * 旧定时器的闭包里还握着上一份数据，会把 animatedData 又写回去，
+   * 表现就是"点了'使用率'，图里还是'分项'的四条线"。
+   */
+  const stepTimers: ReturnType<typeof setTimeout>[] = []
   const animatedData = ref<number[] | LineDataItem[]>([])
 
   // 清理定时器
@@ -75,6 +83,8 @@
       clearTimeout(animationTimer.value)
       animationTimer.value = undefined
     }
+    stepTimers.forEach((timer) => clearTimeout(timer))
+    stepTimers.length = 0
   }
 
   // 检查是否为空数据
@@ -243,11 +253,16 @@
       animation: true,
       animationDuration: isInitial ? 0 : 1300,
       animationDurationUpdate: isInitial ? 0 : 1300,
-      grid: getGridWithLegend(props.showLegend && isMultipleData.value, props.legendPosition, {
-        top: 15,
-        right: 15,
-        left: 15
-      }, legendItemCount.value),
+      grid: getGridWithLegend(
+        props.showLegend && isMultipleData.value,
+        props.legendPosition,
+        {
+          top: 15,
+          right: 15,
+          left: 15
+        },
+        legendItemCount.value
+      ),
       tooltip: props.showTooltip
         ? getTooltipStyle('axis', {
             // 👇 核心：悬浮框自动单位换算（KB/MB/GB）
@@ -347,14 +362,16 @@
   }
 
   // 更新图表
-  const updateChart = (options: EChartsOption) => {
-    initChart(options, isEmpty.value)
+  const updateChart = (options: EChartsOption, notMerge = false) => {
+    initChart(options, isEmpty.value, notMerge)
   }
 
   // 初始化动画函数（优化多数据阶梯式动画效果）
   const initChartWithAnimation = () => {
+    // 先清掉上一轮动画：重复渲染时旧回调会覆盖新数据
+    clearAnimationTimer()
+
     if (!isEmpty.value) {
-      clearAnimationTimer()
       isAnimating.value = true
 
       // 如果是多数据情况，使用阶梯式动画
@@ -367,7 +384,7 @@
 
         // 阶梯式更新每组数据
         multiData.forEach((item, index) => {
-          setTimeout(
+          const timer = setTimeout(
             () => {
               // 逐个更新数据组
               const currentAnimatedData = animatedData.value as LineDataItem[]
@@ -377,13 +394,16 @@
             },
             index * props.animationDelay + 100
           )
+          stepTimers.push(timer)
         })
 
         // 标记动画完成
         const totalDelay = (multiData.length - 1) * props.animationDelay + 1500
-        setTimeout(() => {
-          isAnimating.value = false
-        }, totalDelay)
+        stepTimers.push(
+          setTimeout(() => {
+            isAnimating.value = false
+          }, totalDelay)
+        )
       } else {
         // 单数据情况保持原有的简单动画
         animatedData.value = initAnimationData()
@@ -416,10 +436,13 @@
   watch(
     [() => props.data, () => props.xAxisData, () => props.colors],
     () => {
-      // 只有在不播放动画时才触发重新渲染
-      if (!isAnimating.value) {
-        renderChart()
-      }
+      // 数据整体换了（切指标、换时间范围）就直接渲染真实数据，不再走阶梯动画：
+      // 一是旧动画的定时器会把握着的老数据写回来，二是用户此刻要的是"立刻看到结果"。
+      // notMerge 必须为 true：系列数量会变（分项 4 条 ↔ 使用率 1 条），merge 会残留旧系列与旧图例。
+      clearAnimationTimer()
+      isAnimating.value = false
+      animatedData.value = copyRealData()
+      updateChart(generateChartOptions(false), true)
     },
     { deep: true }
   )

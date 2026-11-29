@@ -72,36 +72,7 @@ export interface CpuStatus {
   last_err?: string
 }
 
-/** 监控设置 */
-export interface MonitorSetting {
-  /** 采集开关（等价于计划的启用状态） */
-  history_enabled: boolean
-  /** 采集周期，只支持 5/10/20/30/60 */
-  sample_interval_sec: number
-  /** 保留天数，1~30 */
-  keep_days: number
-  /** 计划是否存在；false 时前端提示"点击重建" */
-  plan_exists: boolean
-  next_execute_time?: string
-  last_execute_time?: string
-  last_err?: string
-}
-
-/** 采集周期可选项：必须是 60 的约数，否则秒级 cron 表达不出等间隔 */
-export const SAMPLE_INTERVAL_OPTIONS = [
-  { label: '5 秒', value: 5 },
-  { label: '10 秒', value: 10 },
-  { label: '20 秒', value: 20 },
-  { label: '30 秒', value: 30 },
-  { label: '1 分钟', value: 60 }
-]
-
-/** 保留时长可选项，上限 30 天 */
-export const KEEP_DAYS_OPTIONS = [
-  { label: '7 天', value: 7 },
-  { label: '15 天', value: 15 },
-  { label: '30 天', value: 30 }
-]
+/** 采集周期与保留时长的可选项见 entity/monitor-performance：设置页已按域拆分 */
 
 /** 曲线时间范围快捷选项 */
 export const HISTORY_RANGE_OPTIONS = [

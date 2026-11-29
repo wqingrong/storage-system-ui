@@ -45,7 +45,7 @@
   import LogPanel from './modules/log-panel.vue'
   import RulePanel from './modules/rule-panel.vue'
   import SettingPanel from './modules/setting-panel.vue'
-  import type { MonitorSetting } from '@/entity/monitor-cpu'
+  import type { MonitorSettings } from '@/entity/monitor-performance'
 
   defineOptions({ name: 'MonitorSetting' })
 
@@ -57,7 +57,7 @@
 
   /**
    * 采集开关由设置页持有，日志页要读它来决定显示横幅还是表格。
-   * 这里只存 history_enabled，完整设置项由设置页自己拉取与保存。
+   * 三个域拆开后只关心"是否至少有一个域在采集"：任域开着就可能产生告警日志。
    */
   const historyEnabled = ref(true)
 
@@ -73,9 +73,10 @@
     ruleTotal.value = total
   }
 
-  /** 设置保存成功后同步给日志页（横幅显隐） */
-  const handleSettingSaved = (next: MonitorSetting) => {
-    historyEnabled.value = next.history_enabled
+  /** 设置保存成功后同步给日志页（横幅显隐）：任一域在采集就算"有采集" */
+  const handleSettingSaved = (next: MonitorSettings) => {
+    historyEnabled.value =
+      next.cpu.history_enabled || next.memory.history_enabled || next.network.history_enabled
     // 开关变化会影响日志是否存在，切回日志页时重新拉一次
     logPanelRef.value?.refresh()
   }

@@ -272,6 +272,27 @@
     color: var(--art-gray-500);
   }
 
+  // 运行状态：一行若干只读指标，跟在参数组后面
+  // 三个采集域各有自己的一条，所以不做成表格，避免重复表头
+  .setting-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--art-gray-600);
+
+    &__item {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+    }
+
+    &__label {
+      color: var(--art-gray-500);
+    }
+  }
+
   // 采集异常 / 计划缺失的提示条
   .setting-alert {
     margin-top: 16px;

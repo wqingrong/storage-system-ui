@@ -267,9 +267,13 @@ export function useChart(options: UseChartOptions = {}) {
     // 根据图例位置调整 grid
     switch (legendPosition) {
       case 'bottom': {
-        // 根据图例项数量动态计算底部空间，避免图例换行后与图表数据区域重叠
+        // grid.bottom 这一块要同时装下两样东西：底部图例（每行约 26px）和 X 轴标签
+        // （12px 字号 + 默认 8px margin ≈ 22px）。只按图例算高度时，标签会压在图例上——
+        // containLabel 只会把标签算进 grid，不会替我们避开 grid 之外绘制的图例。
         const rows = legendItemCount ? Math.ceil(legendItemCount / 5) : 1
-        const bottom = 15 + rows * 28
+        const LEGEND_ROW_HEIGHT = 26
+        const X_AXIS_LABEL_SPACE = 22
+        const bottom = 8 + rows * LEGEND_ROW_HEIGHT + X_AXIS_LABEL_SPACE
         return {
           ...defaultGrid,
           bottom
@@ -352,12 +356,14 @@ export function useChart(options: UseChartOptions = {}) {
   }
 
   // 图表初始化核心逻辑
-  const performChartInit = (options: EChartsOption) => {
+  // notMerge：series/legend 数量会变（比如从"分项"4 条线切到"使用率"1 条）时必须传 true，
+  // 否则 echarts 按索引合并且保留多余系列，旧图例会残留在图上。
+  const performChartInit = (options: EChartsOption, notMerge = false) => {
     if (!chart && chartRef.value && !isDestroyed) {
       chart = echarts.init(chartRef.value)
     }
     if (chart && !isDestroyed) {
-      chart.setOption(options)
+      chart.setOption(options, notMerge)
       pendingOptions = null
     }
   }
@@ -419,7 +425,7 @@ export function useChart(options: UseChartOptions = {}) {
   }
 
   // 初始化图表
-  const initChart = (options: EChartsOption = {}, isEmpty: boolean = false) => {
+  const initChart = (options: EChartsOption = {}, isEmpty: boolean = false, notMerge = false) => {
     if (!chartRef.value || isDestroyed) return
 
     const mergedOptions = { ...initOptions, ...options }
@@ -440,9 +446,9 @@ export function useChart(options: UseChartOptions = {}) {
       if (isContainerVisible(chartRef.value)) {
         // 容器可见，正常初始化
         if (initDelay > 0) {
-          setTimeout(() => performChartInit(mergedOptions), initDelay)
+          setTimeout(() => performChartInit(mergedOptions, notMerge), initDelay)
         } else {
-          performChartInit(mergedOptions)
+          performChartInit(mergedOptions, notMerge)
         }
       } else {
         // 容器不可见，保存选项并设置监听器

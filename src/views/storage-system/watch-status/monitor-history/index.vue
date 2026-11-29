@@ -4,17 +4,49 @@
 <!-- 这里没有"采样粒度"选择器：选时间段就是筛选这段时间里的原始节点，不做聚合。 -->
 <template>
   <div class="monitor-history">
-    <!-- 页头：标题在左，维度切换在右 -->
+    <!-- 页头：维度 tab 贴顶横排，标题在 tab 下方 -->
     <div class="page-head">
+      <nav class="dim-tabs" role="tablist" aria-label="监控维度">
+        <button
+          v-for="item in DIMENSIONS"
+          :key="item.key"
+          type="button"
+          role="tab"
+          class="dim-tabs__item"
+          :class="{ 'is-active': dimension === item.key }"
+          :aria-selected="dimension === item.key"
+          @click="switchDimension(item.key)"
+        >
+          {{ item.label }}
+        </button>
+      </nav>
       <div class="page-head__text">
         <h2>历史监控曲线</h2>
         <p>{{ subtitle }}</p>
       </div>
-      <ElRadioGroup v-model="dimension" class="dim-tabs" @change="handleDimensionChange">
-        <ElRadioButton v-for="item in DIMENSIONS" :key="item.key" :value="item.key">
+    </div>
+
+    <!-- 时间范围：所有维度共用一套筛选，切维度不会重置用户选的时间 -->
+    <div class="chart-filter range-bar">
+      <ElRadioGroup v-model="rangeHours" size="small" @change="handlePreset">
+        <ElRadioButton v-for="item in HISTORY_RANGE_OPTIONS" :key="item.value" :value="item.value">
           {{ item.label }}
         </ElRadioButton>
       </ElRadioGroup>
+
+      <div class="filter-right">
+        <ElDatePicker
+          v-model="customRange"
+          type="datetimerange"
+          size="small"
+          range-separator="至"
+          start-placeholder="开始时间"
+          end-placeholder="结束时间"
+          :shortcuts="dateShortcuts"
+          @change="handleCustomRange"
+        />
+        <ElButton size="small" :loading="refreshing" @click="reload">刷新</ElButton>
+      </div>
     </div>
 
     <template v-if="dimension === 'cpu'">
@@ -64,32 +96,6 @@
           </ElRadioGroup>
         </div>
 
-        <div class="chart-filter">
-          <ElRadioGroup v-model="rangeHours" size="small" @change="handlePreset">
-            <ElRadioButton
-              v-for="item in HISTORY_RANGE_OPTIONS"
-              :key="item.value"
-              :value="item.value"
-            >
-              {{ item.label }}
-            </ElRadioButton>
-          </ElRadioGroup>
-
-          <div class="filter-right">
-            <ElDatePicker
-              v-model="customRange"
-              type="datetimerange"
-              size="small"
-              range-separator="至"
-              start-placeholder="开始时间"
-              end-placeholder="结束时间"
-              :shortcuts="dateShortcuts"
-              @change="handleCustomRange"
-            />
-            <ElButton size="small" :loading="loading" @click="reload">刷新</ElButton>
-          </div>
-        </div>
-
         <ElAlert
           v-if="history.truncated"
           class="chart-alert"
@@ -117,6 +123,24 @@
       </ElCard>
     </template>
 
+    <!-- 网络：独立组件，时间范围与刷新由本页统一驱动 -->
+    <NetworkPanel
+      v-else-if="dimension === 'network'"
+      v-model:loading="networkLoading"
+      :from="activeRange.from"
+      :to="activeRange.to"
+      :refresh-key="refreshKey"
+    />
+
+    <!-- 内存：同上，数据源是调度服务的 memory.db -->
+    <MemoryPanel
+      v-else-if="dimension === 'memory'"
+      v-model:loading="memoryLoading"
+      :from="activeRange.from"
+      :to="activeRange.to"
+      :refresh-key="refreshKey"
+    />
+
     <!-- 未接入维度：说明清楚"为什么没有数据"，并列出后续要采的指标 -->
     <ElCard v-else class="pending-card" shadow="never">
       <ElEmpty :description="`${activeDimension.label}监控数据尚未接入`">
@@ -137,6 +161,8 @@
 
 <script setup lang="ts">
   import ArtLineChart from '@/components/core/charts/art-line-chart/index.vue'
+  import NetworkPanel from './modules/network-panel.vue'
+  import MemoryPanel from './modules/memory-panel.vue'
   import { fetchCpuHistory, fetchCpuLatest, fetchCpuStatus } from '@/api/monitor-cpu'
   import {
     HISTORY_RANGE_OPTIONS,
@@ -151,23 +177,20 @@
   type MetricKey = 'usage' | 'detail' | 'load'
   type DimensionKey = 'cpu' | 'memory' | 'network' | 'pool' | 'diskio'
 
-  /** 维度顺序固定；后续接入新维度只需要把 metrics 换成真实数据源 */
+  /**
+   * 维度顺序固定。
+   *
+   * metrics 只有"未接入"的维度才用得上（渲染规划指标列表）；
+   * 已接入的维度把它留空，避免以后有人照着这个字段以为还没做。
+   */
   const DIMENSIONS: {
     key: DimensionKey
     label: string
     metrics: string[]
   }[] = [
     { key: 'cpu', label: 'CPU', metrics: [] },
-    {
-      key: 'memory',
-      label: '内存',
-      metrics: ['使用率', '可用容量', '缓存与缓冲', 'Swap 使用']
-    },
-    {
-      key: 'network',
-      label: '网络',
-      metrics: ['入/出带宽', '包速率', '错误与丢包']
-    },
+    { key: 'memory', label: '内存', metrics: [] },
+    { key: 'network', label: '网络', metrics: [] },
     {
       key: 'pool',
       label: '存储池空间',
@@ -187,10 +210,58 @@
   }
 
   const dimension = ref<DimensionKey>('cpu')
+  /** CPU 维度的加载态 */
   const loading = ref(false)
+  /** 网络维度自己的加载态（子组件双向绑定回来），用于顶部刷新按钮 */
+  const networkLoading = ref(false)
+  /** 内存维度自己的加载态，同上 */
+  const memoryLoading = ref(false)
   const metric = ref<MetricKey>('usage')
   const rangeHours = ref(12)
   const customRange = ref<[Date, Date] | null>(null)
+  /** 每次点"刷新"自增，子面板据此重新拉数（它们有自己的数据源） */
+  const refreshKey = ref(0)
+
+  /**
+   * 刷新按钮的加载态。
+   *
+   * 必须跟着当前维度走：子面板维度下 CPU 的 loading 永远是 false，
+   * 只绑它的话点刷新按钮不会有任何反馈。
+   */
+  const refreshing = computed(() => {
+    switch (dimension.value) {
+      case 'cpu':
+        return loading.value
+      case 'network':
+        return networkLoading.value
+      case 'memory':
+        return memoryLoading.value
+      default:
+        return false
+    }
+  })
+
+  /**
+   * 默认区间的"现在"锚点。
+   *
+   * 不在 computed 里直接调 Date.now()：computed 只在依赖变化时重算，
+   * 页面开着一小时后切到网络维度，会拿着一个小时前的 to 去查。
+   */
+  const rangeAnchor = ref(Date.now())
+
+  /**
+   * 当前查询区间。
+   *
+   * 只在这里算一次：CPU 与网络必须查同一段时间，否则用户切维度会看到
+   * 两条长度不同的曲线，还会怀疑是不是有一边掉数据了。
+   */
+  const activeRange = computed(() => {
+    if (customRange.value) {
+      return { from: customRange.value[0].getTime(), to: customRange.value[1].getTime() }
+    }
+    const to = rangeAnchor.value
+    return { from: to - rangeHours.value * 3600 * 1000, to }
+  })
 
   const history = ref<CpuHistory>({
     series: [],
@@ -225,10 +296,16 @@
 
   /** 副标题只讲与维度无关的共性事实，避免切维度时文案自相矛盾 */
   const subtitle = computed(() => {
-    if (dimension.value !== 'cpu') {
-      return '选时间段即筛选原始节点，不做聚合；未接入的维度只展示规划指标'
+    if (dimension.value === 'cpu') {
+      return `采集间隔 ${status.value.sample_interval_sec} 秒，保留 ${status.value.keep_days} 天 · 选时间段即筛选这段时间里的原始节点，不做聚合`
     }
-    return `采集间隔 ${status.value.sample_interval_sec} 秒，保留 ${status.value.keep_days} 天 · 选时间段即筛选这段时间里的原始节点，不做聚合`
+    if (dimension.value === 'network') {
+      return '按网口分口统计上下行流量，回环与容器网口已过滤 · 选时间段即筛选原始节点，不做聚合'
+    }
+    if (dimension.value === 'memory') {
+      return '取自 /proc/meminfo 快照，使用率为 free 口径（不含可回收缓存） · 选时间段即筛选原始节点，不做聚合'
+    }
+    return '选时间段即筛选原始节点，不做聚合；未接入的维度只展示规划指标'
   })
 
   /** 百分比类指标固定 0~100，避免 3% 的波动被画成满屏起伏 */
@@ -327,10 +404,7 @@
   const loadHistory = async () => {
     loading.value = true
     try {
-      const params = customRange.value
-        ? { from: customRange.value[0].getTime(), to: customRange.value[1].getTime() }
-        : { from: Date.now() - rangeHours.value * 3600 * 1000, to: Date.now() }
-      history.value = await fetchCpuHistory(params)
+      history.value = await fetchCpuHistory({ ...activeRange.value })
     } catch {
       // http 层已提示错误，这里保证不卡在 loading
     } finally {
@@ -348,15 +422,35 @@
     }
   }
 
+  /**
+   * 只刷新当前维度。
+   *
+   * 刷新按钮、时间筛选、切换维度都走这里：CPU 打自己的接口，网络 / 内存靠 refreshKey
+   * 通知子组件重拉，未接入的维度没有数据源，一个请求都不发。
+   */
+  const refreshCurrent = () => {
+    if (dimension.value === 'cpu') {
+      loadHistory()
+      loadSummary()
+      return
+    }
+    if (dimension.value === 'network' || dimension.value === 'memory') {
+      // 子面板自己有加载态与数据源，用 key 通知它重拉，避免父页面再维护一份状态
+      refreshKey.value += 1
+    }
+  }
+
+  /** 刷新按钮：重新取"现在"，否则点一次刷新还是查上次的时间窗口 */
   const reload = () => {
-    loadHistory()
-    loadSummary()
+    rangeAnchor.value = Date.now()
+    refreshCurrent()
   }
 
   const handlePreset = () => {
     // 选了预设范围就把自定义清掉，避免两个条件同时生效
     customRange.value = null
-    loadHistory()
+    rangeAnchor.value = Date.now()
+    refreshCurrent()
   }
 
   const handleCustomRange = (value: [Date, Date] | null) => {
@@ -364,14 +458,23 @@
       return
     }
     // 自定义范围必须以它为准：否则预设的 rangeHours 会把请求区间又拉回去
-    loadHistory()
+    refreshCurrent()
   }
 
-  /** 切维度时只有 CPU 有数据可拉，其余维度不发请求 */
+  /** 切维度：重新取"现在"，再按新维度拉数（网络组件挂载时会自己拉一次） */
   const handleDimensionChange = () => {
-    if (dimension.value === 'cpu') {
-      reload()
+    // 否则网络组件会拿着上次选择时的时间窗口去查
+    rangeAnchor.value = Date.now()
+    refreshCurrent()
+  }
+
+  /** 下划线 tab 没有 v-model，点击时自己判断是否真的切换了维度 */
+  const switchDimension = (key: DimensionKey) => {
+    if (dimension.value === key) {
+      return
     }
+    dimension.value = key
+    handleDimensionChange()
   }
 
   onMounted(() => {
@@ -385,12 +488,11 @@
   }
 
   // ---------- 页头 ----------
+  // 竖向排列：tab 条贴顶（底线贯穿整行），标题与说明在下方
   .page-head {
     display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    align-items: flex-end;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 14px;
     margin-bottom: 16px;
 
     &__text {
@@ -408,12 +510,58 @@
     }
   }
 
+  // ---------- 维度 tab（下划线样式，选中态靠底部横线标识） ----------
   .dim-tabs {
+    display: flex;
     flex-wrap: wrap;
+    gap: 4px;
+    border-bottom: 1px solid var(--art-border-color);
 
-    :deep(.el-radio-button__inner) {
-      padding: 7px 16px;
-      font-size: 13px;
+    &__item {
+      position: relative;
+      padding: 4px 14px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--art-gray-600);
+      cursor: pointer;
+      background-color: transparent;
+      border: none;
+      transition: color 0.25s;
+
+      // 首项去掉左内边距：tab 文字与下方标题左对齐
+      &:first-child {
+        padding-left: 0;
+
+        &::after {
+          left: 0;
+        }
+      }
+
+      // 下划线做成伪元素而不是 border：不会因 hover 时出现而挤动文字
+      &::after {
+        position: absolute;
+        right: 14px;
+        bottom: -1px;
+        left: 14px;
+        height: 2px;
+        content: '';
+        background-color: transparent;
+        border-radius: 1px;
+        transition: background-color 0.25s;
+      }
+
+      &:hover {
+        color: rgb(var(--art-primary));
+      }
+
+      &.is-active {
+        font-weight: 500;
+        color: rgb(var(--art-primary));
+
+        &::after {
+          background-color: rgb(var(--art-primary));
+        }
+      }
     }
   }
 
@@ -471,6 +619,7 @@
     gap: 16px;
     align-items: flex-start;
     justify-content: space-between;
+    margin-bottom: 12px;
 
     &__text {
       h3 {

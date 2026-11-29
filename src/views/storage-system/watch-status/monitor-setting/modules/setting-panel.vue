@@ -1,42 +1,48 @@
-<!-- 采集设置：CPU 采集 / 运行状态 / 告警记录策略 / 站内通知 -->
-<!-- CPU 采集项已接主服务：读写的是调度服务里的 function 计划（cpu_monitor）； -->
+<!-- 采集设置：CPU / 内存 / 网络三个域各自独立 -->
+<!-- 三个域对应调度服务里三个独立的 function 计划，各有自己的周期、保留天数与启停； -->
 <!-- 告警策略与通知暂无后端接口，保留版式但置灰，避免"看着能改其实不生效"。 -->
 <template>
   <div v-loading="loading" class="setting-panel">
-    <ElForm :model="form" label-position="top">
-      <!-- CPU 采集 -->
-      <section class="setting-block">
+    <ElForm label-position="top">
+      <!-- 三个采集域：结构完全一致，只有文案与数据源不同 -->
+      <section v-for="domain in PERFORMANCE_DOMAINS" :key="domain" class="setting-block">
         <div class="setting-head">
           <div class="setting-head__text">
-            <h3>CPU 采集</h3>
-            <p>
-              开启后按采集周期把 CPU 使用率、iowait、负载写入本地库，可在「CPU
-              历史曲线」页回看；关闭后定时计划停止执行，不再产生新数据，已采集的历史仍会保留。
-            </p>
+            <h3>
+              {{ PERFORMANCE_DOMAIN_META[domain].label }}
+              <ElTag size="small" :type="tagType(domain)" effect="plain">
+                {{ tagText(domain) }}
+              </ElTag>
+            </h3>
+            <p>{{ PERFORMANCE_DOMAIN_META[domain].desc }}</p>
           </div>
           <ElSwitch
-            v-model="form.history_enabled"
-            :loading="switching"
-            :disabled="!form.plan_exists || loading"
-            @change="handleToggle"
+            v-model="forms[domain].history_enabled"
+            :loading="switching === domain"
+            :disabled="loading"
+            @change="(value) => handleToggle(domain, value)"
           />
         </div>
 
         <ElAlert
-          v-if="!form.plan_exists"
+          v-if="!forms[domain].plan_exists"
           class="setting-alert"
           type="warning"
           :closable="false"
           show-icon
           title="采集计划不存在"
         >
-          调度服务里没有 cpu_monitor 计划（可能被删掉或改名了）。打开开关会用默认参数重建。
+          调度服务里没有
+          {{ planIdOf(domain) }} 计划（可能被删掉或改名了）。打开开关会用默认参数重建。
         </ElAlert>
 
-        <div class="setting-grid" :class="{ 'is-off': !form.history_enabled }">
+        <div class="setting-grid" :class="{ 'is-off': !forms[domain].history_enabled }">
           <div class="setting-field">
             <label>采集周期</label>
-            <ElSelect v-model="form.sample_interval_sec" :disabled="!form.history_enabled">
+            <ElSelect
+              v-model="forms[domain].sample_interval_sec"
+              :disabled="!forms[domain].history_enabled"
+            >
               <ElOption
                 v-for="item in SAMPLE_INTERVAL_OPTIONS"
                 :key="item.value"
@@ -44,12 +50,12 @@
                 :value="item.value"
               />
             </ElSelect>
-            <p class="setting-hint">周期越短曲线越细，磁盘占用也越大。</p>
+            <p class="setting-hint">{{ PERFORMANCE_DOMAIN_META[domain].intervalHint }}</p>
           </div>
 
           <div class="setting-field">
             <label>保留时长</label>
-            <ElSelect v-model="form.keep_days" :disabled="!form.history_enabled">
+            <ElSelect v-model="forms[domain].keep_days" :disabled="!forms[domain].history_enabled">
               <ElOption
                 v-for="item in KEEP_DAYS_OPTIONS"
                 :key="item.value"
@@ -62,54 +68,48 @@
 
           <div class="setting-field">
             <label>预计占用</label>
-            <p class="setting-static">{{ estimateSize }}</p>
-            <p class="setting-hint">按单条约 170 字节估算，实际以库文件大小为准。</p>
+            <p class="setting-static">{{ estimateSize(domain) }}</p>
+            <p class="setting-hint">{{ PERFORMANCE_DOMAIN_META[domain].sizeHint }}</p>
           </div>
         </div>
-      </section>
 
-      <!-- 运行状态 -->
-      <section class="setting-block">
-        <div class="setting-head">
-          <div class="setting-head__text">
-            <h3>运行状态</h3>
-            <p>数据来自调度服务写入的 cpu.db，本页只读，不参与采样。</p>
-          </div>
-          <ElButton link type="primary" @click="goHistory">查看历史曲线</ElButton>
-        </div>
-
-        <div class="setting-grid">
-          <div class="setting-field">
-            <label>上次采样</label>
-            <p class="setting-static">{{ status.last_sample_time || '尚未采集' }}</p>
-          </div>
-          <div class="setting-field">
-            <label>下次采集</label>
-            <p class="setting-static">{{ status.next_execute_time || '—' }}</p>
-          </div>
-          <div class="setting-field">
-            <label>已存采样点</label>
-            <p class="setting-static">{{ formatCount(status.row_count) }}</p>
-          </div>
+        <!-- 运行状态：数据来自该域自己的 /status 接口 -->
+        <div class="setting-status">
+          <span class="setting-status__item">
+            <span class="setting-status__label">上次采样</span>
+            {{ runtime[domain].last_sample_time || '尚未采集' }}
+          </span>
+          <span class="setting-status__item">
+            <span class="setting-status__label">下次采集</span>
+            {{ forms[domain].next_execute_time || '—' }}
+          </span>
+          <span class="setting-status__item">
+            <span class="setting-status__label">已存采样点</span>
+            {{ formatCount(runtime[domain].row_count) }}
+          </span>
+          <span class="setting-status__item">
+            <span class="setting-status__label">库文件</span>
+            {{ formatBytes(runtime[domain].file_size_bytes) }}
+          </span>
         </div>
 
         <ElAlert
-          v-if="status.stale"
+          v-if="runtime[domain].stale"
           class="setting-alert"
           type="warning"
           :closable="false"
           show-icon
           title="采集已中断"
         >
-          {{ staleHint }}
+          {{ staleHint(domain) }}
         </ElAlert>
         <ElAlert
-          v-else-if="form.last_err"
+          v-else-if="forms[domain].last_err"
           class="setting-alert"
           type="error"
           :closable="false"
           show-icon
-          :title="form.last_err"
+          :title="forms[domain].last_err"
         />
       </section>
 
@@ -167,8 +167,9 @@
     </ElForm>
 
     <div class="setting-foot">
-      <span class="setting-foot__hint"> 上次执行：{{ status.last_execute_time || '—' }} </span>
+      <span class="setting-foot__hint">三个采集域的计划各自独立，互不影响</span>
       <div class="setting-foot__actions">
+        <ElButton link type="primary" @click="goHistory">查看历史曲线</ElButton>
         <ElButton @click="handleReset">恢复默认</ElButton>
         <ElButton type="primary" :loading="saving" @click="handleSave">保存设置</ElButton>
       </div>
@@ -179,74 +180,140 @@
 <script setup lang="ts">
   import { ElMessage } from 'element-plus'
   import { useRouter } from 'vue-router'
-  import { fetchCpuStatus, saveMonitorSetting, setMonitorHistoryEnabled } from '@/api/monitor-cpu'
+  import { fetchCpuStatus } from '@/api/monitor-cpu'
+  import { fetchMemoryStatus } from '@/api/monitor-memory'
+  import { fetchNetworkStatus } from '@/api/monitor-network'
+  import {
+    fetchMonitorSettings,
+    saveMonitorSettings,
+    setMonitorDomainEnabled
+  } from '@/api/monitor-setting'
   import {
     KEEP_DAYS_OPTIONS,
+    PERFORMANCE_DOMAINS,
+    PERFORMANCE_DOMAIN_META,
     SAMPLE_INTERVAL_OPTIONS,
-    type CpuStatus,
-    type MonitorSetting
-  } from '@/entity/monitor-cpu'
+    type DomainRuntimeStatus,
+    type MonitorDomainSetting,
+    type MonitorSettings,
+    type PerformanceDomain
+  } from '@/entity/monitor-performance'
 
   const emit = defineEmits<{
-    /** 首次加载 / 刷新完成后回传开关值，父级（日志页横幅）不用再单独请求一次 */
-    (e: 'loaded', enabled: boolean): void
-    (e: 'saved', value: MonitorSetting): void
+    /** 首次加载 / 刷新完成后回传"是否至少有一个域在采集"，父级（日志页横幅）直接使用 */
+    (e: 'loaded', anyEnabled: boolean): void
+    (e: 'saved', value: MonitorSettings): void
   }>()
 
   const router = useRouter()
 
-  /** 默认值：与「恢复默认」共用一份。5 秒 / 7 天，与后端默认值一致 */
-  const DEFAULT_SETTING: MonitorSetting = {
+  /** 默认值：与「恢复默认」共用。5 秒 / 7 天，与后端默认值一致 */
+  const defaultDomain = (domain: PerformanceDomain): MonitorDomainSetting => ({
+    domain,
+    label: PERFORMANCE_DOMAIN_META[domain].label,
     history_enabled: true,
     sample_interval_sec: 5,
     keep_days: 7,
     plan_exists: true
-  }
+  })
 
-  const form = reactive<MonitorSetting>({ ...DEFAULT_SETTING })
+  const buildDefaultSettings = (): MonitorSettings => ({
+    cpu: defaultDomain('cpu'),
+    memory: defaultDomain('memory'),
+    network: defaultDomain('network')
+  })
 
-  /** 完整状态（含库体积、最后采样时间），只用于展示，不参与编辑 */
-  const status = reactive<CpuStatus>({
-    db_path: '',
-    file_size_bytes: 0,
-    schema_version: 0,
+  const emptyRuntime = (): DomainRuntimeStatus => ({
     row_count: 0,
-    last_sample_ts: 0,
+    file_size_bytes: 0,
     last_sample_time: '',
     age_seconds: 0,
     stale: false,
-    history_enabled: true,
-    plan_exists: true,
-    sample_interval_sec: 5,
-    keep_days: 7
+    iface_count: 0
+  })
+
+  const forms = reactive<MonitorSettings>(buildDefaultSettings())
+
+  /** 数据侧现状：与计划配置分开维护，刷新时由三个 /status 接口分别填充 */
+  const runtime = reactive<Record<PerformanceDomain, DomainRuntimeStatus>>({
+    cpu: emptyRuntime(),
+    memory: emptyRuntime(),
+    network: emptyRuntime()
   })
 
   const loading = ref(false)
   const saving = ref(false)
-  const switching = ref(false)
+  /** 正在切换的域，用于只让被点的那个开关转圈 */
+  const switching = ref<PerformanceDomain | ''>('')
 
   /** 行宽按约 170 字节估算（14 列 real/integer + 主键开销，实测 52 万行约 90MB） */
   const BYTES_PER_ROW = 170
 
-  const estimateSize = computed(() => {
+  /** 计划 ID 只用于"计划缺失"的提示文案，与调度服务里的文件名一致 */
+  const PLAN_IDS: Record<PerformanceDomain, string> = {
+    cpu: 'cpu_monitor',
+    memory: 'memory_monitor',
+    network: 'network_monitor'
+  }
+
+  const planIdOf = (domain: PerformanceDomain) => PLAN_IDS[domain]
+
+  const anyEnabled = computed(() => PERFORMANCE_DOMAINS.some((d) => forms[d].history_enabled))
+
+  const tagType = (domain: PerformanceDomain) => {
+    if (!forms[domain].plan_exists) {
+      return 'warning' as const
+    }
+    if (runtime[domain].stale) {
+      return 'danger' as const
+    }
+    if (!forms[domain].history_enabled) {
+      return 'info' as const
+    }
+    return 'success' as const
+  }
+
+  const tagText = (domain: PerformanceDomain) => {
+    if (!forms[domain].plan_exists) {
+      return '计划缺失'
+    }
+    if (runtime[domain].stale) {
+      return '采集中断'
+    }
+    if (!forms[domain].history_enabled) {
+      return '已停止'
+    }
+    return '运行中'
+  }
+
+  /**
+   * 预计占用。
+   *
+   * 网络是按网口一行存，所以要乘当前网口数；还没采到网口信息时按 1 个估。
+   */
+  const estimateSize = (domain: PerformanceDomain) => {
+    const form = forms[domain]
     if (!form.history_enabled) {
       return '—'
     }
     const interval = form.sample_interval_sec > 0 ? form.sample_interval_sec : 5
-    const rows = (86400 / interval) * (form.keep_days > 0 ? form.keep_days : 7)
-    return formatBytes(rows * BYTES_PER_ROW)
-  })
+    const keep = form.keep_days > 0 ? form.keep_days : 7
+    const rows = (86400 / interval) * keep
+    const ifaces = domain === 'network' ? Math.max(1, runtime.network.iface_count ?? 1) : 1
+    return formatBytes(rows * BYTES_PER_ROW * ifaces)
+  }
 
-  /** 断采提示要区分"没开采集"和"开了但没数据" */
-  const staleHint = computed(() => {
+  /** 断采提示要区分"这一域没开"和"开了但没数据" */
+  const staleHint = (domain: PerformanceDomain) => {
+    const form = forms[domain]
     if (!form.history_enabled) {
-      return '采集已关闭，不会产生新数据。打开开关即可恢复。'
+      return '该域采集已关闭，不会产生新数据。打开开关即可恢复。'
     }
-    if (!status.last_sample_time) {
-      return '还没有任何采样数据。请确认调度服务在运行，且计划处于启用状态。'
+    if (!runtime[domain].last_sample_time) {
+      return '还没有任何采样数据。请确认调度服务在运行，且该域的计划处于启用状态。'
     }
-    return `超过 ${status.age_seconds} 秒没有新数据（预期间隔 ${form.sample_interval_sec} 秒）。请确认调度服务在运行。`
-  })
+    return `超过 ${runtime[domain].age_seconds} 秒没有新数据（预期间隔 ${form.sample_interval_sec} 秒）。请确认调度服务在运行。`
+  }
 
   const formatBytes = (bytes: number) => {
     if (!bytes || bytes <= 0) {
@@ -268,22 +335,64 @@
     return n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n)
   }
 
-  /** 拉取状态并同步到表单 */
+  const applySettings = (next: MonitorSettings) => {
+    PERFORMANCE_DOMAINS.forEach((domain) => {
+      Object.assign(forms[domain], next[domain])
+    })
+  }
+
+  /**
+   * 启停接口返回的是三域完整设置，这里只回填"计划相关"字段。
+   *
+   * 用户可能正在改另一域的周期还没保存，整体覆盖会把编辑中的值还原成旧值；
+   * 而启停本身不改变周期与保留天数，不需要也不应该碰这两项。
+   */
+  const applyToggleResult = (next: MonitorSettings) => {
+    PERFORMANCE_DOMAINS.forEach((domain) => {
+      const target = next[domain]
+      forms[domain].history_enabled = target.history_enabled
+      forms[domain].plan_exists = target.plan_exists
+      forms[domain].next_execute_time = target.next_execute_time
+      forms[domain].last_execute_time = target.last_execute_time
+      forms[domain].last_err = target.last_err
+    })
+  }
+
+  const applyRuntime = (domain: PerformanceDomain, status: Partial<DomainRuntimeStatus> | null) => {
+    if (!status) {
+      Object.assign(runtime[domain], emptyRuntime())
+      return
+    }
+    runtime[domain].row_count = status.row_count ?? 0
+    runtime[domain].file_size_bytes = status.file_size_bytes ?? 0
+    runtime[domain].last_sample_time = status.last_sample_time ?? ''
+    runtime[domain].age_seconds = status.age_seconds ?? 0
+    runtime[domain].stale = status.stale ?? false
+    runtime[domain].iface_count = status.iface_count ?? 0
+  }
+
+  /**
+   * 拉取设置与三域状态。
+   *
+   * 状态接口各自独立：某个库还没生成时只把那一域置空，不该让整页失败，
+   * 所以用 catch 兜住而不是让 Promise.all 整体 reject。
+   */
   const load = async (silent = false) => {
     if (!silent) {
       loading.value = true
     }
     try {
-      const data = await fetchCpuStatus()
-      Object.assign(status, data)
-      form.history_enabled = data.history_enabled
-      form.sample_interval_sec = data.sample_interval_sec
-      form.keep_days = data.keep_days
-      form.plan_exists = data.plan_exists
-      form.next_execute_time = data.next_execute_time
-      form.last_execute_time = data.last_execute_time
-      form.last_err = data.last_err
-      emit('loaded', form.history_enabled)
+      const [settings, cpu, memory, network] = await Promise.all([
+        fetchMonitorSettings(),
+        fetchCpuStatus().catch(() => null),
+        fetchMemoryStatus().catch(() => null),
+        fetchNetworkStatus().catch(() => null)
+      ])
+      applySettings(settings)
+      applyRuntime('cpu', cpu)
+      applyRuntime('memory', memory)
+      applyRuntime('network', network)
+      emit('loaded', anyEnabled.value)
     } catch {
       // http 层已经提示过错误，这里只保证页面不卡在 loading
     } finally {
@@ -295,33 +404,47 @@
    * 启停是独立接口、立即生效：开关本身就是一个动作，
    * 不做"改了开关再点保存"的双击操作，避免用户以为已经生效其实没有。
    */
-  const handleToggle = async (value: string | number | boolean) => {
+  const handleToggle = async (domain: PerformanceDomain, value: string | number | boolean) => {
     // ElSwitch 的 change 回调类型是 string | number | boolean，实际只会给布尔
     const enabled = value === true
-    switching.value = true
+    switching.value = domain
     try {
-      const next = await setMonitorHistoryEnabled({ enabled })
-      applySetting(next)
-      ElMessage.success(enabled ? '已开启采集' : '已停止采集')
-      await load(true)
+      const next = await setMonitorDomainEnabled({ domain, enabled })
+      // 只回填启停相关字段：周期/保留可能正被用户改着还没保存，
+      // 用后端返回值整体覆盖会把编辑中的值悄悄还原成旧值。
+      applyToggleResult(next)
+      ElMessage.success(`${PERFORMANCE_DOMAIN_META[domain].label}已${enabled ? '开启' : '停止'}`)
+      emit('loaded', anyEnabled.value)
     } catch {
       // 失败要回滚开关，否则界面显示"已开启"但计划还是停的
-      form.history_enabled = !enabled
+      forms[domain].history_enabled = !enabled
     } finally {
-      switching.value = false
+      switching.value = ''
     }
   }
 
   const handleSave = async () => {
+    // 只提交"已有计划或已开启"的域：否则给用户从没配置过的域凭空建出计划文件
+    const items = PERFORMANCE_DOMAINS.filter(
+      (domain) => forms[domain].plan_exists || forms[domain].history_enabled
+    ).map((domain) => ({
+      domain,
+      interval_sec: forms[domain].sample_interval_sec,
+      keep_days: forms[domain].keep_days
+    }))
+
+    if (items.length === 0) {
+      ElMessage.warning('没有需要保存的采集项')
+      return
+    }
+
     saving.value = true
     try {
-      const next = await saveMonitorSetting({
-        interval_sec: form.sample_interval_sec,
-        keep_days: form.keep_days
-      })
-      applySetting(next)
+      const next = await saveMonitorSettings(items)
+      applySettings(next)
       ElMessage.success('设置已保存')
       await load(true)
+      emit('saved', next)
     } catch {
       // 保留后端原文：间隔非法、调度服务未启动、计划名冲突的提示各不相同，
       // 统一改写成"保存失败"会让用户无从下手。
@@ -330,20 +453,11 @@
     }
   }
 
-  const applySetting = (next: MonitorSetting) => {
-    form.history_enabled = next.history_enabled
-    form.sample_interval_sec = next.sample_interval_sec
-    form.keep_days = next.keep_days
-    form.plan_exists = next.plan_exists
-    form.next_execute_time = next.next_execute_time
-    form.last_execute_time = next.last_execute_time
-    form.last_err = next.last_err
-    emit('saved', { ...form })
-  }
-
   const handleReset = () => {
-    form.sample_interval_sec = DEFAULT_SETTING.sample_interval_sec
-    form.keep_days = DEFAULT_SETTING.keep_days
+    PERFORMANCE_DOMAINS.forEach((domain) => {
+      forms[domain].sample_interval_sec = 5
+      forms[domain].keep_days = 7
+    })
     ElMessage.info('已恢复默认值，记得保存')
   }
 

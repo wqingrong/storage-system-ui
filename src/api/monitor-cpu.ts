@@ -1,5 +1,5 @@
 import request from '@utils/http'
-import type { CpuHistory, CpuSample, CpuStatus, MonitorSetting } from '@/entity/monitor-cpu'
+import type { CpuHistory, CpuSample, CpuStatus } from '@/entity/monitor-cpu'
 
 /**
  * CPU 曲线节点。
@@ -31,26 +31,5 @@ export function fetchCpuStatus() {
   })
 }
 
-/** 监控设置回显 */
-export function fetchMonitorSetting() {
-  return request.get<MonitorSetting>({
-    url: '/monitor/setting',
-    loading: false
-  })
-}
-
-/** 保存采集周期与保留天数（不改启停状态） */
-export function saveMonitorSetting(data: { interval_sec: number; keep_days: number }) {
-  return request.post<MonitorSetting>({
-    url: '/monitor/setting',
-    data
-  })
-}
-
-/** 启停采集（独立接口，避免"只想改周期却把已暂停的采集重新启起来"） */
-export function setMonitorHistoryEnabled(data: { enabled: boolean }) {
-  return request.post<MonitorSetting>({
-    url: '/monitor/setting/history',
-    data
-  })
-}
+// 采集设置的读写已移到 api/monitor-setting.ts：
+// 三个域各自独立，不再由 CPU 这一个接口代管。
