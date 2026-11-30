@@ -13,10 +13,21 @@ export type PoolKind = 'ZFS' | 'LVM'
 /** 状态语义级别，决定配色与排序权重 */
 export type StatusLevel = 'ok' | 'warn' | 'error' | 'idle'
 
-/** 池状态：级别 + 文案，文案直接给用户看 */
+/** 主状态之外的独立维度标记（如容量水位），与主状态并存展示 */
+export interface StatusTag {
+  level: StatusLevel
+  text: string
+}
+
+/**
+ * 池状态：级别 + 文案，文案直接给用户看。
+ * tag 用于"降级 + 容量告警"这类并存场景：主状态只表达最严重的那一个，
+ * 容量这类独立维度放进 tag，避免一个池只能显示一个结论。
+ */
 export interface StatusInfo {
   level: StatusLevel
   text: string
+  tag?: StatusTag
 }
 
 /** 容量概览，字符串都已格式化，ratio 为 0~100 */
@@ -69,6 +80,12 @@ export interface PoolVM {
   /** 名称下方的弱化信息：卷组名 / 设备名 / UUID 短码 */
   subtitle: string
   status: StatusInfo
+  /**
+   * 是否为异常池：只统计池本身的故障/降级（硬件、数据、阵列层面）。
+   * 容量超过水位阈值属于"警告"，不算异常——两者在运维上是不同量级的事，
+   * 混在一个计数里会让"异常 N 个"长期亮着，反而失去提示意义。
+   */
+  abnormal: boolean
   capacity: CapacityVM
   meta: MetaVM[]
   progress?: ProgressVM

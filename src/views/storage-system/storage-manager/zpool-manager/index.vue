@@ -137,6 +137,10 @@
                     getPoolHealthDisplay(pool).label
                   }}</span>
                   <span class="health-raw">({{ pool.health_state }})</span>
+                  <!-- 容量是独立维度：降级池同样可能写满，两个结论并列显示 -->
+                  <span v-if="spaceBadge(pool) !== null" class="health-badge">
+                    空间 {{ spaceBadge(pool) }}%
+                  </span>
                 </div>
                 <!-- 健康问题明细 -->
                 <div v-if="pool.health?.problems?.length" class="problem-list">
@@ -767,6 +771,7 @@
 
   const HEALTH_DISPLAY: Record<HealthLevel, HealthDisplay> = {
     HEALTHY: { label: '健康', color: '#4caf50' },
+    WARNING: { label: '警告', color: '#e6a23c' },
     DEGRADED: { label: '已降级', color: '#ec6f30' },
     FAULTED: { label: '故障', color: '#e80536' },
     UNKNOWN: { label: '未知', color: '#909399' }
@@ -793,6 +798,26 @@
   const getPoolHealthDisplay = (pool: ZFSPool): HealthDisplay => {
     const level = pool.health?.level ?? healthStateToLevel(pool.health_state)
     return HEALTH_DISPLAY[level]
+  }
+
+  /** 容量水位阈值，与后端 poolSpaceWarnPct 保持一致 */
+  const SPACE_WARN_PCT = 95
+
+  /** 空间使用率，保留一位小数；总容量未知时按 0 处理 */
+  const spaceUsage = (pool: ZFSPool): number => {
+    if (!pool.total_bytes) return 0
+    return Math.round((pool.used_bytes / pool.total_bytes) * 1000) / 10
+  }
+
+  /**
+   * 容量水位徽标：只回答"空间超没超阈值"，与健康等级并列而不是覆盖它。
+   * 后端仅对 HEALTHY 的池把等级抬到 WARNING，所以降级/故障池这里仍会返回使用率，
+   * 让「已降级」和「空间 96%」同时可见。
+   */
+  const spaceBadge = (pool: ZFSPool): number | null => {
+    const flags = pool.health?.flags ?? pool.abnormal_flags
+    const pct = spaceUsage(pool)
+    return flags?.pool_space_critical || pct >= SPACE_WARN_PCT ? pct : null
   }
 
   // ========== vdev树结构展示 ==========
@@ -1467,6 +1492,17 @@
   .health-raw {
     color: #c0c4cc;
     font-size: 12px;
+  }
+
+  /* 容量水位标记：描边胶囊，与实心的健康结论区分层级 */
+  .health-badge {
+    padding: 0 6px;
+    border: 1px solid rgb(230 162 60 / 55%);
+    border-radius: 999px;
+    background: rgb(230 162 60 / 8%);
+    color: #b9761a;
+    font-size: 11px;
+    line-height: 15px;
   }
 
   .health-meta {

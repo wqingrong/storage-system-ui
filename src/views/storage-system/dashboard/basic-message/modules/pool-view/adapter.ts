@@ -9,6 +9,7 @@ import type {
   ProgressVM,
   StatusInfo,
   StatusLevel,
+  StatusTag,
   VolumeVM
 } from './types'
 
@@ -31,6 +32,41 @@ export function ratioColor(ratio: number): string {
   if (ratio >= 90) return STATUS_COLOR.error
   if (ratio >= 70) return STATUS_COLOR.warn
   return STATUS_COLOR.ok
+}
+
+/**
+ * 容量水位阈值，与后端 poolSpaceWarnPct 对齐。
+ * 它只决定"空间算不算告警"，不参与池健康等级判定——池的故障由后端 Health.Level 给。
+ */
+export const SPACE_WARN_PCT = 95
+
+/**
+ * 容量水位标记。
+ * 池健康与容量是两条独立的判断线：一个池可能既降级又写满，
+ * 主状态只显示更严重的那一个（降级/故障），容量用并列的小标记补出来，两者不互相覆盖。
+ */
+function spaceTag(over: boolean, ratio: number): StatusTag | undefined {
+  if (!over) return undefined
+  return { level: 'warn', text: `空间 ${ratio}%` }
+}
+
+/** 空间是否超阈值：后端标记优先，缺标记时按使用率兜底 */
+function isSpaceOver(flag: boolean | undefined, ratio: number): boolean {
+  return Boolean(flag) || ratio >= SPACE_WARN_PCT
+}
+
+/** 判定为异常的 zpool 原始状态：池不可用或已降级 */
+const ZFS_ABNORMAL_STATES = new Set(['DEGRADED', 'FAULTED', 'UNAVAIL', 'SUSPENDED', 'REMOVED'])
+
+/**
+ * 是否为异常池（容量水位不算）。
+ * 优先用后端健康等级：前端算的 WARNING 只代表容量提示，这里必须排除掉，
+ * 否则"空间 96%"会把池算进"异常 N 个"里。
+ */
+function zfsAbnormal(pool: ZFSPool): boolean {
+  const level = pool.health?.level
+  if (level) return level === 'DEGRADED' || level === 'FAULTED'
+  return ZFS_ABNORMAL_STATES.has(pool.health_state)
 }
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const
@@ -79,6 +115,7 @@ function shortUuid(uuid?: string): string {
 /** 健康等级(后端算好的一眼结论) */
 const ZFS_LEVEL: Record<string, StatusInfo> = {
   HEALTHY: { level: 'ok', text: '健康' },
+  WARNING: { level: 'warn', text: '警告' },
   DEGRADED: { level: 'warn', text: '已降级' },
   FAULTED: { level: 'error', text: '故障' },
   UNKNOWN: { level: 'idle', text: '未知' }
@@ -156,10 +193,15 @@ function describeLayout(root?: VdevNode | null): {
   return { layout, disks, redundancy }
 }
 
-function zfsStatus(pool: ZFSPool): StatusInfo {
+/**
+ * 池健康结论：优先用后端算好的 Health.Level，缺失时才回落 zpool 原始状态。
+ * 容量水位不参与这里——它是独立维度，通过 tag 并列展示。
+ */
+function zfsStatus(pool: ZFSPool, ratio: number): StatusInfo {
   const fromLevel = pool.health?.level ? ZFS_LEVEL[pool.health.level] : undefined
-  if (fromLevel) return fromLevel
-  return ZFS_STATE[pool.health_state] ?? { level: 'idle', text: '未知' }
+  const info = fromLevel ?? ZFS_STATE[pool.health_state] ?? { level: 'idle', text: '未知' }
+  const flags = pool.health?.flags ?? pool.abnormal_flags
+  return { ...info, tag: spaceTag(isSpaceOver(flags?.pool_space_critical, ratio), ratio) }
 }
 
 function zfsCapacity(pool: ZFSPool): CapacityVM {
@@ -223,8 +265,12 @@ function zfsAlerts(pool: ZFSPool, ratio: number): AlertVM[] {
     push(level, `${problem.device}：${problem.message || problem.issue_type}`)
   }
 
-  if (flags?.pool_space_critical || ratio >= 95) push('error', `空间使用率 ${ratio}%，已接近写满`)
-  else if (ratio >= 90) push('warn', `空间使用率 ${ratio}%，建议扩容`)
+  // 容量水位只是提示，不是故障：超过阈值统一用 warn，不用 error
+  if (flags?.pool_space_critical || ratio >= SPACE_WARN_PCT) {
+    push('warn', `空间使用率 ${ratio}%，已超过 ${SPACE_WARN_PCT}% 阈值`)
+  } else if (ratio >= 90) {
+    push('warn', `空间使用率 ${ratio}%，建议扩容`)
+  }
 
   // problems 与 flags 可能描述同一件事，按文案去重
   return alerts.filter(
@@ -256,7 +302,8 @@ function buildZfsPool(key: string, pool: ZFSPool): PoolVM {
     kind: 'ZFS',
     name: pool.pool_name || key,
     subtitle: pool.uuid ? `UUID ${shortUuid(pool.uuid)}` : 'ZFS 存储池',
-    status: zfsStatus(pool),
+    status: zfsStatus(pool, capacity.ratio),
+    abnormal: zfsAbnormal(pool),
     capacity,
     meta: zfsMeta(pool),
     progress: zfsProgress(pool),
@@ -307,16 +354,47 @@ function isRecovering(pool: LvmStoragePool): boolean {
   return (pool.pool_status ?? '').toUpperCase().includes('RECOVER')
 }
 
-function lvmStatus(pool: LvmStoragePool): StatusInfo {
+function lvmStatus(pool: LvmStoragePool, capacity: CapacityVM): StatusInfo {
   const raw = (pool.pool_status ?? '').toUpperCase()
   const mapped = LVM_STATUS[raw]
   // mdadm 同步/重建时 State 会带百分比（clean, degraded, recovering (12.3%)），
   // 后端 ConvertRaidStatus 是精确匹配，匹配不到会回落 UNKNOWN。
   // 此时若已有进度却显示「未知」，状态与进度条会互相矛盾，用进度兜底。
+  let info: StatusInfo
   if (lvmStatusProgress(pool) > 0 && (!mapped || mapped.level === 'idle')) {
-    return { level: 'warn', text: isRecovering(pool) ? '重建中' : '同步中' }
+    info = { level: 'warn', text: isRecovering(pool) ? '重建中' : '同步中' }
+  } else {
+    info = mapped ?? { level: 'idle', text: raw || '未知' }
   }
-  return mapped ?? { level: 'idle', text: raw || '未知' }
+  // 阵列告警与容量水位并行展示：已降级的阵列写满时，两个结论都要看得见
+  return {
+    ...info,
+    tag: spaceTag(isSpaceOver(undefined, capacity.ratio), capacity.ratio)
+  }
+}
+
+/** 判定为异常的阵列状态：故障类 + 已降级/告警 */
+const LVM_ABNORMAL_STATES = new Set([
+  'DEGRADED',
+  'DEGRADATION',
+  'WARRING',
+  'FAULTED',
+  'FAILED',
+  'UNAVAIL',
+  'OFFLINE',
+  'REMOVED',
+  'SUSPENDED'
+])
+
+/**
+ * 是否为异常池（容量水位不算）。
+ * 同步中/重建中虽然显示为黄色，但那是正在进行的运维动作，阵列本身没坏，不计入异常。
+ */
+function lvmAbnormal(pool: LvmStoragePool): boolean {
+  const raw = (pool.pool_status ?? '').toUpperCase()
+  if (LVM_ABNORMAL_STATES.has(raw)) return true
+  // mdadm 复合状态（clean, degraded, recovering 12.3%）命中不了枚举，按关键字兜底
+  return raw.includes('DEGRAD') || raw.includes('WARRING')
 }
 
 function lvmProgress(pool: LvmStoragePool): ProgressVM | undefined {
@@ -368,8 +446,8 @@ function lvmAlerts(pool: LvmStoragePool, capacity: CapacityVM): AlertVM[] {
   const spaces = pool.storage_space_list ?? []
   const unMounted = spaces.filter((space) => space.mount_status !== 'MOUNTED').length
   if (unMounted > 0) alerts.push({ level: 'warn', text: `${unMounted} 个存储空间未挂载` })
-  if (capacity.ratio >= 95)
-    alerts.push({ level: 'error', text: `空间使用率 ${capacity.ratio}%，已接近写满` })
+  if (capacity.ratio >= SPACE_WARN_PCT)
+    alerts.push({ level: 'warn', text: `空间使用率 ${capacity.ratio}%，已接近写满` })
   else if (capacity.ratio >= 90)
     alerts.push({ level: 'warn', text: `空间使用率 ${capacity.ratio}%，建议扩容` })
   return alerts
@@ -386,7 +464,8 @@ function buildLvmPool(pool: LvmStoragePool, index: number): PoolVM {
     kind: 'LVM',
     name: pool.pool_name || `存储池${index + 1}`,
     subtitle: identity || 'LVM 存储池',
-    status: lvmStatus(pool),
+    status: lvmStatus(pool, capacity),
+    abnormal: lvmAbnormal(pool),
     capacity,
     meta: lvmMeta(pool),
     // status_progress > 0 时渲染同步/重建进度，0 时整条不出现
@@ -401,7 +480,7 @@ function buildLvmPool(pool: LvmStoragePool, index: number): PoolVM {
 
 const LEVEL_ORDER: Record<StatusLevel, number> = { error: 0, warn: 1, ok: 2, idle: 3 }
 
-/** 接口数据 → 卡片列表。异常池排前面，同级按名称排序 */
+/** 接口数据 → 卡片列表。有问题的池排前面（故障 > 告警 > 正常），同级按名称排序 */
 export function toPoolVMs(view?: PoolView | null): PoolVM[] {
   if (!view) return []
   const zfsPools = Object.entries(view.z_pools ?? {}).map(([key, pool]) => buildZfsPool(key, pool))
@@ -424,8 +503,10 @@ export interface PoolSummary {
   zfsVolumes: number
   /** LVM 存储空间数量 */
   lvmVolumes: number
-  /** 异常池数量（warn + error） */
+  /** 异常池数量：只算降级/故障，容量超过水位阈值不算 */
   abnormal: number
+  /** 容量水位超阈值的池数量：只提示，不计入异常 */
+  capacityWarn: number
   totalText: string
   usedText: string
   usedRatio: number
@@ -440,6 +521,7 @@ export function summarizeView(view?: PoolView | null): PoolSummary {
     zfsVolumes: 0,
     lvmVolumes: 0,
     abnormal: 0,
+    capacityWarn: 0,
     totalText: '—',
     usedText: '—',
     usedRatio: 0
@@ -456,8 +538,10 @@ export function summarizeView(view?: PoolView | null): PoolSummary {
     summary.volumes += dataSets
     totalBytes += pool.total_bytes || 0
     usedBytes += pool.used_bytes || 0
-    const level = zfsStatus(pool).level
-    if (level === 'warn' || level === 'error') summary.abnormal += 1
+    if (zfsAbnormal(pool)) summary.abnormal += 1
+    const ratio = pool.total_bytes > 0 ? clampRatio((pool.used_bytes / pool.total_bytes) * 100) : 0
+    const flags = pool.health?.flags ?? pool.abnormal_flags
+    if (isSpaceOver(flags?.pool_space_critical, ratio)) summary.capacityWarn += 1
   }
 
   for (const pool of view.vg_pools ?? []) {
@@ -467,8 +551,9 @@ export function summarizeView(view?: PoolView | null): PoolSummary {
     summary.volumes += spaces
     totalBytes += parseSizeToBytes(pool.storage_size) ?? 0
     usedBytes += parseSizeToBytes(pool.use_size) ?? 0
-    const level = lvmStatus(pool).level
-    if (level === 'warn' || level === 'error') summary.abnormal += 1
+    const capacity = lvmCapacity(pool)
+    if (lvmAbnormal(pool)) summary.abnormal += 1
+    if (isSpaceOver(undefined, capacity.ratio)) summary.capacityWarn += 1
   }
 
   summary.pools = summary.zfsCount + summary.lvmCount

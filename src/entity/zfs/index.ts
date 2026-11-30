@@ -13,7 +13,8 @@ export type PoolHealthState =
   | 'UNKNOWN'
 
 /** 池健康等级，后端统一计算的一眼结论 */
-export type HealthLevel = 'HEALTHY' | 'DEGRADED' | 'FAULTED' | 'UNKNOWN'
+/** 池健康等级：WARNING 仅表示容量水位等提示性异常，池仍可正常读写 */
+export type HealthLevel = 'HEALTHY' | 'WARNING' | 'DEGRADED' | 'FAULTED' | 'UNKNOWN'
 
 /** 单个VDEV设备状态 */
 export type VdevState =

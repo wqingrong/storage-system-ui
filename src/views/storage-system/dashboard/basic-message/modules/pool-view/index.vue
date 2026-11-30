@@ -156,9 +156,7 @@
       label: KIND_LABEL[kind],
       pools: items,
       totalText,
-      abnormal: items.filter(
-        (item) => item.status.level === 'warn' || item.status.level === 'error'
-      ).length
+      abnormal: items.filter((item) => item.abnormal).length
     })
 
     const zfsPools = pools.value.filter((pool) => pool.kind === 'ZFS')
@@ -220,7 +218,13 @@
         label: '异常',
         value: data.abnormal === 0 ? '0' : String(data.abnormal),
         unit: '个',
-        sub: data.abnormal === 0 ? '所有存储池运行正常' : '存在降级或故障，需处理',
+        // 容量超阈值只是警告，不能混进"异常"里，否则这个数字会长期亮着失去意义
+        sub:
+          data.abnormal > 0
+            ? '存在降级或故障，需处理'
+            : data.capacityWarn > 0
+              ? `无降级或故障，${data.capacityWarn} 个池容量告警`
+              : '所有存储池运行正常',
         tone: data.abnormal === 0 ? 'ok' : 'error'
       }
     ]

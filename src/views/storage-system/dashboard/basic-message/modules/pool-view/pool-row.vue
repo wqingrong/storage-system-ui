@@ -16,6 +16,10 @@
           <div class="pr-name-line">
             <span class="pr-name" :title="pool.name">{{ pool.name }}</span>
             <span class="pr-status" :class="pool.status.level">{{ pool.status.text }}</span>
+            <!-- 并列维度（如容量水位）：主状态只表达最严重的问题，容量单独挂一枚标记 -->
+            <span v-if="pool.status.tag" class="pr-tag" :class="pool.status.tag.level">
+              {{ pool.status.tag.text }}
+            </span>
           </div>
           <p class="pr-sub" :title="pool.subtitle">{{ pool.subtitle }}</p>
         </div>
@@ -259,6 +263,29 @@
   .pr-status.idle {
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color-light);
+  }
+
+  /* 并列标记：描边样式，与实心主状态区分层级，避免两个胶囊抢注意力 */
+  .pr-tag {
+    flex-shrink: 0;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 15px;
+    border: 1px solid;
+    border-radius: 999px;
+  }
+
+  .pr-tag.warn {
+    color: #b9761a;
+    border-color: rgb(230 162 60 / 55%);
+    background: rgb(230 162 60 / 8%);
+  }
+
+  .pr-tag.error {
+    color: #d94444;
+    border-color: rgb(245 108 108 / 55%);
+    background: rgb(245 108 108 / 8%);
   }
 
   .pr-sub {
