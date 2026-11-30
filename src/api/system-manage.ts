@@ -187,6 +187,14 @@ export function fetchCreateZPool(data: Disk.Device.PoolCreateParams) {
   })
 }
 
+// 修改 ZFS 池的容量告警阈值，space_warn_pct 传 0 表示跟随系统默认
+export function fetchUpdateZPoolAlert(data: { pool_name: string; space_warn_pct: number }) {
+  return request.post<{ space_warn_pct: number; updated_at?: string }>({
+    url: 'zfs/updatePoolAlert',
+    data
+  })
+}
+
 export function fetchCreateZfsDataSet(data: any) {
   return request.post<Disk.Device.PoolConfigInfo>({
     url: 'zfs/createZfsDataSet',

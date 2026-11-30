@@ -51,8 +51,13 @@ function spaceTag(over: boolean, ratio: number): StatusTag | undefined {
 }
 
 /** 空间是否超阈值：后端标记优先，缺标记时按使用率兜底 */
-function isSpaceOver(flag: boolean | undefined, ratio: number): boolean {
-  return Boolean(flag) || ratio >= SPACE_WARN_PCT
+function isSpaceOver(flag: boolean | undefined, ratio: number, limit = SPACE_WARN_PCT): boolean {
+  return Boolean(flag) || ratio >= limit
+}
+
+/** 本池生效的容量告警阈值：后端随池返回，老数据缺失时回落默认值 */
+function poolWarnPct(pool: ZFSPool): number {
+  return pool.space_warn_pct || SPACE_WARN_PCT
 }
 
 /** 判定为异常的 zpool 原始状态：池不可用或已降级 */
@@ -201,7 +206,10 @@ function zfsStatus(pool: ZFSPool, ratio: number): StatusInfo {
   const fromLevel = pool.health?.level ? ZFS_LEVEL[pool.health.level] : undefined
   const info = fromLevel ?? ZFS_STATE[pool.health_state] ?? { level: 'idle', text: '未知' }
   const flags = pool.health?.flags ?? pool.abnormal_flags
-  return { ...info, tag: spaceTag(isSpaceOver(flags?.pool_space_critical, ratio), ratio) }
+  return {
+    ...info,
+    tag: spaceTag(isSpaceOver(flags?.pool_space_critical, ratio, poolWarnPct(pool)), ratio)
+  }
 }
 
 function zfsCapacity(pool: ZFSPool): CapacityVM {
@@ -265,9 +273,10 @@ function zfsAlerts(pool: ZFSPool, ratio: number): AlertVM[] {
     push(level, `${problem.device}：${problem.message || problem.issue_type}`)
   }
 
-  // 容量水位只是提示，不是故障：超过阈值统一用 warn，不用 error
-  if (flags?.pool_space_critical || ratio >= SPACE_WARN_PCT) {
-    push('warn', `空间使用率 ${ratio}%，已超过 ${SPACE_WARN_PCT}% 阈值`)
+  // 容量水位只是提示，不是故障：超过该池的阈值统一用 warn，不用 error
+  const warnPct = poolWarnPct(pool)
+  if (isSpaceOver(flags?.pool_space_critical, ratio, warnPct)) {
+    push('warn', `空间使用率 ${ratio}%，已超过 ${warnPct}% 阈值`)
   } else if (ratio >= 90) {
     push('warn', `空间使用率 ${ratio}%，建议扩容`)
   }
@@ -541,7 +550,7 @@ export function summarizeView(view?: PoolView | null): PoolSummary {
     if (zfsAbnormal(pool)) summary.abnormal += 1
     const ratio = pool.total_bytes > 0 ? clampRatio((pool.used_bytes / pool.total_bytes) * 100) : 0
     const flags = pool.health?.flags ?? pool.abnormal_flags
-    if (isSpaceOver(flags?.pool_space_critical, ratio)) summary.capacityWarn += 1
+    if (isSpaceOver(flags?.pool_space_critical, ratio, poolWarnPct(pool))) summary.capacityWarn += 1
   }
 
   for (const pool of view.vg_pools ?? []) {

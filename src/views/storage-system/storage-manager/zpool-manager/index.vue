@@ -175,6 +175,22 @@
                 <div v-else class="health-meta">
                   <span>上次校验: {{ formatTime(pool.last_scrub_complete) }}</span>
                 </div>
+
+                <!-- 容量告警阈值：只对该池生效，随创建参数存在存储池配置里 -->
+                <div class="alert-line">
+                  <span class="alert-line__label">容量告警阈值</span>
+                  <span class="alert-line__value">{{ getWarnPct(pool) }}%</span>
+                  <span class="alert-line__scope">{{
+                    pool.space_warn_follow_global ? '跟随默认' : '池级'
+                  }}</span>
+                  <ElButton
+                    link
+                    type="primary"
+                    class="alert-line__edit"
+                    @click="openParamDialog(pool)"
+                    >设置</ElButton
+                  >
+                </div>
               </div>
 
               <!-- 3.磁盘运行状态（分隔符分格在健康状态后面） -->
@@ -446,11 +462,93 @@
       :default-pool-name="createSpaceDefaultPoolName"
       @call-storage-method="handleCallStorageMethod"
     />
+
+    <!--
+      参数设置：池级参数的统一入口。
+      目前只有「告警设置」一组，后续其它池级参数（scrub 周期、慢 IO 阈值等）继续往这里加分组，
+      所以弹窗按分组组织，而不是给告警单独开一个弹窗。
+    -->
+    <el-dialog v-model="paramDialogVisible" title="参数设置" width="520px" append-to-body>
+      <div class="param-dialog">
+        <!-- 只读：先说清改的是哪个池、当前水位离阈值还有多远 -->
+        <section class="param-section">
+          <h4 class="param-section__title">存储池信息</h4>
+          <div class="param-info">
+            <div class="param-info__item">
+              <span class="param-info__label">存储池</span>
+              <span class="param-info__value" :title="paramForm.poolName">{{
+                paramForm.poolName
+              }}</span>
+            </div>
+            <div class="param-info__item">
+              <span class="param-info__label">总容量</span>
+              <span class="param-info__value">{{ formatBytes(paramForm.totalBytes) }}</span>
+            </div>
+            <div class="param-info__item">
+              <span class="param-info__label">已使用</span>
+              <span class="param-info__value">
+                {{ formatBytes(paramForm.usedBytes) }}
+                <em>{{ paramForm.usagePct }}%</em>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="param-section">
+          <div class="param-section__head">
+            <h4 class="param-section__title">告警设置</h4>
+            <label class="param-switch">
+              <span>跟随系统默认</span>
+              <el-switch v-model="paramForm.follow" size="small" />
+            </label>
+          </div>
+
+          <div class="param-field">
+            <div class="param-field__head">
+              <span class="param-field__label">容量告警阈值</span>
+              <span
+                class="param-field__value"
+                :class="{ 'is-over': paramForm.usagePct >= paramEffectivePct }"
+                >{{ paramEffectivePct }}<i>%</i></span
+              >
+            </div>
+            <div class="param-field__body" :class="{ 'is-off': paramForm.follow }">
+              <el-slider
+                v-model="paramSliderPct"
+                :min="MIN_SPACE_WARN_PCT"
+                :max="MAX_SPACE_WARN_PCT"
+                :disabled="paramForm.follow"
+                :show-tooltip="false"
+              />
+              <div class="param-field__scale">
+                <span>{{ MIN_SPACE_WARN_PCT }}%</span>
+                <span>建议 85 ~ 95%</span>
+                <span>{{ MAX_SPACE_WARN_PCT }}%</span>
+              </div>
+            </div>
+            <p class="param-field__hint">{{ paramHint }}</p>
+            <p class="param-field__note">超过阈值仅提示「警告」，不阻断写入。</p>
+          </div>
+        </section>
+      </div>
+
+      <template #footer>
+        <el-button @click="paramDialogVisible = false">取消</el-button>
+        <el-button
+          type="primary"
+          :disabled="!paramDirty"
+          :loading="paramSaving"
+          @click="saveParams"
+        >
+          保存
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { computed, nextTick, ref, watch } from 'vue'
+  import { computed, nextTick, reactive, ref, watch } from 'vue'
   import {
     fetchDestroyDataset,
     fetchDestroyZPool,
@@ -463,6 +561,7 @@
     fetchUnmountVolume,
     fetchZfsImportDisk
   } from '@/api/zfs-service'
+  import { fetchUpdateZPoolAlert } from '@/api/system-manage'
   import type { HealthLevel, PoolHealthState, VdevNode, ZFSDataSet, ZFSPool } from '@/entity/zfs'
   import type { MenuItemType } from '@/components/core/others/art-menu-right/index.vue'
   import ArtMenuRight from '@/components/core/others/art-menu-right/index.vue'
@@ -801,7 +900,12 @@
   }
 
   /** 容量水位阈值，与后端 poolSpaceWarnPct 保持一致 */
-  const SPACE_WARN_PCT = 95
+  const DEFAULT_SPACE_WARN_PCT = 95
+  const MIN_SPACE_WARN_PCT = 70
+  const MAX_SPACE_WARN_PCT = 99
+
+  /** 本池生效的阈值：后端已算好，缺失时回落默认值兼容老数据 */
+  const getWarnPct = (pool: ZFSPool): number => pool.space_warn_pct || DEFAULT_SPACE_WARN_PCT
 
   /** 空间使用率，保留一位小数；总容量未知时按 0 处理 */
   const spaceUsage = (pool: ZFSPool): number => {
@@ -817,7 +921,89 @@
   const spaceBadge = (pool: ZFSPool): number | null => {
     const flags = pool.health?.flags ?? pool.abnormal_flags
     const pct = spaceUsage(pool)
-    return flags?.pool_space_critical || pct >= SPACE_WARN_PCT ? pct : null
+    return flags?.pool_space_critical || pct >= getWarnPct(pool) ? pct : null
+  }
+
+  // ========== 参数设置：告警是其中一组，后续池级参数继续往这里加 ==========
+  const paramDialogVisible = ref(false)
+  const paramSaving = ref(false)
+  const paramForm = reactive({
+    poolName: '',
+    totalBytes: 0,
+    usedBytes: 0,
+    usagePct: 0,
+    /** 是否跟随系统默认阈值 */
+    follow: true,
+    /** 池级阈值，follow 为 true 时不参与提交 */
+    pct: DEFAULT_SPACE_WARN_PCT
+  })
+
+  /** 实际会提交的内容，也是"是否改过"的判断依据；跟随默认即 0，后端按默认值判定 */
+  const paramPayload = () => ({ space_warn_pct: paramForm.follow ? 0 : paramForm.pct })
+
+  /**
+   * 打开弹窗时记下提交语义的快照。
+   * 用序列化后的 payload 比对，而不是逐字段比：拖动过滑块又勾回「跟随默认」时，
+   * 提交结果其实与初始一致，此时保存按钮应保持不可点。
+   */
+  const paramSnapshot = ref('')
+
+  const paramDirty = computed(
+    () => paramSnapshot.value !== '' && paramSnapshot.value !== JSON.stringify(paramPayload())
+  )
+
+  /** 当前生效的阈值：跟随默认时用系统默认值 */
+  const paramEffectivePct = computed(() =>
+    paramForm.follow ? DEFAULT_SPACE_WARN_PCT : paramForm.pct
+  )
+
+  /**
+   * 滑块位置始终与上面显示的数值一致：跟随默认时停在 95% 上并禁用。
+   * 不会覆盖用户之前拖到的值，关闭跟随后滑块回到原位继续微调。
+   */
+  const paramSliderPct = computed({
+    get: () => paramEffectivePct.value,
+    set: (value: number) => {
+      paramForm.pct = value
+    }
+  })
+
+  /** 阈值与真实水位的关系，拖动时实时回答"保存后会发生什么" */
+  const paramHint = computed(() => {
+    const limit = paramEffectivePct.value
+    const usage = paramForm.usagePct
+    if (usage >= limit) {
+      return `当前使用率 ${usage}%，已超过阈值，保存后该池状态显示「警告」。`
+    }
+    return `当前使用率 ${usage}%，距阈值还有 ${(limit - usage).toFixed(1)} 个百分点。`
+  })
+
+  const openParamDialog = (pool: ZFSPool) => {
+    paramForm.poolName = pool.pool_name
+    paramForm.totalBytes = pool.total_bytes
+    paramForm.usedBytes = pool.used_bytes
+    paramForm.usagePct = spaceUsage(pool)
+    paramForm.follow = Boolean(pool.space_warn_follow_global)
+    // 跟随默认时也把滑块放到生效值上，关闭跟随后不用从边界重新拖
+    paramForm.pct = getWarnPct(pool)
+    paramSnapshot.value = JSON.stringify(paramPayload())
+    paramDialogVisible.value = true
+  }
+
+  const saveParams = async () => {
+    if (!paramDirty.value) return
+    paramSaving.value = true
+    try {
+      await fetchUpdateZPoolAlert({ pool_name: paramForm.poolName, ...paramPayload() })
+      ElMessage.success('参数已保存')
+      paramSnapshot.value = JSON.stringify(paramPayload())
+      paramDialogVisible.value = false
+      await refreshZpoolData()
+    } catch (err: any) {
+      ElMessage.error(err?.message || '保存失败')
+    } finally {
+      paramSaving.value = false
+    }
   }
 
   // ========== vdev树结构展示 ==========
@@ -1503,6 +1689,177 @@
     color: #b9761a;
     font-size: 11px;
     line-height: 15px;
+  }
+
+  /* 容量告警阈值：池级参数，与健康结论分开一行展示 */
+  .alert-line {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 12px;
+  }
+
+  .alert-line__label {
+    color: var(--el-text-color-secondary);
+  }
+
+  .alert-line__value {
+    color: var(--el-text-color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .alert-line__scope {
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color-light);
+    border-radius: 3px;
+  }
+
+  .alert-line__edit {
+    padding: 0;
+    margin-left: auto;
+    font-size: 12px;
+  }
+
+  /* ===== 参数设置弹窗：分组式，一组一个池级参数域 ===== */
+  .param-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .param-section + .param-section {
+    padding-top: 18px;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+
+  .param-section__head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .param-section__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  /* 只读池信息：三列，标签在上、值在下 */
+  .param-info {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+  }
+
+  .param-info__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .param-info__label {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .param-info__value {
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--el-text-color-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    em {
+      margin-left: 3px;
+      font-style: normal;
+      color: var(--el-text-color-secondary);
+    }
+  }
+
+  /* 「跟随系统默认」：说明文字在左，开关在右 */
+  .param-switch {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    cursor: pointer;
+  }
+
+  .param-field {
+    margin-top: 14px;
+  }
+
+  .param-field__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+
+  .param-field__label {
+    font-size: 13px;
+    color: var(--el-text-color-regular);
+  }
+
+  .param-field__value {
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--el-color-primary);
+
+    i {
+      margin-left: 1px;
+      font-size: 12px;
+      font-style: normal;
+      font-weight: 400;
+    }
+
+    /* 现值已越过生效阈值：数值本身变色，避免用户以为"还没超" */
+    &.is-over {
+      color: var(--el-color-warning);
+    }
+  }
+
+  .param-field__body {
+    transition: opacity 0.2s;
+
+    &.is-off {
+      opacity: 0.45;
+    }
+  }
+
+  .param-field__scale {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -2px;
+    font-size: 11px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  .param-field__hint {
+    padding: 8px 10px;
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--el-text-color-regular);
+    background: var(--el-fill-color-lighter);
+    border-radius: 6px;
+  }
+
+  /* 固定规则说明：不带底色，避免与上面的实时状态混成两条提示 */
+  .param-field__note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--el-text-color-secondary);
   }
 
   .health-meta {

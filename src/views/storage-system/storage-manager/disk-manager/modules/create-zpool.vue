@@ -32,6 +32,32 @@
               style="width: 300px"
             />
           </el-form-item>
+
+          <el-form-item label="容量告警阈值:" label-position="left" label-width="200px">
+            <div class="warn-field" :class="{ 'is-follow': followGlobal }">
+              <div class="warn-field__row">
+                <el-slider
+                  v-model="warnSliderPct"
+                  class="warn-field__slider"
+                  :min="MIN_SPACE_WARN_PCT"
+                  :max="MAX_SPACE_WARN_PCT"
+                  :disabled="followGlobal"
+                  :show-tooltip="false"
+                />
+                <span class="warn-field__value">{{ warnSliderPct }}<i>%</i></span>
+              </div>
+              <div class="warn-field__foot">
+                <span class="warn-field__scale"
+                  >{{ MIN_SPACE_WARN_PCT }}% ~ {{ MAX_SPACE_WARN_PCT }}%</span
+                >
+                <label class="warn-field__follow">
+                  <span>跟随默认 {{ DEFAULT_SPACE_WARN_PCT }}%</span>
+                  <el-switch v-model="followGlobal" size="small" @change="handleFollowChange" />
+                </label>
+              </div>
+              <p class="warn-field__hint">超过该值显示「警告」，不阻断写入。</p>
+            </div>
+          </el-form-item>
         </el-form>
       </div>
     </div>
@@ -117,6 +143,17 @@
           <div class="form-item">
             <div style="width: 50%">预计容量</div>
             <div style="width: 50%"> 待定 </div>
+          </div>
+          <el-divider />
+        </div>
+        <div>
+          <div class="form-item">
+            <div style="width: 50%">容量告警阈值</div>
+            <div style="width: 50%">{{
+              followGlobal
+                ? `跟随系统默认（${DEFAULT_SPACE_WARN_PCT}%）`
+                : `${createZPoolFormData.space_warn_pct}%`
+            }}</div>
           </div>
           <el-divider />
         </div>
@@ -238,8 +275,37 @@
     disk_device_list: [],
     spare_device_list: [],
     storage_pool_desc: '',
-    chunk_size: '64k'
+    chunk_size: '64k',
+    space_warn_pct: 90
   })
+
+  // 容量告警阈值的取值区间，与后端 entity.Min/MaxZFSSpaceWarnPct 保持一致
+  const DEFAULT_SPACE_WARN_PCT = 95
+  const MIN_SPACE_WARN_PCT = 70
+  const MAX_SPACE_WARN_PCT = 99
+
+  /**
+   * 是否跟随系统默认阈值。
+   * 默认开启：大多数场景不需要单独设定，避免创建时被迫做一次无关决策；
+   * 关闭才提交池级的 space_warn_pct。
+   */
+  const followGlobal = ref(true)
+
+  /**
+   * 滑块展示值。跟随默认时滑块停在系统默认值上并禁用，
+   * 让"当前生效的是 95%"这件事直接看得见，而不是显示用户上一次拖到的位置。
+   */
+  const warnSliderPct = computed({
+    get: () => (followGlobal.value ? DEFAULT_SPACE_WARN_PCT : createZPoolFormData.space_warn_pct),
+    set: (value: number) => {
+      createZPoolFormData.space_warn_pct = value
+    }
+  })
+
+  /** 关闭跟随时从默认值开始调，避免滑块从上一个残留位置跳变 */
+  const handleFollowChange = (follow: boolean | string | number) => {
+    if (!follow) createZPoolFormData.space_warn_pct = DEFAULT_SPACE_WARN_PCT
+  }
 
   // 创建成功的返回值
   const createZPoolSuccessResponse = ref<Disk.Device.PoolConfigInfo>()
@@ -381,6 +447,8 @@
     createZPoolFormData.disk_device_list = []
     createZPoolFormData.storage_pool_desc = ''
     createZPoolFormData.chunk_size = '64k'
+    createZPoolFormData.space_warn_pct = 90
+    followGlobal.value = true
   }
 
   onMounted(() => {
@@ -399,7 +467,9 @@
     if (currentStep.value === 1) {
       autoSelectDisks()
       // 保证磁盘数量至少大于等于选中的等级至少需要的数量
-      return !(createZPoolFormData.disk_device_list.length >= disk_number(createZPoolFormData.grade))
+      return !(
+        createZPoolFormData.disk_device_list.length >= disk_number(createZPoolFormData.grade)
+      )
     }
     return false
   })
@@ -417,7 +487,12 @@
   }
 
   const submitStoragePoolFormData = () => {
-    fetchCreateZPool(createZPoolFormData).then((res) => {
+    // 跟随默认时提交 0，后端按系统默认阈值判定；不传不等于 0，必须显式给值
+    const payload: Disk.Device.PoolCreateParams = {
+      ...createZPoolFormData,
+      space_warn_pct: followGlobal.value ? 0 : createZPoolFormData.space_warn_pct
+    }
+    fetchCreateZPool(payload).then((res) => {
       createZPoolSuccessResponse.value = res
       currentStep.value++
     })
@@ -450,5 +525,74 @@
 
   .el-divider--horizontal {
     margin: 10px 0 !important;
+  }
+
+  /* 容量告警阈值：数值贴滑块右端，底部一行放区间与「跟随默认」开关 */
+  .warn-field {
+    width: 300px;
+  }
+
+  .warn-field__row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .warn-field__slider {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .warn-field__value {
+    flex: none;
+    width: 42px;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--el-color-primary);
+    text-align: right;
+
+    i {
+      margin-left: 1px;
+      font-size: 11px;
+      font-style: normal;
+      font-weight: 400;
+    }
+  }
+
+  .warn-field__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: -4px;
+  }
+
+  .warn-field__scale {
+    font-size: 11px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  .warn-field__follow {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    cursor: pointer;
+
+    .el-switch {
+      height: 16px;
+    }
+  }
+
+  .warn-field.is-follow .warn-field__value {
+    color: var(--el-text-color-secondary);
+  }
+
+  .warn-field__hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
   }
 </style>

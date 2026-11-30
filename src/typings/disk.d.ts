@@ -52,6 +52,8 @@ declare namespace Disk {
       spare_device_list: Device.DeviceMessage[] // 热备盘磁盘列表
       storage_pool_desc: string
       chunk_size: string
+      // ZFS 池的容量告警阈值(70~99)，0 表示跟随系统默认(95%)；LVM 池忽略
+      space_warn_pct: number
     }
 
     // raid阵列信息(对应后端 entity.RaidInfo)
@@ -74,6 +76,12 @@ declare namespace Disk {
       pool_name: string
       vg_name: string
       storage_pool_desc: string
+      /** ZFS 池专有参数，LVM 池没有这一段 */
+      zfs_config?: {
+        /** 容量告警阈值(70~99)，0 表示跟随系统默认 */
+        space_warn_pct: number
+        updated_at?: string
+      }
     }
 
     interface RaidDetailInfo {

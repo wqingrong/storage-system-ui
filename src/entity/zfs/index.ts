@@ -221,6 +221,10 @@ export interface ZFSPool {
   used_bytes: number
   /** 剩余容量(字节) */
   free_bytes: number
+  /** 本池生效的容量告警阈值(70~99)，未配置时为系统默认值 */
+  space_warn_pct: number
+  /** true 表示该池没有单独配置阈值，跟随系统默认 */
+  space_warn_follow_global: boolean
   /** vdev树根节点 */
   root_vdev: VdevNode | null
   /** 健康报告，驱动刷新时统一计算 */
