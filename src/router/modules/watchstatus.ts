@@ -44,7 +44,7 @@ export const watchStatusRoutes: AppRouteRecord = {
       name: 'watchProcess',
       component: '/storage-system/watch-status/watch-progress',
       meta: {
-        title: '进程监控',
+        title: '进程/端口监控',
         keepAlive: false
       }
     },
