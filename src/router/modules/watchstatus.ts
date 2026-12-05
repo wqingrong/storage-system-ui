@@ -11,6 +11,16 @@ export const watchStatusRoutes: AppRouteRecord = {
   },
   children: [
     {
+      // 告警中心放在监控状态第一位：异常首先看这里，再往下才是性能类监控
+      path: 'alert-center',
+      name: 'AlertCenter',
+      component: '/storage-system/alert-center',
+      meta: {
+        title: '告警中心',
+        keepAlive: false
+      }
+    },
+    {
       //  全部的监控状态
       path: 'watch-network',
       name: 'WatchNetwork',

@@ -68,7 +68,9 @@
         <div class="btn-box notice-btn" v-if="shouldShowNotification" @click="visibleNotice">
           <div class="btn notice-button">
             <i class="iconfont-sys notice-btn">&#xe6c2;</i>
-            <span class="count notice-btn"></span>
+            <span v-if="alertStore.unread > 0" class="count notice-btn">
+              {{ alertStore.unread > 99 ? '99+' : alertStore.unread }}
+            </span>
           </div>
         </div>
 
@@ -138,6 +140,7 @@
   import { useI18n } from 'vue-i18n'
   import { fetchLogout } from '@/api/auth'
   import { websocketStore } from '@/store/modules/websocket'
+  import { useAlertStore } from '@/store/modules/alert'
   const wsStore = websocketStore()
   const { disconnect } = wsStore.getWS()
   defineOptions({ name: 'ArtHeaderBar' })
@@ -152,6 +155,7 @@
   const settingStore = useSettingStore()
   const userStore = useUserStore()
   const menuStore = useMenuStore()
+  const alertStore = useAlertStore()
 
   // 顶部栏功能配置
   const {
@@ -184,6 +188,9 @@
 
   onMounted(() => {
     document.addEventListener('click', bodyCloseNotice)
+    // 未读角标与实时推送在顶栏统一绑定，全局只此一处：
+    // 放在告警面板里的话，面板没展开就收不到推送，角标会一直停在旧值上
+    alertStore.bindSse()
   })
 
   onUnmounted(() => {

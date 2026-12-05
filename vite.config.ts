@@ -33,6 +33,10 @@ export default ({ mode }: { mode: string }) => {
     server: {
       port: Number(VITE_PORT),
       proxy: {
+        '/alert': {
+          target: `http://${VITE_SERVER_IP}:9090`,
+          changeOrigin: true
+        },
         '/api': {
           target: VITE_API_PROXY_URL,
           changeOrigin: true

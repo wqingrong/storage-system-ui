@@ -5,6 +5,7 @@
         <!--        <ElButton>状态信息</ElButton>-->
         <ElButton @click="handleCreateStoragePool">创建存储池</ElButton>
         <ElButton @click="handleCreateStorageSpace">创建存储空间</ElButton>
+        <ElButton @click="statusPolicyVisible = true">状态管理</ElButton>
       </ElSpace>
     </div>
     <!--    存储空间详细信息显示-->
@@ -17,6 +18,8 @@
     />
     <!--    创建存储池弹窗（与磁盘管理页共用同一套选盘/RAID 流程）-->
     <CreateStoragePoll v-model:visible="createStoragePoolDialogVisible" />
+    <!--    状态管理：LVM 各状态的告警等级配置，改动即时生效 -->
+    <StatusPolicyDialog v-model:visible="statusPolicyVisible" domain="lvm" />
   </div>
 </template>
 
@@ -24,7 +27,10 @@
   import StorageSpace from './modules/storage-space.vue'
   import CreateStorageSpace from '@views/storage-system/storage-manager/storage-space/modules/create-storage-space.vue'
   import CreateStoragePoll from '@views/storage-system/storage-manager/disk-manager/modules/create-storage-poll.vue'
+  import StatusPolicyDialog from '@/components/custom/status-policy-dialog/index.vue'
   defineOptions({ name: 'StorageSpace' })
+  // LVM 状态管理弹窗
+  const statusPolicyVisible = ref(false)
   const createStorageSpaceDialogVisible = ref(false)
   // 打开弹窗时默认选中的存储池（为空则选列表第一个）
   const createSpaceDefaultPoolName = ref('')

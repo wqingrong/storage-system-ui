@@ -31,6 +31,20 @@ class SSEManager {
     return this
   }
 
+  /**
+   * 确保连接已存在，已连接（或正在连接）时不做任何事。
+   *
+   * init() 会 close()，而 close() 会清空全部 listeners。
+   * 顶栏这类"重新挂载就会调用一次"的场景必须用这个方法：
+   * 用 init() 会把文件删除、硬盘格式化等正在进行的任务订阅一起清掉。
+   */
+  public ensureInit(): SSEManager {
+    if (this.es) {
+      return this
+    }
+    return this.init()
+  }
+
   // 创建连接
   private createConnection(accessToken: string): void {
     this.baseUrl = `/sse/sse?token=${accessToken}`

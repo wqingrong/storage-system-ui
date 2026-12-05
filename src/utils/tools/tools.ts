@@ -1,5 +1,4 @@
 import { PoolStatus } from '@/enums/appEnum'
-import { NoticeType } from '@utils/global_entity'
 
 /**
  * 深度对比两个对象的所有字段值是否完全相同（支持嵌套/数组/特殊值）
@@ -197,18 +196,4 @@ export function kbConvertAdapter(kb_number: number): string {
 
   // 保留 2 位小数 + 单位
   return `${value.toFixed(2)} ${units[unitIndex]}`
-}
-
-// 匹配消息等级
-export function convertSysNotifyGrad(notifyType: number): NoticeType {
-  if (notifyType === 1) {
-    return 'error'
-  } else if (notifyType === 2) {
-    return 'warning'
-  } else if (notifyType === 3) {
-    return 'notice'
-  } else if (notifyType === 4) {
-    return 'success'
-  }
-  return 'unknown'
 }

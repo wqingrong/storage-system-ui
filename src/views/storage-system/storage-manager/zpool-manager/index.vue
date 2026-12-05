@@ -11,6 +11,7 @@
           <ElIcon><Plus /></ElIcon>
           创建存储空间
         </ElButton>
+        <ElButton @click="statusPolicyVisible = true">状态管理</ElButton>
         <ElButton :icon="Refresh" :loading="loading" @click="refreshZpoolData">刷新</ElButton>
       </ElSpace>
     </div>
@@ -462,6 +463,8 @@
       :default-pool-name="createSpaceDefaultPoolName"
       @call-storage-method="handleCallStorageMethod"
     />
+    <!-- 状态管理：ZFS 各状态的告警等级配置，改动即时生效 -->
+    <StatusPolicyDialog v-model:visible="statusPolicyVisible" domain="zfs" />
 
     <!--
       参数设置：池级参数的统一入口。
@@ -573,8 +576,12 @@
   import CreateZPool from '@views/storage-system/storage-manager/disk-manager/modules/create-zpool.vue'
   import CreateZfsStorageSpace from './modules/create-zfs-storage-space.vue'
   import DiskSelectedDialog from '@views/storage-system/storage-manager/storage-space/modules/disk-selected-dialog.vue'
+  import StatusPolicyDialog from '@/components/custom/status-policy-dialog/index.vue'
 
   defineOptions({ name: 'ZpoolManager' })
+
+  // ZFS 状态管理弹窗显隐：改各状态的告警等级，即时生效
+  const statusPolicyVisible = ref(false)
 
   // ZFS存储池列表(来自 /zfs/getZPoolMap)
   const zpoolList = ref<ZFSPool[]>([])
