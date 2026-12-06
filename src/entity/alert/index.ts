@@ -173,6 +173,20 @@ export interface AlertListResult {
   page_size: number
 }
 
+/**
+ * 告警闭环概览。
+ *
+ * 和"未读数"是两个维度：已读只说明有人点开看过，不代表问题解决了。
+ * 一条降级告警可能被读了很多次却一直没换盘，stale 就是专门盯这种情况的。
+ */
+export interface AlertSummary {
+  open: number
+  acked: number
+  stale: number
+  resolved_24h: number
+  unread: number
+}
+
 export interface AlertEventListResult {
   records: AlertEvent[]
   total: number

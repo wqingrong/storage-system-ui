@@ -60,14 +60,32 @@
             <span class="ad-grid__label">最近发现</span>
             <span class="ad-grid__value">{{ formatAlertTime(alert.last_seen_at) }}</span>
           </div>
+          <!-- 持续时长放在关键信息里，而不是埋在流水里：它是判断"处理完了没有"的首要依据 -->
           <div class="ad-grid__item">
-            <span class="ad-grid__label">已读</span>
-            <span class="ad-grid__value">{{ alert.is_read ? '已读' : '未读' }}</span>
+            <span class="ad-grid__label">持续时长</span>
+            <span class="ad-grid__value" :class="{ 'is-stale': stale }">
+              {{
+                durationText(
+                  alert.first_seen_at,
+                  alert.status === 'RESOLVED' ? alert.resolved_at : ''
+                )
+              }}
+            </span>
           </div>
-          <div class="ad-grid__item">
+          <div v-if="alert.status === 'RESOLVED'" class="ad-grid__item">
+            <span class="ad-grid__label">恢复时间</span>
+            <span class="ad-grid__value">{{ formatAlertTime(alert.resolved_at) }}</span>
+          </div>
+          <div v-else class="ad-grid__item">
             <span class="ad-grid__label">下次提醒</span>
             <span class="ad-grid__value">{{ alert.next_notify_at || '不再提醒' }}</span>
           </div>
+        </div>
+
+        <!-- 长时间未处理：单独顶一条横幅，避免运维只在列表里扫一眼就过去 -->
+        <div v-if="stale" class="ad-stale-banner">
+          <i class="iconfont-sys">&#xe857;</i>
+          该异常已持续超过 24 小时仍未恢复，请确认是处理中、还是被漏掉了。
         </div>
 
         <!-- 详细说明 -->
@@ -126,7 +144,7 @@
   import { ackAlert, fetchAlertDetail, markAlertsRead } from '@/api/alert-manager'
   import { ALERT_LEVEL_META, type AlertEvent, type AlertRecord } from '@/entity/alert'
   import { useAlertStore } from '@/store/modules/alert'
-  import { formatAlertTime, poolTypeText } from '@/utils/tools'
+  import { formatAlertTime, poolTypeText, durationText, isStaleAlert } from '@/utils/tools'
 
   interface Props {
     modelValue: boolean
@@ -168,15 +186,20 @@
   const statusText = computed(() => {
     switch (alert.value?.status) {
       case 'OPEN':
-        return '未恢复'
+        return '未处理'
       case 'ACKED':
-        return '已确认'
+        return '处理中'
       case 'RESOLVED':
         return '已恢复'
       default:
         return '—'
     }
   })
+
+  /** 超过 24 小时仍未恢复：详情里单独提示，避免被当成"还在处理" */
+  const stale = computed(() =>
+    alert.value ? isStaleAlert(alert.value.first_seen_at, alert.value.status) : false
+  )
 
   const statusChip = computed(() => {
     switch (alert.value?.status) {
@@ -346,7 +369,25 @@
         font-size: 12px;
         color: var(--art-gray-600);
       }
+
+      &.is-stale {
+        font-weight: 600;
+        color: var(--el-color-danger);
+      }
     }
+  }
+
+  .ad-stale-banner {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 12px;
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--el-color-danger);
+    background-color: rgb(245 108 108 / 10%);
+    border-radius: calc(var(--custom-radius) / 2 + 2px);
   }
 
   .ad-arrow {

@@ -7,6 +7,32 @@
 -->
 <template>
   <div class="list-panel">
+    <!--
+      闭环概览：直接回答"还有多少异常没处理完"。
+      未读数只说明有没有点开看过，这里才是"处理完了没有"。
+    -->
+    <div class="stat-bar">
+      <div class="stat" :class="{ 'is-danger': summary.stale > 0 }">
+        <span class="stat__num">{{ summary.open }}</span>
+        <span class="stat__label">未处理</span>
+      </div>
+      <div class="stat">
+        <span class="stat__num">{{ summary.acked }}</span>
+        <span class="stat__label">处理中</span>
+      </div>
+      <div class="stat" :class="{ 'is-danger': summary.stale > 0 }">
+        <span class="stat__num">{{ summary.stale }}</span>
+        <span class="stat__label">超 24 小时未处理</span>
+      </div>
+      <div class="stat">
+        <span class="stat__num">{{ summary.resolved_24h }}</span>
+        <span class="stat__label">24 小时内已恢复</span>
+      </div>
+      <p v-if="summary.stale > 0" class="stat-bar__tip">
+        有 {{ summary.stale }} 个异常超过一天仍未恢复，请确认是处理中、还是被漏掉了
+      </p>
+    </div>
+
     <!-- 筛选条 -->
     <div class="filter-bar">
       <div class="filter-bar__left">
@@ -28,8 +54,8 @@
 
         <ElSelect v-model="filter.status" size="small" class="f-item" @change="handleSearch">
           <ElOption label="全部状态" value="" />
-          <ElOption label="未恢复" value="OPEN" />
-          <ElOption label="已确认" value="ACKED" />
+          <ElOption label="未处理" value="OPEN" />
+          <ElOption label="处理中" value="ACKED" />
           <ElOption label="已恢复" value="RESOLVED" />
         </ElSelect>
 
@@ -57,6 +83,17 @@
         <ElButton size="small" :disabled="!alertStore.unread" @click="handleReadAll">
           全部已读
         </ElButton>
+        <ElButton
+          size="small"
+          type="danger"
+          plain
+          :loading="deleting"
+          :disabled="selectedIds.length === 0"
+          @click="handleDeleteSelected"
+        >
+          删除{{ selectedIds.length ? ` (${selectedIds.length})` : '' }}
+        </ElButton>
+        <ElButton size="small" @click="handleClearResolved">清理已恢复</ElButton>
         <ElButton size="small" :loading="scanning" @click="handleScan">立即巡检</ElButton>
       </div>
     </div>
@@ -69,8 +106,12 @@
       class="alert-table"
       row-key="id"
       :row-class-name="rowClassName"
+      @selection-change="handleSelectionChange"
       @row-click="handleRowClick"
     >
+      <!-- 多选只服务于"批量删除"，不做其它批量动作 -->
+      <ElTableColumn type="selection" width="42" />
+
       <ElTableColumn label="级别" width="88">
         <template #default="{ row }">
           <span class="lv-chip" :style="levelChip(row.level)">{{ levelText(row.level) }}</span>
@@ -96,7 +137,7 @@
         </template>
       </ElTableColumn>
 
-      <ElTableColumn label="状态" width="96">
+      <ElTableColumn label="状态" width="88">
         <template #default="{ row }">
           <span class="status-chip" :style="statusChip(row.status)">{{
             statusText(row.status)
@@ -104,19 +145,44 @@
         </template>
       </ElTableColumn>
 
-      <ElTableColumn label="最近发现" width="120">
+      <!--
+        持续时长是这张表里最重要的信息：它直接回答"这个问题处理完了没有"。
+        未恢复且超过 24 小时标红，把"一直没人管"的告警顶到明面上。
+      -->
+      <ElTableColumn label="持续" width="112">
+        <template #default="{ row }">
+          <div class="cell-duration">
+            <span
+              class="cell-duration__value"
+              :class="{ 'is-stale': isStaleAlert(row.first_seen_at, row.status) }"
+            >
+              {{
+                durationText(
+                  row.first_seen_at,
+                  row.status === 'RESOLVED' ? row.resolved_at : ''
+                )
+              }}
+            </span>
+            <span v-if="isStaleAlert(row.first_seen_at, row.status)" class="cell-duration__tag">
+              未处理
+            </span>
+          </div>
+        </template>
+      </ElTableColumn>
+
+      <ElTableColumn label="最近发现" width="112">
         <template #default="{ row }">
           <span class="cell-time">{{ fromNowText(row.last_seen_at) }}</span>
         </template>
       </ElTableColumn>
 
-      <ElTableColumn label="已推送" width="82" align="center">
+      <ElTableColumn label="已推送" width="76" align="center">
         <template #default="{ row }">
           <span class="cell-notify">{{ row.notify_count }} 次</span>
         </template>
       </ElTableColumn>
 
-      <ElTableColumn label="操作" width="132" fixed="right">
+      <ElTableColumn label="操作" width="176" fixed="right">
         <template #default="{ row }">
           <ElButton link type="primary" size="small" @click.stop="openDetail(row)">详情</ElButton>
           <ElButton
@@ -130,6 +196,9 @@
           </ElButton>
           <ElButton v-if="!row.is_read" link size="small" @click.stop="handleRead(row)">
             标已读
+          </ElButton>
+          <ElButton link type="danger" size="small" @click.stop="handleDeleteRow(row)">
+            删除
           </ElButton>
         </template>
       </ElTableColumn>
@@ -162,18 +231,25 @@
 </template>
 
 <script setup lang="ts">
-  import { onMounted, reactive, ref, watch } from 'vue'
+  import { computed, onMounted, reactive, ref, watch } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     ackAlert,
+    clearResolvedAlerts,
+    deleteAlerts,
     fetchAlerts,
+    fetchAlertSummary,
     markAllAlertsRead,
     markAlertsRead,
     triggerPoolScan
   } from '@/api/alert-manager'
-  import { ALERT_LEVEL_META, type AlertRecord } from '@/entity/alert'
+  import {
+    ALERT_LEVEL_META,
+    type AlertRecord,
+    type AlertSummary
+  } from '@/entity/alert'
   import { useAlertStore } from '@/store/modules/alert'
-  import { fromNowText, poolTypeText } from '@/utils/tools'
+  import { fromNowText, poolTypeText, durationText, isStaleAlert } from '@/utils/tools'
   import AlertDetailDrawer from './alert-detail-drawer.vue'
 
   interface Props {
@@ -192,6 +268,9 @@
   const page = ref(1)
   const pageSize = ref(20)
 
+  /** 闭环概览，与列表分开取：它统计的是全量告警，不随筛选条件变化 */
+  const summary = ref<AlertSummary>({ open: 0, acked: 0, stale: 0, resolved_24h: 0, unread: 0 })
+
   const filter = reactive({
     domain: '',
     level: '',
@@ -203,6 +282,11 @@
 
   const drawerVisible = ref(false)
   const currentId = ref(0)
+
+  /** 勾选行，只服务于批量删除 */
+  const selectedRows = ref<AlertRecord[]>([])
+  const selectedIds = computed(() => selectedRows.value.map((r) => r.id))
+  const deleting = ref(false)
 
   // ---------- 展示映射 ----------
   const levelText = (level: AlertRecord['level']) => ALERT_LEVEL_META[level]?.label ?? level
@@ -225,12 +309,18 @@
     backgroundColor: LEVEL_BG[level] ?? 'transparent'
   })
 
+  /**
+   * 状态文案。
+   *
+   * 操作类事件（踢盘/引入）后端也落 RESOLVED，但它描述的是"动作做完了"，
+   * 不是"故障恢复了"，直接显示「已恢复」会让人误以为之前出过问题。
+   */
   const statusText = (status: string) => {
     switch (status) {
       case 'OPEN':
-        return '未恢复'
+        return '未处理'
       case 'ACKED':
-        return '已确认'
+        return '处理中'
       case 'RESOLVED':
         return '已恢复'
       default:
@@ -284,6 +374,19 @@
     } finally {
       loading.value = false
     }
+    loadSummary()
+  }
+
+  /** 概览统计单独拉：失败不影响列表展示 */
+  const loadSummary = async () => {
+    try {
+      const res = await fetchAlertSummary()
+      if (res) {
+        summary.value = res
+      }
+    } catch {
+      // 统计失败只影响顶部数字，不打扰用户
+    }
   }
 
   const handleSearch = () => {
@@ -312,8 +415,101 @@
     drawerVisible.value = true
   }
 
-  const handleRowClick = (row: AlertRecord) => {
+  /** 点行打开详情；点勾选框不打开（selection 单元格的点击也会冒泡成 row-click） */
+  const handleRowClick = (row: AlertRecord, column?: { type?: string }) => {
+    if (column?.type === 'selection') {
+      return
+    }
     openDetail(row)
+  }
+
+  const handleSelectionChange = (list: AlertRecord[]) => {
+    selectedRows.value = list
+  }
+
+  /**
+   * 删除确认。
+   *
+   * 未恢复的告警删掉并不等于问题解决了：巡检下一轮照样检出、照样再推一次。
+   * 这层后果必须写进确认框，否则用户会以为删完就清静了。
+   */
+  const confirmDelete = async (targets: AlertRecord[]): Promise<boolean> => {
+    const unresolved = targets.filter((t) => t.status !== 'RESOLVED').length
+    const head = `删除 ${targets.length} 条告警记录？此操作不可恢复，状态流水仍会保留。`
+    const tail =
+      unresolved > 0
+        ? `其中 ${unresolved} 条尚未恢复：异常仍然存在，下一轮巡检（约 5 分钟内）会重新生成告警并再次推送。` +
+          `如果只是想停止重复提醒，请用「确认」。`
+        : ''
+    try {
+      await ElMessageBox.confirm(tail ? `${head}\n${tail}` : head, '删除告警', {
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        confirmButtonClass: 'el-button--danger',
+        customClass: 'pool-alert-delete-confirm'
+      })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const doDelete = async (targets: AlertRecord[]) => {
+    if (targets.length === 0) {
+      return
+    }
+    if (!(await confirmDelete(targets))) {
+      return
+    }
+    deleting.value = true
+    try {
+      const res = await deleteAlerts(targets.map((t) => t.id))
+      ElMessage.success(`已删除 ${res?.deleted ?? targets.length} 条告警`)
+      // 整页删空时往前退一页，否则会停在空白页上
+      if (targets.length >= rows.value.length && page.value > 1) {
+        page.value -= 1
+      }
+      selectedRows.value = []
+      loadList()
+      alertStore.refreshUnread(true)
+      emit('read-changed')
+    } catch {
+      // http 层已提示
+    } finally {
+      deleting.value = false
+    }
+  }
+
+  const handleDeleteRow = (row: AlertRecord) => doDelete([row])
+
+  const handleDeleteSelected = () => doDelete(selectedRows.value)
+
+  /** 批量清理已恢复的：未恢复的是待办事项，不能一起带走 */
+  const handleClearResolved = async () => {
+    try {
+      await ElMessageBox.confirm(
+        '清空所有「已恢复」的告警记录？\n未处理、处理中的告警不受影响，状态流水同样保留。',
+        '清理已恢复',
+        {
+          confirmButtonText: '清理',
+          cancelButtonText: '取消',
+          confirmButtonClass: 'el-button--danger',
+          customClass: 'pool-alert-delete-confirm'
+        }
+      )
+    } catch {
+      return
+    }
+    try {
+      const res = await clearResolvedAlerts()
+      const n = res?.deleted ?? 0
+      ElMessage.success(n > 0 ? `已清理 ${n} 条已恢复告警` : '没有可清理的已恢复告警')
+      page.value = 1
+      loadList()
+      emit('read-changed')
+    } catch {
+      // http 层已提示
+    }
   }
 
   const handleRead = async (row: AlertRecord) => {
@@ -406,6 +602,47 @@
 </script>
 
 <style lang="scss" scoped>
+  .stat-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 32px;
+    align-items: baseline;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--art-card-border);
+    border-radius: calc(var(--custom-radius) + 2px);
+
+    &__tip {
+      flex: 1 0 100%;
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--el-color-danger);
+    }
+  }
+
+  .stat {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+
+    &__num {
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--art-text-gray-900);
+    }
+
+    &__label {
+      font-size: 12px;
+      color: var(--art-gray-500);
+    }
+
+    &.is-danger &__num {
+      color: var(--el-color-danger);
+    }
+  }
+
   .filter-bar {
     display: flex;
     flex-wrap: wrap;
@@ -515,6 +752,38 @@
   .cell-notify {
     font-size: 12px;
     color: var(--art-gray-500);
+  }
+
+  .cell-duration {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    &__value {
+      font-size: 12px;
+      color: var(--art-text-gray-800);
+
+      &.is-stale {
+        font-weight: 600;
+        color: var(--el-color-danger);
+      }
+    }
+
+    &__tag {
+      width: fit-content;
+      padding: 0 5px;
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--el-color-danger);
+      background-color: rgb(245 108 108 / 12%);
+      border-radius: 3px;
+    }
+  }
+
+  /* 确认框里的"删除后果"是第二段，默认会把换行吃掉挤成一行 */
+  :global(.pool-alert-delete-confirm .el-message-box__message) {
+    line-height: 1.7;
+    white-space: pre-line;
   }
 
   .pager {

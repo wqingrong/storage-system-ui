@@ -69,6 +69,68 @@ export function poolTypeText(poolType?: string): string {
   }
 }
 
+/** 把后端时间字符串转成时间戳，解析失败返回 null（不抛错，交给调用方降级展示） */
+export function parseAlertTime(value?: string): number | null {
+  if (!value) {
+    return null
+  }
+  const text = value.replace('T', ' ').replace('Z', '').slice(0, 19)
+  const ts = Date.parse(text.replace(/-/g, '/'))
+  return Number.isNaN(ts) ? null : ts
+}
+
+/**
+ * 持续时长：从首次发现到恢复（未恢复则算到现在）。
+ *
+ * 这是判断"异常处理完了还是一直挂着"的唯一依据：
+ * 未恢复的告警持续越久，越可能已经被人忽略；已恢复的告警则能看出这次处理得快不快。
+ */
+export function durationText(from?: string, to?: string): string {
+  const start = parseAlertTime(from)
+  if (start === null) {
+    return '—'
+  }
+  const end = to ? parseAlertTime(to) : Date.now()
+  if (end === null) {
+    return '—'
+  }
+  const diff = end - start
+  if (diff < 0) {
+    return '—'
+  }
+  const min = Math.floor(diff / 60000)
+  if (min < 1) {
+    return '不到 1 分钟'
+  }
+  if (min < 60) {
+    return `${min} 分钟`
+  }
+  const hour = Math.floor(min / 60)
+  if (hour < 24) {
+    return `${hour} 小时`
+  }
+  const day = Math.floor(hour / 24)
+  const restHour = hour % 24
+  return restHour > 0 ? `${day} 天 ${restHour} 小时` : `${day} 天`
+}
+
+/**
+ * 是否已长时间未处理。
+ *
+ * 阈值 24 小时是刻意选的：一轮巡检 5 分钟，坏 2 轮确认也就 10 分钟出告警，
+ * 一天还没恢复基本可以断定"没人管"或"恢复失败没人跟进"，需要主动顶到最前面。
+ */
+export function isStaleAlert(firstSeen?: string, status?: string, hours = 24): boolean {
+  if (status === 'RESOLVED') {
+    return false
+  }
+  const start = parseAlertTime(firstSeen)
+  if (start === null) {
+    return false
+  }
+  return Date.now() - start > hours * 3600 * 1000
+}
+
 /** 告警域的中文名 */
 export function alertDomainText(domain?: string): string {
   switch (domain) {

@@ -8,6 +8,7 @@ import type {
   AlertListResult,
   AlertRuleView,
   AlertRecord,
+  AlertSummary,
   PoolStateSnapshot,
   ScanReport
 } from '@/entity/alert'
@@ -109,6 +110,24 @@ export function ackAlert(id: number) {
   return request.post({ url: '/alert/ack', data: { id } })
 }
 
+/**
+ * 删除告警记录（可批量）。
+ *
+ * 只删 sys_alert，状态流水不受影响，详情抽屉里的时间线仍然完整。
+ * 删未恢复的告警要谨慎：下一轮巡检会重新检出并再推一次。
+ */
+export function deleteAlerts(ids: number[]) {
+  return request.post<{ deleted: number }>({ url: '/alert/delete', data: { ids } })
+}
+
+/** 清理已恢复的告警；beforeDays=0 表示清空全部已恢复 */
+export function clearResolvedAlerts(beforeDays = 0) {
+  return request.post<{ deleted: number }>({
+    url: '/alert/clear',
+    data: { before_days: beforeDays }
+  })
+}
+
 /** 最近一轮巡检的池状态快照 */
 export function fetchPoolStates() {
   return request.get<{ records: PoolStateSnapshot[]; last_report: ScanReport | null }>({
@@ -136,4 +155,12 @@ export function fetchAlertEvents(params: {
 /** 手动触发一轮巡检（排查用） */
 export function triggerPoolScan() {
   return request.post<ScanReport>({ url: '/alert/scan' })
+}
+
+/** 闭环概览：未处理 / 处理中 / 超期未处理 / 24h 内已恢复 */
+export function fetchAlertSummary() {
+  return request.get<AlertSummary>({
+    url: '/alert/summary',
+    loading: false
+  })
 }

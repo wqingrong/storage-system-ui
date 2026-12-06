@@ -85,12 +85,28 @@ export const useAlertStore = defineStore('alert', {
 })
 
 /**
- * 新告警的桌面提醒。
+ * 推送的桌面提醒。
  *
- * 只对警告及以上弹窗：提示级别（INFO）的告警一天可能几十条，
- * 每条都弹会把页面顶满，反而让人忽略真正严重的。站内列表里仍然全都有。
+ * 两类消息走不同分支：
+ *  - 恢复通知（kind=recovery）：代表风险解除，是最该被看见的一条，
+ *    虽然级别是 INFO 也必须弹，且用成功样式；
+ *  - 异常告警：只对警告及以上弹窗。提示级别（INFO）一天可能几十条，
+ *    每条都弹会把页面顶满，反而让人忽略真正严重的。站内列表里仍然全都有。
  */
 function notifyNewAlert(payload: Record<string, any>) {
+  if (payload.kind === 'recovery') {
+    ElNotification({
+      title: String(payload.title ?? '存储池已恢复健康'),
+      message: String(payload.summary ?? ''),
+      type: 'success',
+      // 恢复消息给足阅读时间：摘要里带着"哪几条告警被关闭、坏了多久"
+      duration: 10000,
+      position: 'bottom-right',
+      customClass: 'alert-push-notification is-recovery'
+    })
+    return
+  }
+
   const level = String(payload.level ?? '') as AlertLevel
   if (level !== 'WARN' && level !== 'CRITICAL') {
     return
