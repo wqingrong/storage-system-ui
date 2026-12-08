@@ -438,8 +438,8 @@
     const head = `删除 ${targets.length} 条告警记录？此操作不可恢复，状态流水仍会保留。`
     const tail =
       unresolved > 0
-        ? `其中 ${unresolved} 条尚未恢复：异常仍然存在，下一轮巡检（约 5 分钟内）会重新生成告警并再次推送。` +
-          `如果只是想停止重复提醒，请用「确认」。`
+        ? `其中 ${unresolved} 条尚未恢复：异常仍然存在，下一轮巡检（约 1 分钟内）会重新生成告警并再次推送。` +
+          `如果要让它不再反复点亮角标，请用「确认」。`
         : ''
     try {
       await ElMessageBox.confirm(tail ? `${head}\n${tail}` : head, '删除告警', {
@@ -553,7 +553,7 @@
     try {
       await ackAlert(row.id)
       row.status = 'ACKED'
-      ElMessage.success('已确认，巡检仍会继续跟踪到恢复')
+      ElMessage.success('已确认，巡检仍会跟踪到恢复；后续提醒不再点亮角标')
     } catch {
       // http 层已提示
     }
