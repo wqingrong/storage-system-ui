@@ -152,9 +152,20 @@ export function fetchAlertEvents(params: {
   })
 }
 
-/** 手动触发一轮巡检（排查用） */
-export function triggerPoolScan() {
-  return request.post<ScanReport>({ url: '/alert/scan' })
+/**
+ * 手动触发一轮巡检。
+ *
+ * manual=true 时后端会把"当前仍然异常"的告警全部重推一遍，忽略重提醒间隔
+ * 与次数上限（只广播不落库），用于"我现在就想看系统有哪些问题"。
+ * 关闭全局错误弹框：并发保护（上一轮未完成）要展示成轻提示，不是"操作失败"。
+ */
+export function triggerPoolScan(manual = true) {
+  return request.post<ScanReport>({
+    // 必须拼进 url：http 封装会把 POST 的 params 折进 data，
+    // 而后端手动巡检开关读的是查询串（同 /alert/rules/reset 的坑）。
+    url: manual ? '/alert/scan?manual=1' : '/alert/scan',
+    showErrorMessage: false
+  })
 }
 
 /** 闭环概览：未处理 / 处理中 / 超期未处理 / 24h 内已恢复 */

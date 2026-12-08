@@ -559,19 +559,30 @@
     }
   }
 
-  /** 手动跑一轮巡检：排查"为什么没有告警"时用，返回本轮扫描摘要 */
+  /**
+   * 手动跑一轮巡检。
+   *
+   * 后端 manual 模式会把"当前仍然异常"的告警全部重推一遍（忽略重提醒间隔
+   * 与次数上限、只广播不落库），所以点完能立刻从弹窗里看到系统现在有哪些问题。
+   * 上一轮没跑完时后端返回"正在检查系统状态，请稍后"，这里用轻提示，
+   * 不再当成"操作失败"弹错误框。
+   */
   const handleScan = async () => {
     scanning.value = true
     try {
-      const report = await triggerPoolScan()
-      const msg = report?.baseline
-        ? `已建立基线：${report.pools} 个池，首轮不推送，下一轮开始对比`
-        : `巡检完成：${report?.pools ?? 0} 个池，${report?.events ?? 0} 条状态变化，推送 ${report?.notified ?? 0} 条`
+      const report = await triggerPoolScan(true)
+      const pools = report?.pools ?? 0
+      const notified = report?.notified ?? 0
+      let msg = `巡检完成：${pools} 个池，已推送 ${notified} 条当前告警`
+      if (report?.baseline) {
+        msg += '（本轮为启动基线）'
+      }
       ElMessage.success(msg)
       loadList()
       alertStore.refreshUnread(true)
-    } catch {
-      // http 层已提示（并发保护时后端返回的是业务错误，同样会提示）
+    } catch (e: any) {
+      const text = String(e?.message ?? '').trim()
+      ElMessage.warning(text || '巡检失败，请稍后重试')
     } finally {
       scanning.value = false
     }

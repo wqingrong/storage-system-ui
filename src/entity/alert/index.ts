@@ -185,6 +185,8 @@ export interface ScanReport {
   events: number
   notified: number
   baseline: boolean
+  /** 是否由界面手动触发（会忽略重提醒节拍，把当前异常告警重推一遍） */
+  manual: boolean
   errors: string[] | null
 }
 

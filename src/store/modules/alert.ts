@@ -118,7 +118,14 @@ function notifyNewAlert(payload: Record<string, any>) {
   // 标题里标出"第 N 次提醒"，用户才能区分"新问题"和"老问题又响了一次"，
   // 也才能确认持续中的告警确实每次都在往前端推。
   const times = Number(payload.notify_count || 0)
-  const suffix = payload.reminder === true && times > 1 ? ` · 第 ${times} 次提醒` : ''
+  // 手动巡检触发的全量重推：区别于自动重提醒，标题直接标出来，
+  // 用户点一次「立即巡检」就能连着看到当前所有异常。
+  const suffix =
+    payload.manual === true
+      ? ' · 手动巡检'
+      : payload.reminder === true && times > 1
+        ? ` · 第 ${times} 次提醒`
+        : ''
   ElNotification({
     // 标题带级别前缀，弹窗被其他通知淹没时也能一眼看出严重程度
     title: `[${meta.label}] ${String(payload.title ?? '存储池告警')}${suffix}`,
