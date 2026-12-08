@@ -108,6 +108,8 @@ declare namespace Disk {
       free_size: string
       use_ratio: number
       mount_status: string
+      /** 软 RAID 存储空间的容量预警阈值(70~99)；0 或缺失表示未单独配置，按默认 85% 处理 */
+      space_warn_pct?: number
     }
 
     interface StoragePool {
@@ -144,6 +146,8 @@ declare namespace Disk {
       unit: string
       /** 按比例分配：1~100，unit 为 % 时生效，与 space_size 二选一（目前仅 LVM / ZFS 支持） */
       max_space_size?: string
+      /** 软 RAID 存储空间的容量预警阈值(70~99)，仅 LVM 池生效 */
+      space_warn_pct?: number
     }
 
     interface NewStorageSpaceResult {

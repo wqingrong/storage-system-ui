@@ -102,6 +102,14 @@ export function fetchDestroyStorageSpace(data: Api.Dto.DestroyStorageSpaceParams
   })
 }
 
+/** 修改软 RAID 存储空间的容量预警阈值 */
+export function fetchUpdateSpaceWarn(data: Api.Dto.UpdateSpaceWarnParams) {
+  return request.post<any>({
+    url: 'storage/updateSpaceWarn',
+    data
+  })
+}
+
 // 获取用户组列表
 export function fetchGetGroupList(params: Api.Dto.GetGroupListDto) {
   return request.get<Api.result.GroupList>({

@@ -27,6 +27,13 @@ declare namespace Api {
       volume_name: string
     }
 
+    /** 修改软 RAID 存储空间的容量预警阈值；space_warn_pct 传 0 表示恢复默认 */
+    interface UpdateSpaceWarnParams {
+      vg_name: string
+      volume_name: string
+      space_warn_pct: number
+    }
+
     //  获取用户组列表的请求参数
     interface GetGroupListDto {
       current: number

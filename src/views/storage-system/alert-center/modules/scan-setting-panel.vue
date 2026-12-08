@@ -5,7 +5,7 @@
   是告警风暴的闸门，所以每一项都写清楚调大调小会有什么后果，
   而不是只给一个数字框。
 
-  保存即生效：下一轮巡检（≤5 分钟）就按新参数判定，不需要重启服务。
+  保存即生效：下一轮巡检（≤1 分钟）就按新参数判定，不需要重启服务。
 -->
 <template>
   <div class="scan-setting">
@@ -14,7 +14,7 @@
         <div>
           <h3>抖动与推送抑制</h3>
           <p>
-            巡检每 5 分钟一轮。轮数 × 5 分钟就是判定延迟：调大更抗抖动但更迟钝，调小更快但容易误报。
+            巡检每 1 分钟一轮。轮数 × 1 分钟就是判定延迟：调大更抗抖动但更迟钝，调小更快但容易误报。
           </p>
         </div>
         <div class="ss-head__actions">
@@ -49,12 +49,69 @@
 
       <div class="ss-foot">
         <span class="ss-foot__text">
-          建议值：坏 2 轮确认、好 3 轮恢复、容量 2% 滞回，配合 5 分钟巡检即降级约 10
-          分钟判定、恢复约 15 分钟判定。
+          建议值：坏 2 轮确认、好 3 轮恢复、容量 2% 滞回，配合 1 分钟巡检即降级约 2
+          分钟判定、恢复约 3 分钟判定。
         </span>
         <span v-if="updatedAt" class="ss-foot__time"
           >上次保存 {{ formatAlertTime(updatedAt) }}</span
         >
+      </div>
+    </ElCard>
+
+    <ElCard shadow="never" class="ss-card">
+      <div class="ss-head">
+        <div>
+          <h3>按级别重提醒</h3>
+          <p>
+            同一条告警首次推送之后，按级别决定多久再提醒一次、最多提醒几次。
+            级别越严重间隔越短；间隔或次数填 0 表示该级别只推首次。
+          </p>
+        </div>
+        <div class="ss-head__actions">
+          <ElButton size="small" type="primary" :loading="saving" @click="handleSave">
+            保存
+          </ElButton>
+        </div>
+      </div>
+
+      <div v-loading="loading" class="rp-table">
+        <div class="rp-row rp-row--head">
+          <span>级别</span>
+          <span>重提醒间隔</span>
+          <span>次数上限</span>
+          <span>实际节奏</span>
+        </div>
+        <div v-for="lv in REPEAT_LEVELS" :key="lv.level" class="rp-row">
+          <span class="rp-level" :class="lv.cls">{{ lv.label }}</span>
+          <div class="rp-input">
+            <ElInputNumber
+              v-model="form[lv.minKey]"
+              :min="0"
+              :max="10080"
+              :step="1"
+              size="small"
+              controls-position="right"
+            />
+            <span class="rp-unit">分钟</span>
+          </div>
+          <div class="rp-input">
+            <ElInputNumber
+              v-model="form[lv.maxKey]"
+              :min="0"
+              :max="50"
+              :step="1"
+              size="small"
+              controls-position="right"
+            />
+            <span class="rp-unit">次</span>
+          </div>
+          <span class="rp-beat">
+            {{ beatText(form[lv.minKey], form[lv.maxKey]) }}
+          </span>
+        </div>
+        <p class="rp-note">
+          间隔上限 10080 分钟（7 天），次数上限 50。恢复通知不受此限制，池恢复时总会单独推一条。
+        </p>
       </div>
     </ElCard>
   </div>
@@ -124,22 +181,6 @@
       hint: '已注册的池在系统里连续几轮完全查不到才判"池丢失"。'
     },
     {
-      key: 'repeat_interval_min',
-      label: '重提醒间隔',
-      unit: '分钟',
-      min: 0,
-      max: 1440,
-      hint: '未恢复的告警多久再提醒一次。0 表示只在首次推送，不再重复。'
-    },
-    {
-      key: 'repeat_max',
-      label: '重提醒次数上限',
-      unit: '次',
-      min: 0,
-      max: 20,
-      hint: '同一条告警最多重复推送几次。0 表示不重提醒，恢复时仍会单独推一条恢复消息。'
-    },
-    {
       key: 'op_silence_min',
       label: '操作静默窗口',
       unit: '分钟',
@@ -157,6 +198,48 @@
     }
   ]
 
+  /**
+   * 按级别的重提醒策略：三档各自独立的间隔与次数。
+   *
+   * 之前只有一套 360 分钟且只对 CRITICAL 生效，INFO/WARN 永远只弹第一次；
+   * 现在「提示」按天、「警告」按 6 小时、「严重」按 2 小时，都能单独改。
+   */
+  interface RepeatLevelMeta {
+    level: 'INFO' | 'WARN' | 'CRITICAL'
+    label: string
+    cls: string
+    minKey: 'repeat_info_min' | 'repeat_warn_min' | 'repeat_critical_min'
+    maxKey: 'repeat_info_max' | 'repeat_warn_max' | 'repeat_critical_max'
+    hint: string
+  }
+
+  const REPEAT_LEVELS: RepeatLevelMeta[] = [
+    {
+      level: 'INFO',
+      label: '提示',
+      cls: 'info',
+      minKey: 'repeat_info_min',
+      maxKey: 'repeat_info_max',
+      hint: '状态通知类，长期存在也不影响读写。默认一天一次，够用了。'
+    },
+    {
+      level: 'WARN',
+      label: '警告',
+      cls: 'warn',
+      minKey: 'repeat_warn_min',
+      maxKey: 'repeat_warn_max',
+      hint: '池降级、单盘故障但仍有冗余。默认六小时一次，别让人忘了它还没修。'
+    },
+    {
+      level: 'CRITICAL',
+      label: '严重',
+      cls: 'critical',
+      minKey: 'repeat_critical_min',
+      maxKey: 'repeat_critical_max',
+      hint: '数据面临风险，默认两小时一次，覆盖一整天。'
+    }
+  ]
+
   /** 与后端 DefaultAlertConfig 保持一致的出厂建议值 */
   const DEFAULT_VALUES: Record<FieldKey, number> = {
     confirm_rounds: 2,
@@ -164,11 +247,21 @@
     capacity_hysteresis: 2,
     collect_fail_rounds: 3,
     missing_rounds: 2,
-    repeat_interval_min: 360,
-    repeat_max: 5,
+    repeat_info_min: 1440,
+    repeat_info_max: 3,
+    repeat_warn_min: 360,
+    repeat_warn_max: 6,
+    repeat_critical_min: 120,
+    repeat_critical_max: 12,
     op_silence_min: 15,
     global_rate_limit: 20
   }
+
+  /** 表单里所有会提交的键：网格字段 + 三档重提醒 */
+  const ALL_KEYS: FieldKey[] = [
+    ...FIELDS.map((f) => f.key),
+    ...REPEAT_LEVELS.flatMap((lv) => [lv.minKey, lv.maxKey] as FieldKey[])
+  ]
 
   const loading = ref(false)
   const saving = ref(false)
@@ -180,9 +273,10 @@
     if (!cfg) {
       return
     }
-    FIELDS.forEach((field) => {
-      const value = cfg[field.key]
-      form[field.key] = typeof value === 'number' ? value : DEFAULT_VALUES[field.key]
+    // 只遍历 ALL_KEYS：表单里有、后端没返回的键保持默认值，不会被写成 undefined
+    ALL_KEYS.forEach((key) => {
+      const value = cfg[key]
+      form[key] = typeof value === 'number' ? value : DEFAULT_VALUES[key]
     })
     updatedAt.value = cfg.updated_at ?? ''
   }
@@ -203,6 +297,31 @@
     ElMessage.info('已填入建议值，需要点「保存」才生效')
   }
 
+  /** 分钟数转成人能读的写法："1440" 比 "1 天" 难核对得多 */
+  const humanMinutes = (m: number) => {
+    if (m <= 0) {
+      return '—'
+    }
+    if (m % 1440 === 0) {
+      return `${m / 1440} 天`
+    }
+    if (m % 60 === 0) {
+      return `${m / 60} 小时`
+    }
+    if (m > 60) {
+      return `${Math.floor(m / 60)} 小时 ${m % 60} 分`
+    }
+    return `${m} 分钟`
+  }
+
+  /** 一行之内说清"多久提醒一次、总共几次"，避免用户只看数字想象不出行为 */
+  const beatText = (min: number, max: number) => {
+    if (min <= 0 || max <= 0) {
+      return '只推首次，不重提醒'
+    }
+    return `每 ${humanMinutes(min)} 提醒一次，最多 ${max} 次`
+  }
+
   const handleSave = async () => {
     saving.value = true
     try {
@@ -220,6 +339,12 @@
 </script>
 
 <style lang="scss" scoped>
+  .scan-setting {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
   .ss-card {
     border: 1px solid var(--art-card-border);
     border-radius: calc(var(--custom-radius) + 4px);
@@ -325,6 +450,83 @@
     }
   }
 
+  /* 按级别重提醒：一行一级别，列固定宽度，保证三行的输入框上下对齐 */
+  .rp-table {
+    padding-top: 8px;
+  }
+
+  .rp-row {
+    display: grid;
+    grid-template-columns: 96px 168px 148px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--art-border-color);
+
+    &:last-of-type {
+      border-bottom: none;
+    }
+
+    &--head {
+      padding: 10px 0;
+      font-size: 12px;
+      color: var(--art-gray-400);
+
+      span {
+        font-weight: 400;
+      }
+    }
+  }
+
+  .rp-level {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 24px;
+    font-size: 12px;
+    border-radius: 4px;
+
+    &.info {
+      color: var(--el-color-primary);
+      background: var(--el-color-primary-light-9);
+    }
+
+    &.warn {
+      color: var(--el-color-warning);
+      background: var(--el-color-warning-light-9);
+    }
+
+    &.critical {
+      color: var(--el-color-danger);
+      background: var(--el-color-danger-light-9);
+    }
+  }
+
+  .rp-input {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .rp-unit {
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+
+  .rp-beat {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--art-gray-500);
+  }
+
+  .rp-note {
+    padding-top: 12px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--art-gray-400);
+  }
+
   @media (width <= 1200px) {
     .ss-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -334,6 +536,20 @@
   @media (width <= 720px) {
     .ss-grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* 窄屏下把「级别 | 间隔 | 次数 | 节奏」压成两列，节奏说明换行占满 */
+    .rp-row {
+      grid-template-columns: 84px minmax(0, 1fr);
+      row-gap: 10px;
+
+      &--head {
+        display: none;
+      }
+    }
+
+    .rp-beat {
+      grid-column: 1 / -1;
     }
   }
 </style>

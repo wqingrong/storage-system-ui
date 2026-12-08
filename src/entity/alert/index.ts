@@ -107,8 +107,13 @@ export interface AlertConfig {
   capacity_hysteresis: number
   collect_fail_rounds: number
   missing_rounds: number
-  repeat_interval_min: number
-  repeat_max: number
+  /** 重提醒按级别拆开：间隔（分钟，0=该级别不重提醒）+ 首次之外的重复次数 */
+  repeat_info_min: number
+  repeat_info_max: number
+  repeat_warn_min: number
+  repeat_warn_max: number
+  repeat_critical_min: number
+  repeat_critical_max: number
   op_silence_min: number
   global_rate_limit: number
   updated_at?: string
@@ -140,7 +145,22 @@ export interface CapacitySnapshot {
   over: boolean
 }
 
-/** 单个池当前状态（四层） */
+/** 存储空间（软 RAID 上的 LV）容量快照：容量告警的真实判定对象，ZFS 没有这一层 */
+export interface VolumeSnapshot {
+  name: string
+  volume_name: string
+  vg_name: string
+  mount_path: string
+  file_system: string
+  mounted: boolean
+  total_bytes: number
+  used_bytes: number
+  used_pct: number
+  warn_pct: number
+  over: boolean
+}
+
+/** 单个池当前状态（四层 + 存储空间） */
 export interface PoolStateSnapshot {
   domain: AlertDomain
   pool_type: string
@@ -152,6 +172,8 @@ export interface PoolStateSnapshot {
   devices: DeviceSnapshot[]
   job: JobSnapshot
   capacity: CapacitySnapshot
+  /** 只有 LVM 池有值 */
+  volumes?: VolumeSnapshot[]
   collect_err: string
 }
 

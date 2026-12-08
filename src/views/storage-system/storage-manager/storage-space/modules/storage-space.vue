@@ -237,9 +237,23 @@
                 <i class="dot"></i>
                 {{ spaceItem.mount_status === 'MOUNTED' ? '已挂载' : '未挂载' }}
               </span>
+              <span
+                v-if="spaceWarnEnabled(item.pool_type) && spaceWarned(spaceItem)"
+                class="pill"
+                :class="spaceUsagePct(spaceItem) >= 95 ? 'error' : 'warn'"
+                :title="`容量预警阈值 ${spaceWarnPct(spaceItem)}%`"
+              >
+                <i class="dot"></i>
+                容量预警
+              </span>
               <div class="space-usage">
                 <div class="bar">
-                  <i :style="{ width: clampRatio(spaceItem.use_ratio) + '%' }"></i>
+                  <i
+                    :style="{
+                      width: clampRatio(spaceItem.use_ratio) + '%',
+                      background: spaceBarColor(spaceItem, item.pool_type)
+                    }"
+                  ></i>
                 </div>
                 <span class="num">{{ clampRatio(spaceItem.use_ratio) }}%</span>
               </div>
@@ -251,7 +265,7 @@
                 class="icon-btn"
                 type="button"
                 title="更多操作"
-                @click.stop="showMenu($event, 'storage_space', spaceItem)"
+                @click.stop="showMenu($event, 'storage_space', spaceItem, item.pool_type)"
               >
                 <el-icon>
                   <MoreFilled />
@@ -280,21 +294,65 @@
       v-model:option="option"
       @refresh-storage-list="refreshStorageSpaceData"
     />
+
+    <!-- 存储空间设置：容量预警只是其中一组，后续设置项继续往下加 section -->
+    <el-dialog v-model="settingDialogVisible" title="存储空间设置" width="480px">
+      <div v-if="settingTarget" class="space-setting">
+        <div class="setting-head">
+          <div class="setting-name">{{ settingTarget.space_name }}</div>
+          <div class="setting-meta">
+            {{ settingTarget.volume_name }} · {{ settingTarget.vg_name }}
+          </div>
+        </div>
+
+        <section class="setting-section">
+          <div class="section-title">
+            <span>容量预警</span>
+            <span
+              v-if="spaceWarned(settingTarget)"
+              class="section-badge"
+              :class="spaceUsagePct(settingTarget) >= 95 ? 'error' : 'warn'"
+            >
+              当前已到 {{ spaceUsagePct(settingTarget) }}%
+            </span>
+          </div>
+          <div class="warn-line">
+            <span class="warn-label">预警比例</span>
+            <el-input
+              v-model="settingForm.pct"
+              type="number"
+              :min="70"
+              :max="99"
+              style="width: 120px"
+            />
+            <span style="margin-left: 6px">%</span>
+          </div>
+          <p class="warn-note">
+            使用率达到该比例时，存储空间行会标出「容量预警」。范围 70~99，默认为 85。
+          </p>
+        </section>
+      </div>
+      <template #footer>
+        <el-button @click="settingDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="settingSaving" @click="saveSpaceSetting">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { computed, defineExpose, nextTick, onBeforeUnmount, ref } from 'vue'
+  import { computed, defineExpose, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
   import {
     fetchDestroyStorageSpace,
     fetchGetStoragePoolList,
     fetchMountStorageSpace,
-    fetchUmountStorageSpace
+    fetchUmountStorageSpace,
+    fetchUpdateSpaceWarn
   } from '@/api/system-manage'
   import { Disk } from '@/typings/disk'
   import type { MenuItemType } from '@/components/core/others/art-menu-right/index.vue'
   import ArtMenuRight from '@/components/core/others/art-menu-right/index.vue'
-  import { ElMessageBox } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
   import { ArrowDown, MoreFilled } from '@element-plus/icons-vue'
   import {
     fetchDestroySoftRaid,
@@ -307,14 +365,14 @@
     fetchStopZPool
   } from '@/api/storage-service'
   import { Api } from '@/typings/api'
-  import { PoolStatus } from '@/enums/appEnum'
+  import { PoolStatus, PoolType } from '@/enums/appEnum'
   import { getStoragePoolStatus } from '@utils/tools'
   import DiskSelectedDialog from '@views/storage-system/storage-manager/storage-space/modules/disk-selected-dialog.vue'
   import { RaidGrade } from '@/enums/formEnum'
 
   const storagePoolList = ref<Disk.Device.StoragePool[]>([])
   const diskDialogVisible = ref(false)
-  const optionPoolItem = ref<Disk.Device.StoragePool>({}) // 当前选中的存储池
+  const optionPoolItem = ref<Disk.Device.StoragePool>({} as Disk.Device.StoragePool) // 当前选中的存储池
   const optionDiskItem = ref(null) // 当前需要操作的磁盘
   const option = ref('')
   /**
@@ -356,6 +414,31 @@
   }
 
   const usedPercent = (item: Disk.Device.StoragePool) => clampRatio(item.use_ratio)
+
+  /* ===== 软 RAID 存储空间的容量预警 ===== */
+  // 与后端 entity.DefaultLVMSpaceWarnPct 保持一致；space_warn_pct 为 0/缺失时按默认值
+  const DEFAULT_SPACE_WARN_PCT = 85
+
+  const spaceWarnPct = (space: Disk.Device.StorageSpace) =>
+    space.space_warn_pct && space.space_warn_pct >= 70 && space.space_warn_pct <= 99
+      ? space.space_warn_pct
+      : DEFAULT_SPACE_WARN_PCT
+
+  const spaceUsagePct = (space: Disk.Device.StorageSpace) => clampRatio(space.use_ratio)
+
+  /** 只有软 RAID 的存储空间有这份阈值；ZFS 的容量水位在池级判定 */
+  const spaceWarnEnabled = (poolType: string) => poolType === PoolType.POOL_TYPE_SOFT_LVM
+
+  const spaceWarned = (space: Disk.Device.StorageSpace) =>
+    spaceUsagePct(space) >= spaceWarnPct(space)
+
+  /** 超过阈值橙色；已经逼近写满（95%）红色，避免"预警了但还是写爆" */
+  const spaceBarColor = (space: Disk.Device.StorageSpace, poolType: string) => {
+    if (!spaceWarnEnabled(poolType)) return 'var(--el-color-primary)'
+    if (spaceUsagePct(space) >= 95) return '#f56c6c'
+    if (spaceWarned(space)) return '#e6a23c'
+    return 'var(--el-color-primary)'
+  }
 
   const RING_RADIUS = 36
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
@@ -466,6 +549,8 @@
   const lastAction = ref('')
   const menuContainer = ref('')
   const menuItemData = ref<Disk.Device.StoragePool>({} as Disk.Device.StoragePool)
+  // 存储空间菜单需要知道它属于哪个池：只有软 RAID 的 LV 才有容量预警配置
+  const menuPoolType = ref('')
 
   /** 阵列是否已停止：只有停止态才允许挂载 / 销毁，运行中只能卸载 */
   const isRaidStopped = (pool?: Disk.Device.StoragePool) =>
@@ -512,7 +597,7 @@
             }
           ]
     } else if (menuContainer.value === 'storage_space') {
-      return isSpaceMounted(menuItemData.value)
+      const items: MenuItemType[] = isSpaceMounted(menuItemData.value)
         ? [
             {
               key: 'space_umount',
@@ -525,18 +610,69 @@
               key: 'space_mount',
               label: '存储空间挂载',
               icon: '&#xe67a;'
-            },
-            {
-              key: 'space_destroy',
-              label: '存储空间销毁',
-              icon: '&#xe6d4;',
-              danger: true
             }
           ]
+      // 存储空间设置入口：容量预警只是其中一项，后续设置项都挂在这个弹窗里
+      if (menuPoolType.value === PoolType.POOL_TYPE_SOFT_LVM) {
+        items.push({
+          key: 'space_setting',
+          label: '存储空间设置',
+          icon: '&#xe6cb;',
+          showLine: true
+        })
+      }
+      if (!isSpaceMounted(menuItemData.value)) {
+        items.push({
+          key: 'space_destroy',
+          label: '存储空间销毁',
+          icon: '&#xe6d4;',
+          danger: true
+        })
+      }
+      return items
     } else {
       return []
     }
   })
+
+  /* ===== 存储空间设置弹窗（软 RAID 存储空间）：按 section 分组，容量预警只是第一组 ===== */
+  const settingDialogVisible = ref(false)
+  const settingSaving = ref(false)
+  const settingTarget = ref<Disk.Device.StorageSpace | null>(null)
+  const settingForm = reactive({ pct: DEFAULT_SPACE_WARN_PCT })
+
+  const openSpaceSetting = (space: Disk.Device.StorageSpace) => {
+    settingTarget.value = space
+    settingForm.pct = spaceWarnPct(space)
+    settingDialogVisible.value = true
+  }
+
+  /** 目前只有容量预警一项，将来新增设置项各自提交各自的接口 */
+  const saveSpaceSetting = () => {
+    const space = settingTarget.value
+    if (!space) return
+    const pct = Number(settingForm.pct)
+    if (!(pct >= 70 && pct <= 99)) {
+      ElMessage.warning('容量预警比例需在 70~99 之间')
+      return
+    }
+    settingSaving.value = true
+    fetchUpdateSpaceWarn({
+      vg_name: space.vg_name,
+      volume_name: space.volume_name,
+      space_warn_pct: pct
+    })
+      .then(() => {
+        settingDialogVisible.value = false
+        refreshStorageSpaceData()
+      })
+      .catch((err: any) => {
+        ElMessage.error(err?.message || '保存容量预警比例失败')
+      })
+      .finally(() => {
+        settingSaving.value = false
+      })
+  }
 
   /** 销毁类操作不可恢复，统一走一次二次确认 */
   const confirmDanger = (message: string, title: string, action: () => void) => {
@@ -649,6 +785,9 @@
           )
           break
         }
+        case 'space_setting':
+          openSpaceSetting(menuItemData.value as unknown as Disk.Device.StorageSpace)
+          break
         default:
           break
       }
@@ -714,11 +853,12 @@
    * @param container
    * @param itemData
    */
-  const showMenu = (e: MouseEvent, container: string, itemData: any) => {
+  const showMenu = (e: MouseEvent, container: string, itemData: any, poolType = '') => {
     e.preventDefault()
     e.stopPropagation()
     menuItemData.value = itemData
     menuContainer.value = container
+    menuPoolType.value = poolType
     nextTick(() => {
       menuRef.value?.show(e)
     })
@@ -1139,6 +1279,81 @@
     background: var(--el-fill-color-lighter);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 8px;
+  }
+
+  /* 存储空间设置弹窗：顶部标识 + 分组，容量预警是第一组，后续设置项平级追加 */
+  .space-setting {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .setting-head {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .setting-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  .setting-meta {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .setting-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  .section-badge {
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 400;
+    border-radius: 4px;
+  }
+
+  .section-badge.warn {
+    color: var(--el-color-warning);
+    background: var(--el-color-warning-light-9);
+  }
+
+  .section-badge.error {
+    color: var(--el-color-danger);
+    background: var(--el-color-danger-light-9);
+  }
+
+  .warn-line {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    color: var(--el-text-color-primary);
+  }
+
+  .warn-label {
+    width: 84px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .warn-note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--el-text-color-secondary);
   }
 
   .space-id {

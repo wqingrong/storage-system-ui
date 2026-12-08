@@ -73,6 +73,25 @@
             <span style="margin-left: 8px">%</span>
           </el-form-item>
 
+          <!-- 软 RAID（LVM）空间是定长卷，写满直接报 ENOSPC，所以单独给一个预警水位 -->
+          <el-form-item
+            v-if="isLvmPool"
+            label="容量预警比例:"
+            label-position="left"
+            label-width="200px"
+          >
+            <el-input
+              v-model="createStorageSpaceFormData.space_warn_pct"
+              placeholder="输入容量预警比例(70-99)"
+              type="number"
+              :min="MIN_SPACE_WARN_PCT"
+              :max="MAX_SPACE_WARN_PCT"
+              style="width: 220px"
+            />
+            <span style="margin-left: 8px">%</span>
+            <span class="form-hint">使用率超过该比例时提示，默认 {{ DEFAULT_SPACE_WARN_PCT }}%</span>
+          </el-form-item>
+
           <el-form-item label="存储空间描述:" label-position="left" label-width="200px">
             <el-input
               v-model="createStorageSpaceFormData.desc_txt"
@@ -135,6 +154,13 @@
           <div class="form-item">
             <div style="width: 50%">按比例分配</div>
             <div style="width: 50%">{{ createStorageSpaceFormData.max_space_size || '-' }}%</div>
+          </div>
+          <el-divider style="margin: 12px 0" />
+        </div>
+        <div v-if="isLvmPool">
+          <div class="form-item">
+            <div style="width: 50%">容量预警比例</div>
+            <div style="width: 50%">{{ createStorageSpaceFormData.space_warn_pct || '-' }}%</div>
           </div>
           <el-divider style="margin: 12px 0" />
         </div>
@@ -221,6 +247,11 @@
     // 默认选中的存储池名（pool_name，两类存储池都唯一）
     defaultPoolName?: string
   }
+  // 软 RAID 存储空间容量预警：与后端 entity.DefaultLVMSpaceWarnPct / Min.. / Max.. 保持一致
+  const DEFAULT_SPACE_WARN_PCT = 85
+  const MIN_SPACE_WARN_PCT = 70
+  const MAX_SPACE_WARN_PCT = 99
+
   // 创建存储空间的表单信息
   const createStorageSpaceFormData = reactive<Disk.Device.StorageSpaceFormData>({
     storage_pool_name: '',
@@ -230,7 +261,8 @@
     space_size: '',
     file_system: '',
     unit: '',
-    max_space_size: ''
+    max_space_size: '',
+    space_warn_pct: DEFAULT_SPACE_WARN_PCT
   })
 
   // 创建获取当前选中的存储空间对象
@@ -371,11 +403,17 @@
         }
         if (createStorageSpaceFormData.pool_type === PoolType.POOL_TYPE_ZFS) {
           createStorageSpaceFormData.file_system = 'zfs'
+          // ZFS 存储空间不用这个阈值（容量水位的告警在池级），提交时传 0
+          createStorageSpaceFormData.space_warn_pct = 0
           fileSystemList.forEach((item) => {
             item.disable = item.label !== 'zfs'
           })
         } else {
           createStorageSpaceFormData.file_system = 'btrfs'
+          // 在 ZFS 池上填过的值切回来要复原，否则会带着 0 一路提交
+          if (!createStorageSpaceFormData.space_warn_pct) {
+            createStorageSpaceFormData.space_warn_pct = DEFAULT_SPACE_WARN_PCT
+          }
           fileSystemList.forEach((item) => {
             item.disable = item.label === 'zfs'
           })
@@ -414,6 +452,7 @@
     createStorageSpaceFormData.unit = ''
     createStorageSpaceFormData.space_size = ''
     createStorageSpaceFormData.max_space_size = ''
+    createStorageSpaceFormData.space_warn_pct = DEFAULT_SPACE_WARN_PCT
     createStorageSpaceFormData.vg_name = ''
     createStorageSpaceFormData.storage_pool_name = ''
     createStorageSpaceFormData.desc_txt = ''
@@ -446,6 +485,13 @@
     if (spaceSizeFilled.value && !(Number(createStorageSpaceFormData.space_size) > 0)) {
       return true
     }
+    // 软 RAID 的容量预警比例必须落在 70~99（后端同样会校验，这里只是提前拦）
+    if (isLvmPool.value) {
+      const warnPct = Number(createStorageSpaceFormData.space_warn_pct)
+      if (!(warnPct >= MIN_SPACE_WARN_PCT && warnPct <= MAX_SPACE_WARN_PCT)) {
+        return true
+      }
+    }
     return false
   })
 
@@ -453,8 +499,14 @@
   const nextStep = () => {
     // 提交表单信息
     if (currentStep.value === 2) {
-      // 获取当前单位
-      fetchNewtStorageSpace(createStorageSpaceFormData)
+      // 后端 space_warn_pct 是 int，输入框给的是字符串，这里统一转成数字再提交
+      const payload: Disk.Device.StorageSpaceFormData = {
+        ...createStorageSpaceFormData,
+        space_warn_pct: isLvmPool.value
+          ? Number(createStorageSpaceFormData.space_warn_pct || DEFAULT_SPACE_WARN_PCT)
+          : 0
+      }
+      fetchNewtStorageSpace(payload)
         .then((res) => {
           resultResponse.value = res
           currentStep.value++
@@ -488,6 +540,13 @@
     height: 20px;
     display: flex;
     align-items: center;
+  }
+
+  /* 字段旁的说明文字：比表单主文字低一级，不抢视线 */
+  .form-hint {
+    margin-left: 8px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 
   .radio-group {

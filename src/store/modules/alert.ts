@@ -46,12 +46,12 @@ export const useAlertStore = defineStore('alert', {
     /**
      * 绑定 SSE 实时推送。
      *
-     * 用 ensureInit 而不是 init：顶栏重建时会再调一次，
+     * 用 ensureAlive 而不是 init：顶栏重建时会再调一次，
      * 用 init 会关掉旧连接并清空所有订阅（文件删除等任务的进度就断了）。
-     * 连接不存在时才真正建连，订阅是纯赋值，重复调用安全。
+     * 连接还活着就什么都不做；已经死掉（休眠/后端重启）则原地重建。
      */
     bindSse() {
-      sse.ensureInit()
+      sse.ensureAlive().installWatchdog()
 
       // 新告警：巡检检出后即时推送，携带最新未读数
       sse.subscribe('storage-alert', (data: any) => {
@@ -90,8 +90,10 @@ export const useAlertStore = defineStore('alert', {
  * 两类消息走不同分支：
  *  - 恢复通知（kind=recovery）：代表风险解除，是最该被看见的一条，
  *    虽然级别是 INFO 也必须弹，且用成功样式；
- *  - 异常告警：只对警告及以上弹窗。提示级别（INFO）一天可能几十条，
- *    每条都弹会把页面顶满，反而让人忽略真正严重的。站内列表里仍然全都有。
+ *  - 异常告警：按级别弹窗，样式与停留时间递减。提示类现在也弹——
+ *    后端已把它的重提醒压到"一天一次"，一天一条不构成干扰，
+ *    而它承载的是"重建完成""同步结束"这类用户确实想知道的结果；
+ *    关闭（OFF）的事件不会推送，到不了这里。
  */
 function notifyNewAlert(payload: Record<string, any>) {
   if (payload.kind === 'recovery') {
@@ -108,17 +110,22 @@ function notifyNewAlert(payload: Record<string, any>) {
   }
 
   const level = String(payload.level ?? '') as AlertLevel
-  if (level !== 'WARN' && level !== 'CRITICAL') {
+  if (level !== 'INFO' && level !== 'WARN' && level !== 'CRITICAL') {
     return
   }
   const meta = ALERT_LEVEL_META[level]
+  // 后端每次重提醒都会推一条，并带上 notify_count / reminder。
+  // 标题里标出"第 N 次提醒"，用户才能区分"新问题"和"老问题又响了一次"，
+  // 也才能确认持续中的告警确实每次都在往前端推。
+  const times = Number(payload.notify_count || 0)
+  const suffix = payload.reminder === true && times > 1 ? ` · 第 ${times} 次提醒` : ''
   ElNotification({
     // 标题带级别前缀，弹窗被其他通知淹没时也能一眼看出严重程度
-    title: `[${meta.label}] ${String(payload.title ?? '存储池告警')}`,
+    title: `[${meta.label}] ${String(payload.title ?? '存储池告警')}${suffix}`,
     message: String(payload.summary ?? ''),
-    type: level === 'CRITICAL' ? 'error' : 'warning',
-    // 严重告警留久一点，但不无限停留（否则要手动关，久了就没人看了）
-    duration: level === 'CRITICAL' ? 15000 : 6000,
+    type: level === 'CRITICAL' ? 'error' : level === 'WARN' ? 'warning' : 'info',
+    // 级别越低停留越短：提示类不值得挡住页面，严重告警给足 15 秒但不无限挂着
+    duration: level === 'CRITICAL' ? 15000 : level === 'WARN' ? 8000 : 5000,
     position: 'bottom-right',
     customClass: 'alert-push-notification'
   })
