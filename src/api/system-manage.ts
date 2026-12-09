@@ -33,13 +33,7 @@ export function fetchGetOperationList(params: Api.Sys.OperationLoggerSearchParam
     params
   })
 }
-//  获取所有磁盘
-export function fetchGetAllDiscDeviceList() {
-  return request.get<Disk.Device.DiskDeviceSimpleList>({
-    url: '/disk/getAllDiskList'
-  })
-}
-
+//  获取空闲磁盘
 export function fetchGetFreeDiscDeviceList() {
   return request.get<Disk.Device.DiskDeviceSimpleList>({
     url: '/disk/getFreeDiskList'

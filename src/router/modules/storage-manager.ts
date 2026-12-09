@@ -29,15 +29,6 @@ export const storageManager: AppRouteRecord = {
       }
     },
     {
-      path: 'disk-message',
-      name: 'DiskMessage',
-      component: '/storage-system/storage-manager/disk-message',
-      meta: {
-        title: '硬盘信息',
-        keepAlive: false
-      }
-    },
-    {
       path: 'disk-manager',
       name: 'DiskManager',
       component: '/storage-system/storage-manager/disk-manager',
