@@ -222,8 +222,8 @@
       />
     </div>
 
-    <AlertDetailDrawer
-      v-model="drawerVisible"
+    <AlertDetailDialog
+      v-model="detailVisible"
       :alert-id="currentId"
       @changed="handleDetailChanged"
     />
@@ -250,7 +250,7 @@
   } from '@/entity/alert'
   import { useAlertStore } from '@/store/modules/alert'
   import { fromNowText, poolTypeText, durationText, isStaleAlert } from '@/utils/tools'
-  import AlertDetailDrawer from './alert-detail-drawer.vue'
+  import AlertDetailDialog from './alert-detail-dialog.vue'
 
   interface Props {
     /** 从顶栏面板带过来的告警 id，>0 时直接打开详情 */
@@ -280,7 +280,7 @@
     keyword: ''
   })
 
-  const drawerVisible = ref(false)
+  const detailVisible = ref(false)
   const currentId = ref(0)
 
   /** 勾选行，只服务于批量删除 */
@@ -412,7 +412,7 @@
   // ---------- 操作 ----------
   const openDetail = (row: AlertRecord) => {
     currentId.value = row.id
-    drawerVisible.value = true
+    detailVisible.value = true
   }
 
   /** 点行打开详情；点勾选框不打开（selection 单元格的点击也会冒泡成 row-click） */
@@ -600,7 +600,7 @@
     (id) => {
       if (id > 0) {
         currentId.value = id
-        drawerVisible.value = true
+        detailVisible.value = true
       }
     },
     { immediate: true }
