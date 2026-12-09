@@ -191,11 +191,18 @@
     --el-button-bg-color: rgb(var(--art-primary));
     --el-button-border-color: rgb(var(--art-primary));
     --el-button-text-color: #fff;
-    --el-button-hover-bg-color: rgb(var(--art-primary) / 88%);
-    --el-button-hover-border-color: rgb(var(--art-primary) / 88%);
+    /* --art-primary 是逗号分隔的通道值（93, 135, 255），
+       所以透明度只能用 rgba() 的第 4 参数：rgb(var(--art-primary) / 88%) 会被判为
+       非法值整条丢弃，hover 时背景退回 transparent + 白字 → 白底白字看不见 */
+    --el-button-hover-bg-color: rgba(var(--art-primary), 0.88);
+    --el-button-hover-border-color: rgba(var(--art-primary), 0.88);
     --el-button-hover-text-color: #fff;
-    --el-button-active-bg-color: rgb(var(--art-primary) / 80%);
-    --el-button-active-border-color: rgb(var(--art-primary) / 80%);
+    --el-button-active-bg-color: rgba(var(--art-primary), 0.8);
+    --el-button-active-border-color: rgba(var(--art-primary), 0.8);
+    /* 禁用态沿用蓝调，别退回灰底配白字 */
+    --el-button-disabled-bg-color: rgba(var(--art-primary), 0.45);
+    --el-button-disabled-border-color: rgba(var(--art-primary), 0.45);
+    --el-button-disabled-text-color: #fff;
   }
 
   :deep(.el-button.f-btn--danger) {

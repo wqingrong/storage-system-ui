@@ -682,7 +682,7 @@
     }
 
     :deep(.is-unread-row) {
-      background-color: rgb(var(--art-primary) / 4%);
+      background-color: rgba(var(--art-primary), 0.04);
     }
 
     :deep(.el-table__cell) {
