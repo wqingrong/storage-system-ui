@@ -276,11 +276,11 @@
         </div>
       </el-collapse-item>
     </el-collapse>
-    <!-- 右键菜单组件：默认 120px 装不下「创建存储空间」「存储空间销毁」，放宽到 150px -->
+    <!-- 右键菜单组件：宽度随层级走（池级 150 装「创建存储空间」，存储空间层 120） -->
     <ArtMenuRight
       ref="menuRef"
       :menu-items="menuItems"
-      :menu-width="150"
+      :menu-width="menuWidth"
       :submenu-width="140"
       :border-radius="10"
       @select="handleSelect"
@@ -552,6 +552,15 @@
   // 存储空间菜单需要知道它属于哪个池：只有软 RAID 的 LV 才有容量预警配置
   const menuPoolType = ref('')
 
+  /**
+   * 右键菜单宽度
+   *
+   * 池级菜单里有「创建存储空间」（6 字），默认 120px 装不下，要 150px；
+   * 存储空间这层只剩「挂载 / 卸载 / 设置 / 销毁」四个两字动作，
+   * 继续用 150 会在右侧留出一大片空白，收回到默认的 120px。
+   */
+  const menuWidth = computed(() => (menuContainer.value === 'storage_space' ? 120 : 150))
+
   /** 阵列是否已停止：只有停止态才允许挂载 / 销毁，运行中只能卸载 */
   const isRaidStopped = (pool?: Disk.Device.StoragePool) =>
     (pool?.pool_status ?? '').toUpperCase() === PoolStatus.POOL_STATUS_STOP
@@ -624,7 +633,7 @@
       if (!isSpaceMounted(menuItemData.value)) {
         items.push({
           key: 'space_destroy',
-          label: '存储空间销毁',
+          label: '销毁',
           icon: '&#xe6d4;',
           danger: true
         })
