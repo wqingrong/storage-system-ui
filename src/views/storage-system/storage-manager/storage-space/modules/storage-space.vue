@@ -601,7 +601,7 @@
         ? [
             {
               key: 'space_umount',
-              label: '存储空间卸载',
+              label: '卸载',
               icon: '&#xe63a;'
             }
           ]
