@@ -697,7 +697,7 @@
     {
       key: 'zpool_create_space',
       label: '创建存储空间',
-      icon: '&#xe6cb;'
+      icon: '&#xe604;'
     },
     {
       key: 'zpool_import',
@@ -707,7 +707,7 @@
     {
       key: 'zpool_stop',
       label: 'Zpool停止',
-      icon: '&#xe701;'
+      icon: '&#xe63a;'
     },
     {
       key: 'zpool_destroy',
@@ -735,7 +735,7 @@
         {
           key: 'dataset_unmount',
           label: '存储空间卸载',
-          icon: '&#xe701;',
+          icon: '&#xe63a;',
           disabled: !mounted
         },
         {

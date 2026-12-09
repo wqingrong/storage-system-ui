@@ -587,13 +587,13 @@
             {
               key: 'pool_create_space',
               label: '创建存储空间',
-              icon: '&#xe6cb;',
+              icon: '&#xe604;',
               showLine: true
             },
             {
               key: 'raid_umount',
               label: 'raid卸载',
-              icon: '&#xe701;'
+              icon: '&#xe63a;'
             }
           ]
     } else if (menuContainer.value === 'storage_space') {
@@ -602,7 +602,7 @@
             {
               key: 'space_umount',
               label: '存储空间卸载',
-              icon: '&#xe701;'
+              icon: '&#xe63a;'
             }
           ]
         : [
@@ -617,7 +617,7 @@
         items.push({
           key: 'space_setting',
           label: '存储空间设置',
-          icon: '&#xe6cb;',
+          icon: '&#xe755;',
           showLine: true
         })
       }
