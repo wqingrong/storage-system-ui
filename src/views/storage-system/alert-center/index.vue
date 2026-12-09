@@ -63,7 +63,20 @@
   const router = useRouter()
   const alertStore = useAlertStore()
 
-  const tab = ref<TabKey>('list')
+  const VALID_TABS: TabKey[] = ['list', 'events', 'setting']
+
+  /**
+   * 默认 tab。
+   *
+   * 顶栏消息面板的齿轮要直接落到「巡检参数」，所以支持 ?tab=setting；
+   * 非法值一律回落到列表，避免 URL 手改后出现空白页。
+   */
+  const initialTab = (() => {
+    const value = String(route.query.tab ?? '')
+    return VALID_TABS.includes(value as TabKey) ? (value as TabKey) : 'list'
+  })()
+
+  const tab = ref<TabKey>(initialTab)
 
   /**
    * 从顶栏面板跳进来时带的告警 id。
@@ -88,8 +101,9 @@
       return
     }
     tab.value = key
-    // URL 上的 id 只服务于"从面板点进来直接看详情"，切过 tab 就没意义了
-    if (route.query.id) {
+    // URL 上的 id 只服务于"从面板点进来直接看详情"，tab 只服务于"从面板齿轮进来配参数"，
+    // 切过 tab 两者都没意义了，清掉免得地址栏和当前视图对不上
+    if (route.query.id || route.query.tab) {
       router.replace({ path: route.path })
     }
   }
