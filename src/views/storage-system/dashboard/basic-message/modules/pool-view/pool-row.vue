@@ -147,6 +147,8 @@
 <style scoped>
   .pool-row {
     --lv-color: #909399;
+    /* 横线进度条统一厚度（容量 / 扫描进度 / 卷内迷你条共用） */
+    --bar-h: 8px;
     position: relative;
     background: var(--el-bg-color);
   }
@@ -341,29 +343,33 @@
     color: var(--el-text-color-regular);
   }
 
+  /*
+    仪表盘所有横线进度条统一 8px。
+    走变量而不是三处各写一遍：容量条、重建/扫描进度条、卷内迷你条，
+    改厚度只动 --bar-h 一处，圆角跟着取一半，保证始终是胶囊端。
+  */
   .pr-bar {
-    height: 10px;
+    height: var(--bar-h);
     overflow: hidden;
     background: var(--el-fill-color-light);
-    border-radius: 5px;
+    border-radius: calc(var(--bar-h) / 2);
   }
 
   .pr-bar > span {
     display: block;
     height: 100%;
     background: #4caf50;
-    border-radius: 5px;
+    border-radius: calc(var(--bar-h) / 2);
     transition: width 0.4s ease;
   }
 
   .pr-bar.thin {
-    height: 6px;
+    height: var(--bar-h);
   }
 
   .pr-bar.mini {
     flex: 1;
-    height: 6px;
-    border-radius: 3px;
+    height: var(--bar-h);
   }
 
   /* 重建 / 扫描进度，跟在容量条下方 */
