@@ -276,7 +276,7 @@
         </div>
       </el-collapse-item>
     </el-collapse>
-    <!-- 右键菜单组件：默认 120px 装不下「存储空间挂载」，放宽到 150px -->
+    <!-- 右键菜单组件：默认 120px 装不下「创建存储空间」「存储空间销毁」，放宽到 150px -->
     <ArtMenuRight
       ref="menuRef"
       :menu-items="menuItems"
@@ -608,7 +608,7 @@
         : [
             {
               key: 'space_mount',
-              label: '存储空间挂载',
+              label: '挂载',
               icon: '&#xe67a;'
             }
           ]
@@ -616,7 +616,7 @@
       if (menuPoolType.value === PoolType.POOL_TYPE_SOFT_LVM) {
         items.push({
           key: 'space_setting',
-          label: '存储空间设置',
+          label: '设置',
           icon: '&#xe755;',
           showLine: true
         })
