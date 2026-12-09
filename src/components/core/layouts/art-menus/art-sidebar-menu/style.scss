@@ -120,6 +120,24 @@
       margin-left: 22px;
     }
 
+    // 品牌字标：折叠态只放标记（方图），展开态换单行横版（按栏宽等比缩放）
+    .brand {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      transition:
+        width 0.2s,
+        height 0.2s;
+
+      &.is-wide {
+        width: calc(100% - 40px);
+        max-width: 196px;
+        height: auto;
+        margin-left: 20px;
+      }
+    }
+
     p {
       position: absolute;
       top: 0;

@@ -68,10 +68,18 @@
           @click="navigateToHome"
           :style="{ background: getMenuTheme.background }"
         >
-          <ArtLogo v-if="!isDualMenu" class="logo" />
+          <!-- 展开态：单行横版字标；折叠态：只留标记（70px 槽位放不下字标） -->
+          <img
+            v-if="!isDualMenu"
+            class="logo brand"
+            :class="{ 'is-wide': menuOpen }"
+            :src="menuOpen ? brandLockup : brandMark"
+            alt="Storage System"
+          />
 
           <p
-            :class="{ 'is-dual-menu-name': isDualMenu }"
+            v-if="isDualMenu"
+            class="is-dual-menu-name"
             :style="{
               color: getMenuTheme.systemNameColor,
               opacity: !menuOpen ? 0 : 1
@@ -117,12 +125,16 @@
 <script setup lang="ts">
   import AppConfig from '@/config'
   import { useSettingStore } from '@/store/modules/setting'
-  import { MenuTypeEnum, MenuWidth } from '@/enums/appEnum'
+  import { MenuThemeEnum, MenuTypeEnum, MenuWidth } from '@/enums/appEnum'
   import { useMenuStore } from '@/store/modules/menu'
   import { isIframe } from '@/utils/navigation'
   import { handleMenuJump } from '@/utils/navigation'
   import SidebarSubmenu from './widget/SidebarSubmenu.vue'
   import { useCommon } from '@/composables/useCommon'
+  // 品牌资源：彩色单行字标 / 深色底白色字标 / 折叠态标记
+  import brandMark from '@imgs/brand/mark.svg'
+  import brandLockupColor from '@imgs/brand/lockup-inline.svg'
+  import brandLockupWhite from '@imgs/brand/lockup-inline-white.svg'
 
   defineOptions({ name: 'ArtSidebarMenu' })
 
@@ -153,6 +165,11 @@
     () => menuType.value === MenuTypeEnum.LEFT || menuType.value === MenuTypeEnum.TOP_LEFT
   )
   const isDualMenu = computed(() => menuType.value === MenuTypeEnum.DUAL_MENU)
+
+  // 深色菜单（含暗黑模式）用白色字标，其余用彩色字标
+  const brandLockup = computed(() =>
+    getMenuTheme.value.theme === MenuThemeEnum.DARK ? brandLockupWhite : brandLockupColor
+  )
 
   // 路由相关
   const firstLevelMenuPath = computed(() => route.matched[0]?.path)
