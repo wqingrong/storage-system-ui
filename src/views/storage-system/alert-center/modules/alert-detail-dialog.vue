@@ -360,8 +360,14 @@
 </script>
 
 <style lang="scss" scoped>
-  /* 弹窗被 teleport 到 body，根节点上没有本组件的 scope id，
-     所以容器级样式只能走 :global，否则高度与内边距都不生效 */
+  /*
+    弹窗被 teleport 到 body，根节点上没有本组件的 scope id，容器级样式只能走 :global。
+
+    ⚠️ 必须写成「一个 :global() 包住完整选择器」的扁平形式。
+    写成 :global(.x) { .y { ... } } 嵌套时，编译器会把 .y 整段丢掉、把属性直接合并到 .x 上
+    （实测 .el-dialog__header 的 height:52px 盖到了 .el-dialog 根节点，弹窗被压成 52px 高的细条，
+    再叠加 overflow:hidden 就整块看不见了）。
+  */
   :global(.alert-detail-modal .el-overlay-dialog) {
     display: flex;
     align-items: center;
@@ -369,54 +375,57 @@
     padding: 20px;
   }
 
-  /* 两个类名叠加，确保能盖过 .el-dialog / .el-dialog.is-align-center 的默认值 */
+  /* 两个类名叠加，确保能盖过 .el-dialog / .el-dialog.is-align-center 的默认值。
+     项目全局 el-ui.scss 给 .el-dialog 的 border-radius 和 .el-dialog__body 的 padding
+     都带了 !important，这里同样要 !important 才盖得住 */
   :global(.alert-detail-dialog.el-dialog) {
     display: flex;
     flex-direction: column;
     height: min(92vh, 900px);
     max-height: 100%;
-    padding: 0;
+    padding: 0 !important;
     margin: 0;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: 10px !important;
+  }
 
-    .el-dialog__header {
-      display: flex;
-      flex: none;
-      align-items: center;
-      height: 52px;
-      padding: 0 12px 0 22px;
-      margin: 0;
-      border-bottom: 1px solid var(--art-border-color);
-      cursor: default;
-    }
+  :global(.alert-detail-dialog.el-dialog .el-dialog__header) {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    height: 52px;
+    padding: 0 12px 0 22px;
+    margin: 0;
+    border-bottom: 1px solid var(--art-border-color);
+    cursor: default;
+  }
 
-    .el-dialog__headerbtn {
-      top: 11px;
-      right: 12px;
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-    }
+  :global(.alert-detail-dialog.el-dialog .el-dialog__headerbtn) {
+    top: 11px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+  }
 
-    .el-dialog__headerbtn:hover {
-      background-color: var(--art-gray-100);
-    }
+  :global(.alert-detail-dialog.el-dialog .el-dialog__headerbtn:hover) {
+    background-color: var(--art-gray-100);
+  }
 
-    .el-dialog__body {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-      padding: 16px 22px;
-      overflow-y: auto;
-    }
+  :global(.alert-detail-dialog.el-dialog .el-dialog__body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 16px 22px !important;
+    overflow-y: auto;
+  }
 
-    .el-dialog__footer {
-      flex: none;
-      padding: 12px 16px;
-      border-top: 1px solid var(--art-border-color);
-    }
+  :global(.alert-detail-dialog.el-dialog .el-dialog__footer) {
+    flex: none;
+    padding: 12px 16px;
+    border-top: 1px solid var(--art-border-color);
   }
 
   .ad-title {
