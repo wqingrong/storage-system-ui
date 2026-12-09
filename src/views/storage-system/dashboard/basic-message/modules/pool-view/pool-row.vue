@@ -167,7 +167,7 @@
   /* ===== 主行 ===== */
   .pr-main {
     display: grid;
-    grid-template-columns: minmax(168px, 0.9fr) minmax(190px, 240px) minmax(0, 1.5fr) auto;
+    grid-template-columns: minmax(168px, 0.9fr) minmax(200px, 268px) minmax(0, 1.5fr) auto;
     gap: 18px;
     align-items: center;
     padding: 9px 14px;
@@ -302,7 +302,7 @@
   .pr-cap {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -315,7 +315,7 @@
 
   .pr-ratio {
     flex-shrink: 0;
-    font-size: 18px;
+    font-size: 24px;
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -323,14 +323,14 @@
 
   .pr-ratio i {
     margin-left: 1px;
-    font-size: 11px;
+    font-size: 13px;
     font-style: normal;
     font-weight: 500;
   }
 
   .pr-cap-text {
     overflow: hidden;
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--el-text-color-secondary);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -342,27 +342,28 @@
   }
 
   .pr-bar {
-    height: 6px;
+    height: 10px;
     overflow: hidden;
     background: var(--el-fill-color-light);
-    border-radius: 3px;
+    border-radius: 5px;
   }
 
   .pr-bar > span {
     display: block;
     height: 100%;
     background: #4caf50;
-    border-radius: 3px;
+    border-radius: 5px;
     transition: width 0.4s ease;
   }
 
   .pr-bar.thin {
-    height: 4px;
+    height: 6px;
   }
 
   .pr-bar.mini {
     flex: 1;
-    height: 4px;
+    height: 6px;
+    border-radius: 3px;
   }
 
   /* 重建 / 扫描进度，跟在容量条下方 */

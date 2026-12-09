@@ -290,28 +290,28 @@
   }
 
   .pv-stat-label {
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--el-text-color-secondary);
   }
 
   .pv-stat-value {
-    font-size: 16px;
+    font-size: 19px;
     font-weight: 700;
-    line-height: 20px;
+    line-height: 24px;
     color: var(--el-text-color-primary);
     font-variant-numeric: tabular-nums;
   }
 
   .pv-stat-value i {
     margin-left: 2px;
-    font-size: 11px;
+    font-size: 12px;
     font-style: normal;
     font-weight: 500;
     color: var(--el-text-color-secondary);
   }
 
   .pv-stat-sub {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--el-text-color-secondary);
   }
 
