@@ -49,7 +49,7 @@
           <h3>{{ METRIC_LABEL[metric] }}</h3>
           <p>{{ rangeText }}</p>
         </div>
-        <ElRadioGroup v-model="metric" size="small">
+        <ElRadioGroup v-model="metric">
           <ElRadioButton v-for="item in METRICS" :key="item.key" :value="item.key">
             {{ item.label }}
           </ElRadioButton>

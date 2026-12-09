@@ -47,7 +47,6 @@
         <div class="chart-head__actions">
           <ElSelect
             v-model="iface"
-            size="small"
             placeholder="选择网口"
             class="iface-select"
             :disabled="!ifaceOptions.length"
@@ -55,7 +54,7 @@
           >
             <ElOption v-for="name in ifaceOptions" :key="name" :label="name" :value="name" />
           </ElSelect>
-          <ElRadioGroup v-model="metric" size="small">
+          <ElRadioGroup v-model="metric">
             <ElRadioButton value="bandwidth">带宽</ElRadioButton>
             <ElRadioButton value="pps">包速率</ElRadioButton>
             <ElRadioButton value="errors">错误与丢包</ElRadioButton>

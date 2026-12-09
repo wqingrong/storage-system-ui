@@ -28,7 +28,7 @@
 
     <!-- 时间范围：所有维度共用一套筛选，切维度不会重置用户选的时间 -->
     <div class="chart-filter range-bar">
-      <ElRadioGroup v-model="rangeHours" size="small" @change="handlePreset">
+      <ElRadioGroup v-model="rangeHours" @change="handlePreset">
         <ElRadioButton v-for="item in HISTORY_RANGE_OPTIONS" :key="item.value" :value="item.value">
           {{ item.label }}
         </ElRadioButton>
@@ -38,14 +38,13 @@
         <ElDatePicker
           v-model="customRange"
           type="datetimerange"
-          size="small"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
           :shortcuts="dateShortcuts"
           @change="handleCustomRange"
         />
-        <ElButton size="small" :loading="refreshing" @click="reload">刷新</ElButton>
+        <ElButton :loading="refreshing" @click="reload">刷新</ElButton>
       </div>
     </div>
 
@@ -89,7 +88,7 @@
             <h3>{{ METRIC_LABEL[metric] }}</h3>
             <p>{{ rangeText }}</p>
           </div>
-          <ElRadioGroup v-model="metric" size="small">
+          <ElRadioGroup v-model="metric">
             <ElRadioButton value="usage">使用率</ElRadioButton>
             <ElRadioButton value="detail">分项</ElRadioButton>
             <ElRadioButton value="load">负载</ElRadioButton>
@@ -643,6 +642,59 @@
     align-items: center;
     justify-content: space-between;
     margin: 16px 0 8px;
+
+    /*
+      时间范围与右侧日期/刷新统一 34px 高、6px 圆角，与告警中心筛选条同一口径。
+      原来用 size="small"（24px）一排看着又扁又碎；按钮走 Element Plus 默认次要样式，
+      主色按钮由各页自己按需加 type="primary"。
+    */
+    :deep(.el-button) {
+      height: 34px;
+      padding: 0 16px;
+      font-size: 13.5px;
+      border-radius: 6px;
+    }
+
+    :deep(.el-range-editor.el-input__wrapper),
+    :deep(.el-input__wrapper) {
+      height: 34px;
+      min-height: 34px;
+      padding: 0 11px;
+      font-size: 13.5px;
+      border-radius: 6px;
+    }
+
+    /* 范围选择器内部两个输入框不会自动跟着外壳变高，要单独抬 */
+    :deep(.el-range-input),
+    :deep(.el-range-separator) {
+      height: 30px;
+      font-size: 13.5px;
+      line-height: 30px;
+    }
+
+    :deep(.el-input__wrapper.is-focus),
+    :deep(.el-range-editor.el-input__wrapper.is-focus) {
+      box-shadow: 0 0 0 1px rgb(var(--art-primary)) inset;
+    }
+  }
+
+  /*
+    分段按钮（时间范围 / 指标切换）同高。
+    写在页面根上，内存、网络等维度面板里的 radio 也在范围内，一处改全页生效。
+  */
+  :deep(.el-radio-button__inner) {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 16px;
+    font-size: 13.5px;
+  }
+
+  /* 网口这类下拉也要跟分段按钮齐平（子面板里的 ElSelect） */
+  :deep(.el-select__wrapper) {
+    min-height: 34px;
+    font-size: 13.5px;
+    border-radius: 6px;
   }
 
   .filter-right {
