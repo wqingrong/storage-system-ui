@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import AlertListPanel from './modules/alert-list-panel.vue'
   import EventPanel from './modules/event-panel.vue'
@@ -79,11 +79,26 @@
   const tab = ref<TabKey>(initialTab)
 
   /**
-   * 从顶栏面板跳进来时带的告警 id。
+   * 从顶栏消息面板跳进来时带的告警 id。
    *
-   * 只在首次挂载时取一次：之后用户自己点别的告警不该被 URL 里的旧 id 拉回去。
+   * 读一次就把它从地址栏抹掉：顶栏的「刷新」是重挂载整个 RouterView，
+   * URL 上留着 ?id= 就会每次都按这条旧 id 再弹一次详情（记录已删时就是个空窗）。
+   * 用 watch 盯 query 而不是初始化时读一次，顺便修好"已经在本页，再从面板点
+   * 另一条告警没反应"的问题。
    */
-  const detailId = ref(Number(route.query.id) || 0)
+  const detailId = ref(0)
+
+  const consumeQueryId = () => {
+    const id = Number(route.query.id) || 0
+    if (id <= 0) {
+      return
+    }
+    detailId.value = id
+    const { id: _consumed, ...rest } = route.query
+    router.replace({ path: route.path, query: rest })
+  }
+
+  watch(() => route.query.id, consumeQueryId, { immediate: true })
 
   const subtitle = computed(() => {
     switch (tab.value) {

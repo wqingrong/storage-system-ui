@@ -18,13 +18,18 @@
     align-center
     append-to-body
     :close-on-click-modal="false"
-    @open="handleOpen"
   >
     <template #header>
       <h3 class="ad-title">事件详情</h3>
     </template>
 
     <div v-loading="loading" class="ad-body">
+      <!-- 拉失败 / 记录已经被删：给个明确交代，别留一个空白弹窗 -->
+      <ElEmpty
+        v-if="!alert && !loading"
+        :image-size="64"
+        :description="loadError ? '读取告警详情失败，请稍后重试' : '这条告警已经不在了，可能已被删除或清理'"
+      />
       <template v-if="alert">
         <!-- 摘要：完全照事件详情弹窗的标签-值三行 -->
         <dl class="ad-kv">
@@ -200,6 +205,8 @@
 
   const loading = ref(false)
   const acking = ref(false)
+  /** 请求本身失败（区别于"记录不存在"），两种空态文案不同 */
+  const loadError = ref(false)
   const alert = ref<AlertRecord | null>(null)
   const events = ref<AlertEvent[]>([])
   const eventsScroll = ref<HTMLElement | null>(null)
@@ -294,11 +301,13 @@
       return
     }
     loading.value = true
+    loadError.value = false
     try {
       const res = await fetchAlertDetail(id)
       alert.value = res?.alert ?? null
       events.value = res?.events ?? []
     } catch {
+      loadError.value = true
       alert.value = null
       events.value = []
     } finally {
@@ -356,6 +365,24 @@
         load(id)
       }
     }
+  )
+
+  /**
+   * 打开就加载——用 watch 而不是 ElDialog 的 `@open`。
+   *
+   * EP 的 `open` 事件挂在 `watch(() => props.modelValue)` 上且没加 immediate，
+   * 只在 false → true 的那次变化里发。弹窗一挂载就是 visible=true（从 URL 的 ?id=
+   * 自动打开，或父组件先设了 id 再渲染）时 `@open` 永远不触发，
+   * 详情请求根本没发出去 —— 表现就是一个空白弹窗。
+   */
+  watch(
+    () => props.modelValue,
+    (val) => {
+      if (val) {
+        handleOpen()
+      }
+    },
+    { immediate: true }
   )
 </script>
 
@@ -440,6 +467,11 @@
     flex: 1;
     flex-direction: column;
     min-height: 0;
+
+    /* 空态（记录已删 / 请求失败）垂直居中，不要贴在最上面 */
+    :deep(.el-empty) {
+      margin: auto 0;
+    }
   }
 
   /* 标签-值：标签列定宽，值左对齐（与事件详情一致） */
