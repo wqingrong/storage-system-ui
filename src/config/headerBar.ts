@@ -15,8 +15,11 @@ export const headerBarConfig: HeaderBarFeatureConfig = {
     enabled: true,
     description: '页面刷新按钮'
   },
+  // 快速入口（顶栏刷新右侧的九宫格图标）：本系统用不到，
+  // 关掉后顶栏不再渲染 ArtFastEnter，设置面板里的「快速入口」开关也会一并隐藏
+  // （useSettingsConfig 会按 enabled !== false 过滤设置项）
   fastEnter: {
-    enabled: true,
+    enabled: false,
     description: '快速入口功能，提供常用应用和链接的快速访问'
   },
   breadcrumb: {
