@@ -3,4 +3,5 @@
  */
 
 export * from './alert'
+export * from './size'
 export * from './tools'

@@ -33,9 +33,23 @@ export interface StatusInfo {
 /** 容量概览，字符串都已格式化，ratio 为 0~100 */
 export interface CapacityVM {
   total: string
+  /** 已用。LVM 用各存储空间 df 的实际使用量，不是已分配量 */
   used: string
+  /** ZFS：可用容量；LVM：卷组里还没分配出去的容量 */
   free: string
+  /** 已用率 0~100：容量条、百分比、告警判定都用它 */
   ratio: number
+  /**
+   * 仅 LVM：已分配给存储空间的容量。
+   * 与 used 分开是因为两者语义不同——"切出去多少"不代表"用了多少"。
+   */
+  allocated?: string
+  /** 仅 LVM：已分配占比 0~100，容量条第二段（已分配未使用）的长度 */
+  allocRatio?: number
+  /** 仅 LVM：未挂载的存储空间个数，已用统计不含它们 */
+  unmounted?: number
+  /** 仅 LVM：可分配空间所剩无几（已分配 ≥ 90%），提示扩容而不是染红 */
+  allocTight?: boolean
 }
 
 /** 关键属性，label 在上 value 在下 */

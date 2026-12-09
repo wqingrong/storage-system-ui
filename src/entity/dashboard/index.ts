@@ -85,10 +85,21 @@ export interface LvmStoragePool {
   storage_space_list: LvmStorageSpace[]
   /** 总容量，后端已格式化 */
   storage_size: string
+  /** 已分配给存储空间的容量（pvs 的 VSize-VFree，即"切出去多少"） */
   use_size: string
+  /** 卷组未分配容量 */
   free_size: string
-  /** 使用率 0~100 */
+  /** 已分配比例 0~100 */
   use_ratio: number
+  /**
+   * 已挂载存储空间的实际已用容量之和（后端汇总 df，「真正写进去多少」）。
+   * 池容量水位按它判，不能用 use_size——切出去多但写得少不该算写满。
+   */
+  used_fs_size?: string
+  /** 已使用率 0~100 */
+  used_fs_ratio?: number
+  /** 参与已使用统计的已挂载存储空间个数 */
+  mounted_space_count?: number
 }
 
 /** 存储池面板：ZFS 与 LVM 两种阵列类型并存 */

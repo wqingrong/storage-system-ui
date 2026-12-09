@@ -24,7 +24,7 @@
                   />
                 </svg>
                 <div class="ring-text">
-                  <b class="num">{{ usedPercent(item) }}<i>%</i></b>
+                  <b class="num">{{ usedFsPercent(item) }}<i>%</i></b>
                   <span>已用</span>
                 </div>
               </div>
@@ -44,6 +44,8 @@
                   <span class="chip">块大小 {{ item.raid_detail_info?.chunk_size || '—' }}</span>
                   <span class="chip">阵列状态 {{ item.raid_detail_info?.status || '—' }}</span>
                   <span class="chip">成员盘 {{ memberDisks(item).length }} 块</span>
+                  <!-- 分配率放这里而不是环里：环说的是"用了多少"，分配率是另一个维度 -->
+                  <span class="chip">已分配 {{ allocPercent(item) }}%</span>
                 </div>
               </div>
 
@@ -81,8 +83,19 @@
               <b class="num">{{ item.storage_size || '—' }}</b>
             </div>
             <div class="kpi">
-              <span>已用 / 可用</span>
+              <span>已使用</span>
+              <b class="num">{{ usedFsText(item) }}</b>
+              <em v-if="unmountedSpaces(item)" class="warn"
+                >不含 {{ unmountedSpaces(item) }} 个未挂载空间</em
+              >
+              <em v-else class="ok">各存储空间实际写入之和</em>
+            </div>
+            <div class="kpi">
+              <span>已分配 / 未分配</span>
               <b class="num">{{ item.use_size || '—' }} / {{ item.free_size || '—' }}</b>
+              <em :class="allocPercent(item) >= 90 ? 'warn' : ''"
+                >已分配 {{ allocPercent(item) }}%</em
+              >
             </div>
             <div class="kpi">
               <span>成员磁盘</span>
@@ -367,6 +380,7 @@
   import { Api } from '@/typings/api'
   import { PoolStatus, PoolType } from '@/enums/appEnum'
   import { getStoragePoolStatus } from '@utils/tools'
+  import { formatBytes, parseSizeToBytes } from '@utils/tools/size'
   import DiskSelectedDialog from '@views/storage-system/storage-manager/storage-space/modules/disk-selected-dialog.vue'
   import { RaidGrade } from '@/enums/formEnum'
 
@@ -413,7 +427,33 @@
     return Math.min(100, Math.round(value))
   }
 
-  const usedPercent = (item: Disk.Device.StoragePool) => clampRatio(item.use_ratio)
+  /*
+    池级"已使用"= 已挂载存储空间实际写入之和（后端 used_fs_size 汇总）。
+    池的 use_ratio 是"已分配"比例（切给存储空间多少），不能当使用率：
+    切出去 1.9T、只写了 200G 的池会显示 95%，看着像写满，其实只是没法再扩容。
+  */
+  const usedFsBytes = (item: Disk.Device.StoragePool) => {
+    const fromApi = parseSizeToBytes(item.used_fs_size)
+    if (fromApi !== null) return fromApi
+    // 老接口兜底：按已挂载空间自己加总（未挂载的没有 df 数据，不计入）
+    return spaces(item)
+      .filter((space) => space.mount_status === 'MOUNTED')
+      .reduce((sum, space) => sum + (parseSizeToBytes(space.use_size) ?? 0), 0)
+  }
+
+  const usedFsPercent = (item: Disk.Device.StoragePool) => {
+    if (typeof item.used_fs_ratio === 'number') return clampRatio(item.used_fs_ratio)
+    const total = parseSizeToBytes(item.storage_size)
+    return total && total > 0 ? clampRatio((usedFsBytes(item) / total) * 100) : 0
+  }
+
+  const usedFsText = (item: Disk.Device.StoragePool) => {
+    if (item.used_fs_size) return item.used_fs_size
+    const bytes = usedFsBytes(item)
+    return bytes > 0 ? formatBytes(bytes) : '—'
+  }
+
+  const allocPercent = (item: Disk.Device.StoragePool) => clampRatio(item.use_ratio)
 
   /* ===== 软 RAID 存储空间的容量预警 ===== */
   // 与后端 entity.DefaultLVMSpaceWarnPct 保持一致；space_warn_pct 为 0/缺失时按默认值
@@ -445,12 +485,12 @@
 
   /** 环图用 stroke-dasharray 表示占比：第一段为已用长度，第二段补满整圈 */
   const ringDash = (item: Disk.Device.StoragePool) => {
-    const used = (RING_CIRCUMFERENCE * usedPercent(item)) / 100
+    const used = (RING_CIRCUMFERENCE * usedFsPercent(item)) / 100
     return `${used} ${RING_CIRCUMFERENCE}`
   }
 
   const ringColor = (item: Disk.Device.StoragePool) => {
-    const percent = usedPercent(item)
+    const percent = usedFsPercent(item)
     if (percent >= 90) return '#f56c6c'
     if (percent >= 80) return '#e6a23c'
     return '#409eff'
@@ -1162,7 +1202,8 @@
 
   .pool-kpis {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    /* 总容量 / 已使用 / 已分配·未分配 / 成员磁盘 / 存储空间 */
+    grid-template-columns: repeat(5, 1fr);
     gap: 10px;
   }
 

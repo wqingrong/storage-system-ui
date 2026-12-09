@@ -121,9 +121,18 @@ declare namespace Disk {
       raid_detail_info: Device.RaidDetailInfo
       storage_space_list: Device.StorageSpace[]
       storage_size: string
+      /** 已分配给存储空间的容量（"切出去多少"） */
       use_size: string
+      /** 卷组未分配容量 */
       free_size: string
+      /** 已分配比例 0~100 */
       use_ratio: number
+      /** 已挂载存储空间的实际已用容量之和；池容量水位按它判 */
+      used_fs_size?: string
+      /** 已使用率 0~100 */
+      used_fs_ratio?: number
+      /** 参与已使用统计的已挂载存储空间个数 */
+      mounted_space_count?: number
     }
 
     interface StoragePoolSimpleInfo {

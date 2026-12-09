@@ -1,5 +1,6 @@
 import type { LvmStoragePool, PoolView } from '@/entity/dashboard'
 import type { VdevNode, ZFSPool } from '@/entity/zfs'
+import { formatBytes, parseSizeToBytes } from '@/utils/tools/size'
 import type {
   AlertVM,
   CapacityVM,
@@ -74,35 +75,8 @@ function zfsAbnormal(pool: ZFSPool): boolean {
   return ZFS_ABNORMAL_STATES.has(pool.health_state)
 }
 
-const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const
-
-/** 字节数格式化，ZFS 侧全是 uint64 原始字节，必须前端算 */
-export function formatBytes(bytes?: number | null): string {
-  if (bytes === 0) return '0 B'
-  if (!bytes || !Number.isFinite(bytes) || bytes < 0) return '—'
-  let value = bytes
-  let unit = 0
-  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
-    value /= 1024
-    unit += 1
-  }
-  const digits = value >= 100 ? 0 : value >= 10 ? 1 : 2
-  return `${value.toFixed(digits)} ${BYTE_UNITS[unit]}`
-}
-
-const SIZE_PATTERN = /^\s*([\d.]+)\s*([KMGTP]?)\s*I?B?\s*$/i
-
-/** 解析后端已格式化的容量字符串（如 1.82T、500.00G），仅用于汇总合计 */
-export function parseSizeToBytes(text?: string | null): number | null {
-  if (!text) return null
-  const matched = SIZE_PATTERN.exec(text)
-  if (!matched) return null
-  const value = Number.parseFloat(matched[1])
-  if (!Number.isFinite(value)) return null
-  const suffix = matched[2] ? matched[2].toUpperCase() : ''
-  const exponent = suffix ? 'KMGTP'.indexOf(suffix) + 1 : 0
-  return value * Math.pow(1024, exponent)
-}
+/** 字节数格式化、容量字符串解析：仪表盘与存储空间页共用同一套换算规则 */
+export { formatBytes, parseSizeToBytes } from '@/utils/tools/size'
 
 /** 使用率统一收敛到 0~100，保留一位小数 */
 function clampRatio(value: number): number {
@@ -413,20 +387,42 @@ function lvmProgress(pool: LvmStoragePool): ProgressVM | undefined {
   return { label: isRecovering(pool) ? '重建进度' : '同步进度', percent }
 }
 
+/** 已分配占比达到该值即可分配空间所剩无几，提示扩容（不是容量告急） */
+const ALLOC_TIGHT_PCT = 90
+
+/**
+ * LVM 池的「已使用」：后端汇总已挂载 LV 的 df 使用量。
+ * 老接口没有 used_fs_size 时按 storage_space_list 兜底，避免升级期间显示成 0。
+ */
+function lvmUsedBytes(pool: LvmStoragePool): number {
+  const fromApi = parseSizeToBytes(pool.used_fs_size)
+  if (fromApi !== null) return fromApi
+  return (pool.storage_space_list ?? [])
+    .filter((space) => space.mount_status === 'MOUNTED')
+    .reduce((sum, space) => sum + (parseSizeToBytes(space.use_size) ?? 0), 0)
+}
+
+/**
+ * LVM 池容量。三个数缺一不可：
+ * 已用（真实占用，决定红不红）、已分配（切给存储空间多少）、未分配（还能切多少）。
+ * pvs 的 VFree 只说明"卷组还剩多少没切出去"，把它当已用会让切得多用得少的池直接显红。
+ */
 function lvmCapacity(pool: LvmStoragePool): CapacityVM {
   const totalBytes = parseSizeToBytes(pool.storage_size)
-  const freeBytes = parseSizeToBytes(pool.free_size)
-  let ratio = clampRatio(pool.use_ratio)
-  if (!ratio && totalBytes && freeBytes !== null) {
-    ratio = clampRatio(((totalBytes - freeBytes) / totalBytes) * 100)
-  }
-  const used =
-    pool.use_size || (totalBytes && freeBytes !== null ? formatBytes(totalBytes - freeBytes) : '—')
+  const usedBytes = lvmUsedBytes(pool)
+  const usedPct =
+    pool.used_fs_ratio ?? (totalBytes && totalBytes > 0 ? (usedBytes / totalBytes) * 100 : 0)
+  const allocPct = clampRatio(pool.use_ratio)
+  const spaces = pool.storage_space_list ?? []
   return {
     total: pool.storage_size || '—',
-    used,
+    used: pool.used_fs_size || (usedBytes > 0 ? formatBytes(usedBytes) : '—'),
     free: pool.free_size || '—',
-    ratio
+    ratio: clampRatio(usedPct),
+    allocated: pool.use_size || '—',
+    allocRatio: allocPct,
+    unmounted: spaces.filter((space) => space.mount_status !== 'MOUNTED').length,
+    allocTight: allocPct >= ALLOC_TIGHT_PCT
   }
 }
 
@@ -559,7 +555,8 @@ export function summarizeView(view?: PoolView | null): PoolSummary {
     summary.lvmVolumes += spaces
     summary.volumes += spaces
     totalBytes += parseSizeToBytes(pool.storage_size) ?? 0
-    usedBytes += parseSizeToBytes(pool.use_size) ?? 0
+    // 汇总口径与卡片一致：LVM 用实际已用（df 汇总），不是已分配
+    usedBytes += lvmUsedBytes(pool)
     const capacity = lvmCapacity(pool)
     if (lvmAbnormal(pool)) summary.abnormal += 1
     if (isSpaceOver(undefined, capacity.ratio)) summary.capacityWarn += 1

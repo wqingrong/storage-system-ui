@@ -34,9 +34,26 @@
             已用 <b>{{ pool.capacity.used }}</b> / {{ pool.capacity.total }}
           </span>
         </div>
-        <div class="pr-bar">
+        <!-- 双段条：实色=已使用，浅色=已分配但还没写数据，底色=未分配 -->
+        <div class="pr-bar" :class="{ 'is-seg': allocSegment > 0 }">
           <span :style="{ width: `${pool.capacity.ratio}%`, background: barColor }"></span>
+          <span
+            v-if="allocSegment > 0"
+            class="pr-bar-alloc"
+            :style="{ width: `${allocSegment}%`, background: barColor }"
+          ></span>
         </div>
+        <!-- LVM 专有：把"切出去多少"和"用掉多少"分开摆，避免分配率高就被当成写满 -->
+        <p v-if="pool.capacity.allocated" class="pr-alloc">
+          <span
+            >已分配 <b>{{ pool.capacity.allocated }}</b></span
+          >
+          <span
+            >未分配 <b>{{ pool.capacity.free }}</b></span
+          >
+          <span v-if="unmountedNote" class="pr-alloc-note">{{ unmountedNote }}</span>
+          <span v-else-if="pool.capacity.allocTight" class="pr-alloc-note">可分配空间不足</span>
+        </p>
         <!-- 重建 / 扫描进行中时才出现，不额外占一行高度 -->
         <div v-if="pool.progress" class="pr-run">
           <span class="pr-run-label">{{ pool.progress.label }}</span>
@@ -144,6 +161,21 @@
       .join('；')
   )
   const barColor = computed(() => ratioColor(props.pool.capacity.ratio))
+
+  /** 已分配但未写数据的那一段：已分配占比减去已使用占比 */
+  const allocSegment = computed(() => {
+    const alloc = props.pool.capacity.allocRatio ?? 0
+    return Math.max(0, alloc - props.pool.capacity.ratio)
+  })
+
+  /**
+   * 已用只统计已挂载的存储空间（未挂载拿不到 df），
+   * 有这种情况就明确写出来，避免用户以为数字算漏了。
+   */
+  const unmountedNote = computed(() => {
+    const count = props.pool.capacity.unmounted ?? 0
+    return count ? `已用不含 ${count} 个未挂载空间` : ''
+  })
 </script>
 
 <style scoped>
@@ -346,6 +378,30 @@
   }
 
   /*
+    已分配 / 未分配这一行只在 LVM 出现：总计那一行已经说了"用掉多少"，
+    这里补的是"切出去多少、还剩多少能切"，全是灰字，不参与任何告警配色。
+  */
+  .pr-alloc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    overflow: hidden;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--el-text-color-secondary);
+    white-space: nowrap;
+  }
+
+  .pr-alloc b {
+    font-weight: 600;
+    color: var(--el-text-color-regular);
+  }
+
+  .pr-alloc-note {
+    color: var(--el-text-color-placeholder);
+  }
+
+  /*
     仪表盘所有横线进度条统一 8px。
     走变量而不是三处各写一遍：容量条、重建/扫描进度条、卷内迷你条，
     改厚度只动 --bar-h 一处，圆角跟着取一半，保证始终是胶囊端。
@@ -363,6 +419,24 @@
     background: #4caf50;
     border-radius: calc(var(--bar-h) / 2);
     transition: width 0.4s ease;
+  }
+
+  /*
+    双段条（仅 LVM）：实色段 + 已分配未用段并排。
+    容器本身已 overflow:hidden + 胶囊圆角，两段用方角拼起来，末端由容器裁成圆角，
+    比给每段单独上圆角更干净（否则两段中间会出现两个半圆缺口）。
+  */
+  .pr-bar.is-seg {
+    display: flex;
+  }
+
+  .pr-bar.is-seg > span {
+    flex: none;
+    border-radius: 0;
+  }
+
+  .pr-bar-alloc {
+    opacity: 0.22;
   }
 
   .pr-bar.thin {
