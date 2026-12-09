@@ -107,7 +107,6 @@
       row-key="id"
       :row-class-name="rowClassName"
       @selection-change="handleSelectionChange"
-      @row-click="handleRowClick"
     >
       <!-- 多选只服务于"批量删除"，不做其它批量动作 -->
       <ElTableColumn type="selection" width="42" />
@@ -415,14 +414,6 @@
     detailVisible.value = true
   }
 
-  /** 点行打开详情；点勾选框不打开（selection 单元格的点击也会冒泡成 row-click） */
-  const handleRowClick = (row: AlertRecord, column?: { type?: string }) => {
-    if (column?.type === 'selection') {
-      return
-    }
-    openDetail(row)
-  }
-
   const handleSelectionChange = (list: AlertRecord[]) => {
     selectedRows.value = list
   }
@@ -683,8 +674,9 @@
     border: 1px solid var(--art-card-border);
     border-radius: calc(var(--custom-radius) + 2px);
 
+    /* 行不再整行可点：详情走操作列的「详情」，避免想看某一行时一不小心就弹窗 */
     :deep(.el-table__row) {
-      cursor: pointer;
+      cursor: default;
     }
 
     :deep(.is-unread-row) {
