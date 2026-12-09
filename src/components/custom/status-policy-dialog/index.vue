@@ -226,14 +226,14 @@
 </script>
 
 <style lang="scss" scoped>
-  // 弹窗被 teleport 到 body，根节点上没有本组件的 scope id，
-  // 所以这条只能写成 :global，否则 max-height 不生效、表格一长就把页面撑破
-  :global(.status-policy-dialog) {
-    :deep(.el-dialog__body) {
-      max-height: 68vh;
-      padding-top: 8px;
-      overflow-y: auto;
-    }
+  // 弹窗被 teleport 到 body，根节点上没有本组件的 scope id，所以这条只能写成 :global。
+  // ⚠️ 必须一个 :global() 包住完整选择器，不能嵌套进 :deep()：
+  // 嵌套时 @vue/compiler-sfc 会把后代选择器整段丢掉，max-height 会盖到 .el-dialog 根节点上，
+  // 变成整个弹窗（连标题栏）一起滚动，而 body 反而不滚。
+  :global(.status-policy-dialog .el-dialog__body) {
+    max-height: 68vh;
+    padding-top: 8px;
+    overflow-y: auto;
   }
 
   .sp-tip {
