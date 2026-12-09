@@ -18,9 +18,9 @@
           </p>
         </div>
         <div class="ss-head__actions">
-          <ElButton size="small" @click="fillDefault">填入建议值</ElButton>
-          <ElButton size="small" @click="loadConfig">重新读取</ElButton>
-          <ElButton size="small" type="primary" :loading="saving" @click="handleSave">
+          <ElButton class="f-btn" @click="fillDefault">填入建议值</ElButton>
+          <ElButton class="f-btn" @click="loadConfig">重新读取</ElButton>
+          <ElButton class="f-btn f-btn--primary" :loading="saving" @click="handleSave">
             保存
           </ElButton>
         </div>
@@ -38,7 +38,6 @@
               :min="item.min"
               :max="item.max"
               :step="1"
-              size="small"
               controls-position="right"
             />
             <span class="ss-item__unit">{{ item.unit }}</span>
@@ -68,7 +67,7 @@
           </p>
         </div>
         <div class="ss-head__actions">
-          <ElButton size="small" type="primary" :loading="saving" @click="handleSave">
+          <ElButton class="f-btn f-btn--primary" :loading="saving" @click="handleSave">
             保存
           </ElButton>
         </div>
@@ -89,7 +88,6 @@
               :min="0"
               :max="10080"
               :step="1"
-              size="small"
               controls-position="right"
             />
             <span class="rp-unit">分钟</span>
@@ -100,7 +98,6 @@
               :min="0"
               :max="50"
               :step="1"
-              size="small"
               controls-position="right"
             />
             <span class="rp-unit">次</span>
@@ -343,6 +340,9 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+
+    /* 按钮与数字框统一 34px，和告警列表的筛选条对齐，不要一页一个尺寸 */
+    @include filter-controls;
   }
 
   .ss-card {

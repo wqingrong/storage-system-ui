@@ -36,13 +36,13 @@
     <!-- 筛选条 -->
     <div class="filter-bar">
       <div class="filter-bar__left">
-        <ElSelect v-model="filter.domain" size="small" class="f-item" @change="handleSearch">
+        <ElSelect v-model="filter.domain" class="f-item" @change="handleSearch">
           <ElOption label="全部类型" value="" />
           <ElOption label="软 RAID" value="lvm" />
           <ElOption label="ZFS" value="zfs" />
         </ElSelect>
 
-        <ElSelect v-model="filter.level" size="small" class="f-item" @change="handleSearch">
+        <ElSelect v-model="filter.level" class="f-item" @change="handleSearch">
           <ElOption label="全部级别" value="" />
           <ElOption
             v-for="opt in levelOptions"
@@ -52,14 +52,14 @@
           />
         </ElSelect>
 
-        <ElSelect v-model="filter.status" size="small" class="f-item" @change="handleSearch">
+        <ElSelect v-model="filter.status" class="f-item" @change="handleSearch">
           <ElOption label="全部状态" value="" />
           <ElOption label="未处理" value="OPEN" />
           <ElOption label="处理中" value="ACKED" />
           <ElOption label="已恢复" value="RESOLVED" />
         </ElSelect>
 
-        <ElSelect v-model="filter.read" size="small" class="f-item" @change="handleSearch">
+        <ElSelect v-model="filter.read" class="f-item" @change="handleSearch">
           <ElOption label="全部消息" value="" />
           <ElOption label="未读" value="0" />
           <ElOption label="已读" value="1" />
@@ -67,7 +67,6 @@
 
         <ElInput
           v-model="filter.keyword"
-          size="small"
           class="f-keyword"
           placeholder="搜索标题 / 存储池"
           clearable
@@ -75,26 +74,26 @@
           @clear="handleSearch"
         />
 
-        <ElButton size="small" type="primary" @click="handleSearch">查询</ElButton>
-        <ElButton size="small" @click="handleReset">重置</ElButton>
+        <ElButton type="primary" class="f-btn f-btn--primary" @click="handleSearch">查询</ElButton>
+        <ElButton class="f-btn" @click="handleReset">重置</ElButton>
       </div>
 
       <div class="filter-bar__right">
-        <ElButton size="small" :disabled="!alertStore.unread" @click="handleReadAll">
+        <ElButton class="f-btn" :disabled="!alertStore.unread" @click="handleReadAll">
           全部已读
         </ElButton>
         <ElButton
-          size="small"
-          type="danger"
-          plain
+          class="f-btn f-btn--danger"
           :loading="deleting"
           :disabled="selectedIds.length === 0"
           @click="handleDeleteSelected"
         >
           删除{{ selectedIds.length ? ` (${selectedIds.length})` : '' }}
         </ElButton>
-        <ElButton size="small" @click="handleClearResolved">清理已恢复</ElButton>
-        <ElButton size="small" :loading="scanning" @click="handleScan">立即巡检</ElButton>
+        <ElButton class="f-btn" @click="handleClearResolved">清理已恢复</ElButton>
+        <ElButton class="f-btn f-btn--primary" :loading="scanning" @click="handleScan">
+          立即巡检
+        </ElButton>
       </div>
     </div>
 
@@ -657,17 +656,20 @@
     &__right {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
     }
+
+    /* 34px 高、6px 圆角、次要按钮浅灰底——皮肤在 assets/styles/mixin.scss 里统一维护 */
+    @include filter-controls;
   }
 
   .f-item {
-    width: 120px;
+    width: 124px;
   }
 
   .f-keyword {
-    width: 200px;
+    width: 220px;
   }
 
   .alert-table {

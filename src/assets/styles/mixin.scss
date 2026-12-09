@@ -155,3 +155,71 @@
     var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert)
     var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
 }
+
+/**
+* 列表页筛选条控件皮肤（DSM 风）
+*
+* 统一 34px 高 / 6px 圆角：Element Plus 的 size="small" 只有 24px，
+* 一排下拉＋输入＋按钮摆在一起又扁又碎，和表格的疏朗感对不上。
+* 次要按钮走"浅灰底、无边框"，主操作用 f-btn--primary（蓝底），
+* 危险操作用 f-btn--danger（淡红底 + 红字）。
+*
+* 用在 .filter-bar 里 include，宽度由各页自己定（.f-item / .f-keyword 等）。
+*/
+@mixin filter-controls {
+  :deep(.el-button) {
+    height: 34px;
+    padding: 0 16px;
+    font-size: 13.5px;
+    border-radius: 6px;
+  }
+
+  :deep(.el-button.f-btn) {
+    --el-button-bg-color: var(--art-gray-200);
+    --el-button-border-color: transparent;
+    --el-button-text-color: var(--art-text-gray-900);
+    --el-button-hover-bg-color: var(--art-gray-300);
+    --el-button-hover-border-color: transparent;
+    --el-button-hover-text-color: rgb(var(--art-primary));
+    --el-button-active-bg-color: var(--art-gray-300);
+    --el-button-active-border-color: transparent;
+    --el-button-disabled-bg-color: var(--art-gray-100);
+    --el-button-disabled-border-color: transparent;
+  }
+
+  :deep(.el-button.f-btn--primary) {
+    --el-button-bg-color: rgb(var(--art-primary));
+    --el-button-border-color: rgb(var(--art-primary));
+    --el-button-text-color: #fff;
+    --el-button-hover-bg-color: rgb(var(--art-primary) / 88%);
+    --el-button-hover-border-color: rgb(var(--art-primary) / 88%);
+    --el-button-hover-text-color: #fff;
+    --el-button-active-bg-color: rgb(var(--art-primary) / 80%);
+    --el-button-active-border-color: rgb(var(--art-primary) / 80%);
+  }
+
+  :deep(.el-button.f-btn--danger) {
+    --el-button-bg-color: rgb(245 108 108 / 10%);
+    --el-button-border-color: transparent;
+    --el-button-text-color: var(--el-color-danger);
+    --el-button-hover-bg-color: rgb(245 108 108 / 18%);
+    --el-button-hover-border-color: transparent;
+    --el-button-hover-text-color: var(--el-color-danger);
+    --el-button-active-bg-color: rgb(245 108 108 / 24%);
+    --el-button-active-border-color: transparent;
+  }
+
+  /* 输入 / 下拉同高同圆角，和按钮齐平 */
+  :deep(.el-select__wrapper),
+  :deep(.el-input__wrapper) {
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 13.5px;
+    border-radius: 6px;
+  }
+
+  :deep(.el-select__wrapper.is-focused),
+  :deep(.el-input__wrapper.is-focus) {
+    box-shadow: 0 0 0 1px rgb(var(--art-primary)) inset;
+  }
+}

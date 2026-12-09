@@ -12,7 +12,7 @@
   <div class="event-panel">
     <div class="filter-bar">
       <div class="filter-bar__left">
-        <ElSelect v-model="filter.domain" size="small" class="f-item" @change="handleSearch">
+        <ElSelect v-model="filter.domain" class="f-item" @change="handleSearch">
           <ElOption label="全部类型" value="" />
           <ElOption label="软 RAID" value="lvm" />
           <ElOption label="ZFS" value="zfs" />
@@ -20,7 +20,6 @@
 
         <ElSelect
           v-model="filter.event_type"
-          size="small"
           class="f-event"
           filterable
           clearable
@@ -39,7 +38,6 @@
 
         <ElInput
           v-model="filter.pool_name"
-          size="small"
           class="f-keyword"
           placeholder="按存储池名精确查询"
           clearable
@@ -47,8 +45,8 @@
           @clear="handleSearch"
         />
 
-        <ElButton size="small" type="primary" @click="handleSearch">查询</ElButton>
-        <ElButton size="small" @click="handleReset">重置</ElButton>
+        <ElButton type="primary" class="f-btn f-btn--primary" @click="handleSearch">查询</ElButton>
+        <ElButton class="f-btn" @click="handleReset">重置</ElButton>
       </div>
 
       <div class="filter-bar__right">
@@ -251,13 +249,15 @@
     &__right {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
     }
+
+    @include filter-controls;
   }
 
   .f-item {
-    width: 120px;
+    width: 124px;
   }
 
   .f-event {
@@ -265,7 +265,7 @@
   }
 
   .f-keyword {
-    width: 200px;
+    width: 220px;
   }
 
   .hint {
