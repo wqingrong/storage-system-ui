@@ -96,7 +96,9 @@
             <span>信息</span>
           </div>
           <div v-for="volume in pool.volumes" :key="volume.name" class="vol-tr">
-            <span class="vol-name" :title="volume.name">{{ volume.name }}</span>
+            <span class="vol-name" :title="volume.name">
+              <span class="vol-name-text">{{ volume.name }}</span>
+            </span>
             <span class="vol-cap">{{ volume.capacity }}</span>
             <span class="vol-usage">
               <span class="pr-bar mini">
@@ -573,8 +575,8 @@
     grid-template-columns: minmax(140px, 1.4fr) 136px 148px minmax(0, 1.3fr);
     gap: 12px;
     align-items: center;
-    padding: 5px 0;
-    font-size: 12px;
+    padding: 7px 0;
+    font-size: 12.5px;
     color: var(--el-text-color-regular);
   }
 
@@ -586,23 +588,47 @@
     position: sticky;
     top: -4px;
     z-index: 1;
-    padding: 6px 0 5px;
-    font-size: 11px;
+    padding: 6px 0 6px;
+    font-size: 11.5px;
+    font-weight: 500;
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color-lighter);
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
   .vol-name {
+    display: flex;
+    gap: 7px;
+    align-items: center;
     overflow: hidden;
-    font-weight: 500;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
     color: var(--el-text-color-primary);
+
+    /* 加一枚小方块做行首标记：左侧名目多时，眼睛能顺着这一列往下扫 */
+    &::before {
+      flex-shrink: 0;
+      width: 3px;
+      height: 12px;
+      content: '';
+      background: var(--lv-color);
+      border-radius: 1px;
+      opacity: 0.7;
+    }
+  }
+
+  /* 名字可能很长，截断要落在一层 span 上，否则 ::before 会被一起吃掉 */
+  .vol-name-text {
+    overflow: hidden;
+    min-width: 0;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .vol-cap {
     overflow: hidden;
+    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
     /* 容量是「已用 / 共」，后端长度不固定，长串时截断而不是顶到下一列 */
