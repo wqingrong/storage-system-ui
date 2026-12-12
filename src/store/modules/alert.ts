@@ -1,5 +1,7 @@
+import { h } from 'vue'
 import { defineStore } from 'pinia'
-import { ElNotification } from 'element-plus'
+import { ElNotification, type NotificationHandle } from 'element-plus'
+import { router } from '@/router'
 import { fetchAlertUnreadCount } from '@/api/alert-manager'
 import type { AlertLevel } from '@/entity/alert'
 import { ALERT_LEVEL_META } from '@/entity/alert'
@@ -84,6 +86,113 @@ export const useAlertStore = defineStore('alert', {
   }
 })
 
+/** 告警中心的实际路由（从顶栏消息面板跳转也走这里） */
+const ALERT_CENTER_PATH = '/watch-status/alert-center'
+
+/**
+ * 同时最多留几条弹窗。
+ *
+ * 「立即巡检」会把当前所有异常全量推一遍，一台机器上十几条同时涌出来，
+ * 右上角直接糊满、页面点不到。超出的从**最早**的一条开始收：
+ * 最新的问题最该被看见，收起的那些在顶栏消息面板里仍在。
+ */
+const MAX_TOASTS = 3
+
+/**
+ * 弹窗距顶部的基准值。
+ * ElNotification 会在这个值上再 +16 并累加已有弹窗高度，
+ * 所以传 60 时第一条落在 76px——正好在 60px 顶栏下方，不遮标题栏。
+ */
+const TOAST_OFFSET = 60
+
+/** 还活着的弹窗句柄，用于压制数量与做点击跳转 */
+const liveToasts: NotificationHandle[] = []
+
+type ToastTone = 'info' | 'warn' | 'critical' | 'recovery'
+
+interface ToastOptions {
+  tone: ToastTone
+  /** 级别文字：提示 / 警告 / 严重 / 已恢复 */
+  levelText: string
+  title: string
+  summary: string
+  time: string
+  /** 标题行右侧的小标：「手动巡检」「第 3 次提醒」 */
+  pill?: string
+  pillTone?: 'is-manual' | 'is-reminder'
+  duration: number
+  /** 告警 id，>0 时整卡可点进详情 */
+  alertId?: number
+}
+
+/**
+ * 弹窗内容。
+ *
+ * 不用 ElNotification 自带的 title/message：那套是"大图标 + 16px 粗标题"，
+ * 标题一长就换行，卡片高度跟着飘。这里自己排三行——级别行、标题、摘要，
+ * 各级都做行数截断，卡片高度只跟级别行有关，堆叠起来才是齐的。
+ */
+function toastContent(opts: ToastOptions) {
+  const head = [
+    h('span', { class: 'at-level' }, opts.levelText),
+    h('i', { class: 'at-sep' }),
+    h('span', { class: 'at-time' }, opts.time)
+  ]
+  if (opts.pill) {
+    head.push(h('span', { class: ['at-pill', opts.pillTone] }, opts.pill))
+  }
+
+  return h('div', { class: 'at-body' }, [
+    h('div', { class: 'at-head' }, head),
+    h('p', { class: 'at-title' }, opts.title),
+    opts.summary ? h('p', { class: 'at-text' }, opts.summary) : null
+  ])
+}
+
+/**
+ * 弹一条右上角提示。
+ *
+ * 交互沿用 ElNotification 自带能力：悬停会清掉计时器（鼠标移开重新计时），
+ * 关闭按钮 stop 了冒泡，所以点 × 不会误触发跳转。
+ */
+function showToast(opts: ToastOptions) {
+  const handle: NotificationHandle = ElNotification({
+    message: toastContent(opts),
+    position: 'top-right',
+    offset: TOAST_OFFSET,
+    duration: opts.duration,
+    showClose: true,
+    // 不传 type：默认那套图标会撑出 24px 的独立列，样式已经用 .is-* 接管
+    customClass: `alert-push-notification is-${opts.tone}`,
+    onClick: () => {
+      if (!opts.alertId) {
+        return
+      }
+      // 先收掉再跳：留着的话详情页右上角还挂一条"看不见"的旧提示
+      handle.close()
+      router.push({ path: ALERT_CENTER_PATH, query: { id: String(opts.alertId) } })
+    },
+    onClose: () => {
+      const index = liveToasts.indexOf(handle)
+      if (index > -1) {
+        liveToasts.splice(index, 1)
+      }
+    }
+  })
+
+  liveToasts.push(handle)
+  while (liveToasts.length > MAX_TOASTS) {
+    liveToasts.shift()?.close()
+  }
+  return handle
+}
+
+/** SSE 带的 time 形如 2026-12-12 10:23:41，弹窗只留时分 */
+function toastTime(raw: unknown): string {
+  const matched = String(raw ?? '').match(/\d{2}:\d{2}/)
+  return matched ? matched[0] : '刚刚'
+}
+
 /**
  * 推送的桌面提醒。
  *
@@ -96,15 +205,18 @@ export const useAlertStore = defineStore('alert', {
  *    关闭（OFF）的事件不会推送，到不了这里。
  */
 function notifyNewAlert(payload: Record<string, any>) {
+  const summary = String(payload.summary ?? '').trim()
+  const time = toastTime(payload.time)
+
   if (payload.kind === 'recovery') {
-    ElNotification({
+    showToast({
+      tone: 'recovery',
+      levelText: '已恢复',
       title: String(payload.title ?? '存储池已恢复健康'),
-      message: String(payload.summary ?? ''),
-      type: 'success',
+      summary,
+      time,
       // 恢复消息给足阅读时间：摘要里带着"哪几条告警被关闭、坏了多久"
-      duration: 10000,
-      position: 'bottom-right',
-      customClass: 'alert-push-notification is-recovery'
+      duration: 10000
     })
     return
   }
@@ -115,25 +227,25 @@ function notifyNewAlert(payload: Record<string, any>) {
   }
   const meta = ALERT_LEVEL_META[level]
   // 后端每次重提醒都会推一条，并带上 notify_count / reminder。
-  // 标题里标出"第 N 次提醒"，用户才能区分"新问题"和"老问题又响了一次"，
+  // 标题行标出"第 N 次提醒"，用户才能区分"新问题"和"老问题又响了一次"，
   // 也才能确认持续中的告警确实每次都在往前端推。
   const times = Number(payload.notify_count || 0)
-  // 手动巡检触发的全量重推：区别于自动重提醒，标题直接标出来，
+  // 手动巡检触发的全量重推：区别于自动重提醒，单独标出来，
   // 用户点一次「立即巡检」就能连着看到当前所有异常。
-  const suffix =
-    payload.manual === true
-      ? ' · 手动巡检'
-      : payload.reminder === true && times > 1
-        ? ` · 第 ${times} 次提醒`
-        : ''
-  ElNotification({
-    // 标题带级别前缀，弹窗被其他通知淹没时也能一眼看出严重程度
-    title: `[${meta.label}] ${String(payload.title ?? '存储池告警')}${suffix}`,
-    message: String(payload.summary ?? ''),
-    type: level === 'CRITICAL' ? 'error' : level === 'WARN' ? 'warning' : 'info',
+  const manual = payload.manual === true
+  const reminder = payload.reminder === true && times > 1
+
+  showToast({
+    tone: level === 'CRITICAL' ? 'critical' : level === 'WARN' ? 'warn' : 'info',
+    levelText: meta.label,
+    title: String(payload.title ?? '存储池告警'),
+    summary,
+    time,
+    pill: manual ? '手动巡检' : reminder ? `第 ${times} 次提醒` : '',
+    pillTone: manual ? 'is-manual' : 'is-reminder',
     // 级别越低停留越短：提示类不值得挡住页面，严重告警给足 15 秒但不无限挂着
     duration: level === 'CRITICAL' ? 15000 : level === 'WARN' ? 8000 : 5000,
-    position: 'bottom-right',
-    customClass: 'alert-push-notification'
+    // 恢复通知的 id 是 0，不能拿去做详情跳转
+    alertId: Number(payload.id) || 0
   })
 }
