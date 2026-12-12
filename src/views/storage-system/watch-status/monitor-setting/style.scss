@@ -24,6 +24,12 @@
       padding: 0 20px;
     }
 
+    // 只剩一个页签时（告警日志 / 规则暂时隐藏）连 Tab 头一起收掉，
+    // 避免单独一个「设置」孤零零挂在顶上还要占 52px
+    &.is-single .el-tabs__header {
+      display: none;
+    }
+
     .el-tabs__nav-wrap::after {
       height: 1px;
       background-color: var(--art-border-color);
