@@ -26,7 +26,7 @@
               @selection-change="handleSelectionChange"
               @expand-change="handleExpandChange"
             >
-              <ElTableColumn type="selection" width="50" />
+              <ElTableColumn type="selection" width="50" :selectable="isGroupSelectable" />
               <ElTableColumn type="expand" width="50">
                 <template #default="{ row }">
                   <div class="expand-user-list">
@@ -56,12 +56,11 @@
                         size="small"
                         class="nested-user-table"
                       >
-                        <ElTableColumn prop="user_name" label="用户名" width="120" />
-                        <ElTableColumn prop="user_alias" label="别名" width="120" />
-                        <ElTableColumn prop="userId" label="UID" width="80" />
-                        <ElTableColumn prop="userPhone" label="手机号" width="130" />
-                        <ElTableColumn prop="user_email" label="邮箱" min-width="160" />
-                        <ElTableColumn prop="user_desc" label="描述" min-width="120" />
+                        <ElTableColumn type="index" label="序号" width="70" />
+                        <ElTableColumn prop="userId" label="UID" width="90" />
+                        <ElTableColumn prop="user_name" label="用户名" width="140" />
+                        <ElTableColumn prop="user_alias" label="别名" width="140" />
+                        <ElTableColumn prop="user_desc" label="描述信息" min-width="160" />
                         <ElTableColumn label="操作" width="70" fixed="right">
                           <template #default="scope">
                             <ArtButtonTable type="edit" @click="showEditUserDialog(scope.row)" />
@@ -90,7 +89,14 @@
                 </template>
               </ElTableColumn>
               <ElTableColumn prop="gid" label="GID" width="80" />
-              <ElTableColumn prop="group_name" label="组名" width="150" />
+              <ElTableColumn prop="group_name" label="组名" width="190">
+                <template #default="{ row }">
+                  <span class="builtin-group">
+                    {{ row.group_name }}
+                    <span v-if="isBuiltinGroup(row)" class="builtin-group__tag">内置</span>
+                  </span>
+                </template>
+              </ElTableColumn>
               <ElTableColumn prop="group_alias" label="组别名" width="150" />
               <ElTableColumn prop="group_desc" label="描述信息" min-width="160" />
               <ElTableColumn prop="total_people" label="成员人数" width="100" />
@@ -163,6 +169,14 @@
   const editingGroupName = ref('')
 
   defineOptions({ name: 'GroupsManager' })
+
+  /**
+   * 内置管理员组 administrators（后端 entity/enums.go 的 BuiltinUserGroup）：
+   * 删除会被后端拒绝，列表里也不允许勾选。
+   */
+  const isBuiltinGroup = (row: SysGroup): boolean => row.group_name === 'administrators'
+
+  const isGroupSelectable = (row: SysGroup): boolean => !isBuiltinGroup(row)
 
   // ===== 手风琴展开：用户列表 + 分页缓存 =====
   // 用户数据缓存：records + total
@@ -269,15 +283,16 @@
   }
 
   const handleDeleteGroups = () => {
-    let deleteGroupDtoList = ref<Api.Dto.DeleteSysGroupParams[]>([])
-    if (selectedGroupRows.value.length > 0) {
-      for (let i = 0; i < selectedGroupRows.value.length; i++) {
-        deleteGroupDtoList.value.push({
-          group_name: selectedGroupRows.value[i].group_name,
-          gid: selectedGroupRows.value[i].gid
-        })
-      }
-
+    // 双保险：内置组即便被外部逻辑塞进选中集也不提交，后端会整批拒绝
+    const deleteGroupDtoList = ref<Api.Dto.DeleteSysGroupParams[]>([])
+    for (const row of selectedGroupRows.value) {
+      if (isBuiltinGroup(row)) continue
+      deleteGroupDtoList.value.push({
+        group_name: row.group_name,
+        gid: row.gid
+      })
+    }
+    if (deleteGroupDtoList.value.length > 0) {
       ElMessageBox.confirm(
         `确定要删除选中的${deleteGroupDtoList.value.length}条数据吗？`,
         '删除用户组',
@@ -320,10 +335,10 @@
         sort: ''
       },
       columnsFactory: () => [
-        { type: 'selection' },
+        { type: 'selection', selectable: (row: SysGroup) => !isBuiltinGroup(row) },
         { type: 'expand', width: 50 },
         { prop: 'gid', label: 'GID', width: 80 },
-        { prop: 'group_name', label: '组名', width: 150 },
+        { prop: 'group_name', label: '组名', width: 190 },
         { prop: 'group_alias', label: '组别名', width: 150 },
         { prop: 'group_desc', label: '描述信息', minWidth: 160 },
         { prop: 'total_people', label: '成员人数', width: 100 },
@@ -395,6 +410,22 @@
       flex-shrink: 0;
       border-top: 1px solid #ebeef5;
       background: #fff;
+    }
+  }
+
+  /* 内置组标记（administrators） */
+  .builtin-group {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+
+    &__tag {
+      padding: 1px 6px;
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--art-gray-600);
+      background-color: var(--art-gray-200);
+      border-radius: 4px;
     }
   }
 
