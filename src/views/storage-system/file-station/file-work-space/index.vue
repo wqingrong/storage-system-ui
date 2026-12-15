@@ -142,6 +142,9 @@
       <div v-if="!hasRestrictedPurpose(rightClickRow)" class="menu-item" @click="contextMenuRename"
         >重命名</div
       >
+      <div v-if="rightClickRow?.purposes?.length" class="menu-item" @click="contextMenuShareConfig"
+        >共享配置</div
+      >
       <div class="divider"></div>
       <div class="menu-item" @click="contextMenuComputeFileAttribute">属性</div>
       <div v-if="rightClickRow?.is_dir" class="menu-item" @click="contextMenuOpenDir"
@@ -166,6 +169,14 @@
       :file-info="selectionFileInfoRows.length > 0 ? selectionFileInfoRows[0] : { name: '' }"
     />
     <select-file-dialog v-model:visible="selectDirVisible"> </select-file-dialog>
+
+    <!-- 共享文件夹配置弹窗 -->
+    <new-share-folder-dialog
+      v-model:visible="shareConfigVisible"
+      type="edit"
+      :share-folder="shareConfigFolder"
+      @refreshData="handleShareConfigRefresh"
+    />
 
     <!--    删除文件弹窗组件-->
     <delete-task-dialog
@@ -205,6 +216,8 @@
   import FileAttributeDialog from '@views/storage-system/file-station/file-work-space/modules/file-attribute-dialog.vue'
   import selectFileDialog from './modules/select-file-dialog.vue'
   import DeleteTaskDialog from '@views/storage-system/file-station/file-work-space/modules/delete-task-dialog.vue'
+  import NewShareFolderDialog from '@views/storage-system/file-manager/share-folder/modules/new-share-folder-dialog.vue'
+  import { fetchGetShareFolderList } from '@/api/share-folder'
   import { useChunkUpload } from '@/composables/useChunkUpload'
   import type { FolderCreatedEvent, UploadTarget } from '@/composables/useChunkUpload'
   import { Purpose } from '@/entity/file-station'
@@ -280,6 +293,38 @@
   const contextMenuComputeFileAttribute = () => {
     attributeVisible.value = true
     contextMenuVisible.value = false
+  }
+
+  // 右键菜单 - 共享配置（仅 purposes 不为空的文件夹显示）
+  const shareConfigVisible = ref(false)
+  const shareConfigFolder = ref<Partial<Api.Sys.ShareFolder>>()
+
+  const contextMenuShareConfig = async () => {
+    contextMenuVisible.value = false
+    const row = rightClickRow.value
+    if (!row) return
+    let matched: Api.Sys.ShareFolder | undefined
+    try {
+      const res = await fetchGetShareFolderList()
+      matched = (res.records || []).find((item) => item.folder?.folder_path === row.path)
+    } catch {
+      return
+    }
+    // 优先使用共享目录列表中的完整配置（含 NFS 等协议配置）；
+    // 未匹配到时用当前行构造最小信息，弹窗内部会按路径读取协议配置
+    shareConfigFolder.value = matched ?? {
+      folder: {
+        folder_path: row.path,
+        folder_name: row.name,
+        modify_time: row.modify_time
+      },
+      storage_space: { mount_path: '' }
+    }
+    shareConfigVisible.value = true
+  }
+
+  const handleShareConfigRefresh = () => {
+    refreshData()
   }
 
   const createDirVisible = ref(false)
