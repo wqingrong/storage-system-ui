@@ -192,6 +192,18 @@
             :prefix-icon="Search"
           />
         </div>
+        <div v-if="activeName === 'Samba' && permissionFilter !== 'all'" class="filter-bar">
+          <span>当前筛选：{{ currentFilterLabel }} · 共 {{ currentFilterTotal }} 项</span>
+          <el-button
+            v-if="staleCount > 0"
+            type="primary"
+            link
+            size="small"
+            @click="refreshLocalFilter"
+          >
+            刷新筛选（{{ staleCount }} 项已不在当前条件）
+          </el-button>
+        </div>
         <div v-if="activeName === 'Samba' && selectedCount > 0" class="batch-bar">
           <span>已选 {{ selectedCount }} 项，批量设为：</span>
           <el-button size="small" @click="batchSetPermission('ro')">只读</el-button>
@@ -411,6 +423,9 @@
   type PermissionFilter = 'all' | 'fb' | 'rw' | 'ro'
   type PermissionType = 'fb' | 'rw' | 'ro'
   const permissionFilter = ref<PermissionFilter>('all')
+  // 筛选结果快照：筛选生效时生成，之后修改权限不改变当前列表成员，需手动刷新筛选
+  const filteredUserList = ref<Api.Sys.SysUser[]>([])
+  const filteredGroupList = ref<Api.Sys.SysGroup[]>([])
   const userSelection = ref<Api.Sys.SysUser[]>([])
   const groupSelection = ref<Api.Sys.SysGroup[]>([])
   // 全量用户/用户组缓存，用于按权限筛选（服务端分页无法直接按权限过滤）
@@ -959,23 +974,77 @@
     })
   }
 
-  const filteredUsers = computed(() => {
-    if (permissionFilter.value === 'all') return []
-    return sortLocalRecords(
-      allUserList.value.filter((item) => getUserPermission(item) === permissionFilter.value),
+  // 根据当前筛选条件生成用户快照
+  const applyUserFilter = () => {
+    filteredUserList.value = allUserList.value.filter(
+      (item) => getUserPermission(item) === permissionFilter.value
+    )
+  }
+
+  // 根据当前筛选条件生成用户组快照
+  const applyGroupFilter = () => {
+    filteredGroupList.value = allGroupList.value.filter(
+      (item) => getGroupPermission(item) === permissionFilter.value
+    )
+  }
+
+  // 重新计算当前表格类型的筛选快照
+  const applyLocalFilter = () => {
+    filteredUserList.value = []
+    filteredGroupList.value = []
+    if (permissionFilter.value === 'all' || activeName.value !== 'Samba') return
+    if (tableType.value === 'localUser') {
+      applyUserFilter()
+    } else {
+      applyGroupFilter()
+    }
+  }
+
+  // 刷新筛选：清空勾选后按当前权限状态重新生成快照
+  const refreshLocalFilter = () => {
+    clearTableSelection()
+    applyLocalFilter()
+  }
+
+  // 快照中已不符合当前筛选条件的数量（修改权限后不会自动移出，仅提示可刷新）
+  const staleUserCount = computed(() => {
+    if (permissionFilter.value === 'all') return 0
+    return filteredUserList.value.filter(
+      (item) => getUserPermission(item) !== permissionFilter.value
+    ).length
+  })
+
+  const staleGroupCount = computed(() => {
+    if (permissionFilter.value === 'all') return 0
+    return filteredGroupList.value.filter(
+      (item) => getGroupPermission(item) !== permissionFilter.value
+    ).length
+  })
+
+  const staleCount = computed(() =>
+    tableType.value === 'localUser' ? staleUserCount.value : staleGroupCount.value
+  )
+
+  const currentFilterTotal = computed(() =>
+    tableType.value === 'localUser' ? filteredUserList.value.length : filteredGroupList.value.length
+  )
+
+  // 在快照基础上本地排序，排序与分页都不改变快照成员
+  const filteredUsers = computed(() =>
+    sortLocalRecords(
+      filteredUserList.value,
       loadUserListParams.value.sort,
       loadUserListParams.value.order_by
     )
-  })
+  )
 
-  const filteredGroups = computed(() => {
-    if (permissionFilter.value === 'all') return []
-    return sortLocalRecords(
-      allGroupList.value.filter((item) => getGroupPermission(item) === permissionFilter.value),
+  const filteredGroups = computed(() =>
+    sortLocalRecords(
+      filteredGroupList.value,
       loadGroupListParams.value.sort,
       loadGroupListParams.value.order_by
     )
-  })
+  )
 
   const buildLocalTableData = <T,>(list: T[], current: number, size: number) => {
     const safeSize = size > 0 ? size : 20
@@ -1015,7 +1084,13 @@
 
   // 拉取全量用户，用于本地权限筛选（服务端仅支持筛选用户名/别名）
   const ensureAllUsers = async () => {
-    if (usersAllLoaded.value || usersAllLoading.value) return
+    if (usersAllLoaded.value) {
+      if (isLocalFilter() && tableType.value === 'localUser') {
+        applyUserFilter()
+      }
+      return
+    }
+    if (usersAllLoading.value) return
     usersAllLoading.value = true
     try {
       const size = 100
@@ -1038,6 +1113,9 @@
       allUserList.value = records
       usersAllLoaded.value = true
       syncPermissionDisplay()
+      if (isLocalFilter() && tableType.value === 'localUser') {
+        applyUserFilter()
+      }
     } finally {
       usersAllLoading.value = false
     }
@@ -1045,7 +1123,13 @@
 
   // 拉取全量用户组，用于本地权限筛选
   const ensureAllGroups = async () => {
-    if (groupsAllLoaded.value || groupsAllLoading.value) return
+    if (groupsAllLoaded.value) {
+      if (isLocalFilter() && tableType.value === 'localGroup') {
+        applyGroupFilter()
+      }
+      return
+    }
+    if (groupsAllLoading.value) return
     groupsAllLoading.value = true
     try {
       const size = 100
@@ -1066,6 +1150,9 @@
       allGroupList.value = records
       groupsAllLoaded.value = true
       syncPermissionDisplay()
+      if (isLocalFilter() && tableType.value === 'localGroup') {
+        applyGroupFilter()
+      }
     } finally {
       groupsAllLoading.value = false
     }
@@ -1094,6 +1181,10 @@
     rw: '可读写',
     ro: '只读'
   }
+
+  const currentFilterLabel = computed(() =>
+    permissionFilter.value === 'all' ? '' : PERMISSION_LABEL[permissionFilter.value]
+  )
 
   // 批量设置选中用户/用户组的权限
   const batchSetPermission = (permissionType: PermissionType) => {
@@ -1261,6 +1352,8 @@
     loadGroupListParams.value.sort = 'create_time'
     loadGroupListParams.value.order_by = 'desc'
     permissionFilter.value = 'all'
+    filteredUserList.value = []
+    filteredGroupList.value = []
     allUserList.value = []
     allGroupList.value = []
     usersAllLoaded.value = false
@@ -1306,12 +1399,16 @@
     }
   })
 
-  // 权限筛选变化：重置页码、清空勾选，并在筛选模式下加载全量数据
+  // 权限筛选变化：重置页码、清空勾选并重新生成筛选快照
   watch(permissionFilter, (value) => {
     loadUserListParams.value.current = 1
     loadGroupListParams.value.current = 1
     clearTableSelection()
-    if (value === 'all' || activeName.value !== 'Samba') return
+    if (value === 'all' || activeName.value !== 'Samba') {
+      filteredUserList.value = []
+      filteredGroupList.value = []
+      return
+    }
     if (tableType.value === 'localUser') {
       ensureAllUsers()
     } else {
@@ -1487,6 +1584,17 @@
     height: 20px;
     display: flex;
     align-items: center;
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 
   .batch-bar {
