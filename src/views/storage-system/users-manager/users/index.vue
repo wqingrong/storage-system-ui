@@ -213,19 +213,20 @@
 <style lang="scss" scoped>
   .user-page {
     // 内置用户标记：vnode 由 formatter 生成、拿不到 scoped 属性，必须靠 :deep 命中
+    // 注意 :deep(...) 不能作父选择器拼 &__tag（sass 报 "can't have a suffix"），拆成两条同级写
     :deep(.builtin-user) {
       display: inline-flex;
       gap: 6px;
       align-items: center;
+    }
 
-      &__tag {
-        padding: 1px 6px;
-        font-size: 11px;
-        line-height: 16px;
-        color: var(--art-gray-600);
-        background-color: var(--art-gray-200);
-        border-radius: 4px;
-      }
+    :deep(.builtin-user__tag) {
+      padding: 1px 6px;
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--art-gray-600);
+      background-color: var(--art-gray-200);
+      border-radius: 4px;
     }
 
     :deep(.user) {
