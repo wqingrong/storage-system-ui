@@ -256,6 +256,7 @@
             style="width: 100%"
             height="350"
             :reserve-selection="true"
+            @sort-change="handleGroupSortChange"
           >
             <el-table-column
               type="index"
@@ -264,8 +265,13 @@
               align="center"
               :index="(index) => (loadGroupListParams.current - 1) * loadGroupListParams.size + index + 1"
             />
-            <el-table-column property="group_name" label="用户组" align="center"></el-table-column>
-            <el-table-column property="group_alias" label="别名" align="center" />
+            <el-table-column
+              property="group_name"
+              label="用户组"
+              align="center"
+              sortable="custom"
+            ></el-table-column>
+            <el-table-column property="group_alias" label="别名" align="center" sortable="custom" />
             <el-table-column property="write" label="禁止访问" align="center">
               <template #default="scope">
                 <el-checkbox
@@ -322,14 +328,13 @@
           v-if="groupDataList.total > 0 && tableType === 'localGroup'"
           background
           :page-sizes="[10, 20, 40, 60]"
-          layout="prev, pager, next"
+          layout="sizes, prev, pager, next"
           :total="groupDataList.total"
           :current-page="groupDataList.current"
           :page-size="groupDataList.size"
           @current-change="handleGroupPageChange"
           @size-change="handleGroupSizeChange"
-          :hide-on-single-page="true"
-          style="display: flex !important; justify-content: center !important"
+          style="display: flex !important; justify-content: center !important; margin-top: 10px"
         />
       </div>
     </ElForm>
@@ -712,6 +717,29 @@
     loadGroupDataList()
   }
 
+  // 用户组 / 别名列排序：走服务端排序，重新请求当前页数据
+  const handleGroupSortChange = ({
+    prop,
+    order
+  }: {
+    prop: string
+    order: 'ascending' | 'descending' | null
+  }) => {
+    if (order === 'ascending') {
+      loadGroupListParams.value.sort = prop
+      loadGroupListParams.value.order_by = 'asc'
+    } else if (order === 'descending') {
+      loadGroupListParams.value.sort = prop
+      loadGroupListParams.value.order_by = 'desc'
+    } else {
+      // 取消排序时恢复默认的创建时间倒序
+      loadGroupListParams.value.sort = 'create_time'
+      loadGroupListParams.value.order_by = 'desc'
+    }
+    loadGroupListParams.value.current = 1
+    loadGroupDataList()
+  }
+
   const handleUserPageChange = (page: number) => {
     loadUserListParams.value.current = page
     loadLocalUserList()
@@ -784,8 +812,8 @@
     size: 10,
     gid: 0,
     group_name: '',
-    sort: '', // 排序的字段
-    order_by: '' // 升序asc 还是降序 desc
+    sort: 'create_time', // 排序的字段
+    order_by: 'desc' // 升序asc 还是降序 desc
   })
 
   const loadUserListParams = ref<Api.Dto.QueryUserListDto>({
@@ -942,6 +970,8 @@
     loadGroupListParams.value.current = 1
     loadUserListParams.value.sort = 'create_time'
     loadUserListParams.value.order_by = 'desc'
+    loadGroupListParams.value.sort = 'create_time'
+    loadGroupListParams.value.order_by = 'desc'
   }
 
   /**
