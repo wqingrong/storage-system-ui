@@ -724,6 +724,14 @@
   const loadStorageSpaceList = () => {
     fetchGetStorageSpaceList().then((res) => {
       storage_space_list.value = res
+      // 新建共享目录时默认选中第一个存储空间
+      if (
+        props.type === 'add' &&
+        !sysShareFolderFormDto.value.mount_path &&
+        res.records.length > 0
+      ) {
+        sysShareFolderFormDto.value.mount_path = res.records[0].mount_path
+      }
     })
   }
 
