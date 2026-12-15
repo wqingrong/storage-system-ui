@@ -169,7 +169,7 @@
             margin-top: 10px;
             margin-bottom: 10px;
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
@@ -179,14 +179,18 @@
             <el-option label="用户列表" value="localUser" />
             <el-option label="用户组列表" value="localGroup" />
           </el-select>
-          <el-select v-if="activeName === 'Samba'" v-model="permissionFilter" style="width: 120px">
+          <el-select
+            v-if="activeName === 'Samba'"
+            v-model="permissionFilter"
+            style="width: 120px; margin-left: 12px"
+          >
             <el-option label="全部权限" value="all" />
             <el-option label="禁止访问" value="fb" />
             <el-option label="可读写" value="rw" />
             <el-option label="只读" value="ro" />
           </el-select>
           <el-input
-            style="width: 180px"
+            style="width: 180px; margin-left: auto"
             class="responsive-input"
             placeholder="Type something"
             :prefix-icon="Search"
