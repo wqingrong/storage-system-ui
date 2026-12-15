@@ -188,7 +188,7 @@
             v-if="tableType === 'localUser'"
             ref="selectGroupTableRef"
             :data="userDataList.records"
-            row-key="gid"
+            row-key="uid"
             style="width: 100%"
             height="350"
             :reserve-selection="true"
@@ -287,17 +287,16 @@
           </el-table>
         </div>
         <el-pagination
-          v-if="groupDataList.total > 0 && tableType === 'localUser'"
+          v-if="userDataList.total > 0 && tableType === 'localUser'"
           background
           :page-sizes="[10, 20, 40, 60]"
-          layout="prev, pager, next"
+          layout="sizes, prev, pager, next"
           :total="userDataList.total"
           :current-page="userDataList.current"
           :page-size="userDataList.size"
           @current-change="handleUserPageChange"
           @size-change="handleUserSizeChange"
-          :hide-on-single-page="true"
-          style="display: flex !important; justify-content: center !important"
+          style="display: flex !important; justify-content: center !important; margin-top: 10px"
         />
         <el-pagination
           v-if="groupDataList.total > 0 && tableType === 'localGroup'"
@@ -689,6 +688,7 @@
 
   const handleGroupSizeChange = (size: number) => {
     loadGroupListParams.value.size = size
+    loadGroupListParams.value.current = 1
     loadGroupDataList()
   }
 
@@ -699,6 +699,7 @@
 
   const handleUserSizeChange = (size: number) => {
     loadUserListParams.value.size = size
+    loadUserListParams.value.current = 1
     loadLocalUserList()
   }
 
@@ -750,7 +751,7 @@
     order_by: 'desc',
     sort: 'create_time',
     current: 1,
-    size: 50
+    size: 20
   })
 
   // 加载用户组列表
@@ -893,6 +894,9 @@
       roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(emptySambaConfig))
     }
     loadStorageSpaceList()
+    // 每次打开弹窗重置分页到第一页
+    loadUserListParams.value.current = 1
+    loadGroupListParams.value.current = 1
   }
 
   /**
