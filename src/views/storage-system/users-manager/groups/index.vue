@@ -57,7 +57,7 @@
                         class="nested-user-table"
                       >
                         <ElTableColumn type="index" label="序号" width="70" />
-                        <ElTableColumn prop="userId" label="UID" width="90" />
+                        <ElTableColumn prop="uid" label="UID" width="90" />
                         <ElTableColumn prop="user_name" label="用户名" width="140" />
                         <ElTableColumn prop="user_alias" label="别名" width="140" />
                         <ElTableColumn prop="user_desc" label="描述信息" min-width="160" />
