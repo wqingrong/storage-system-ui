@@ -796,8 +796,16 @@
     switch (protocol) {
       case 'Samba':
         fetchGetSambaShareConfig({ path: sysShareFolderFormDto.value.folder_path }).then((res) => {
-          res.folder_path = res.folder_path || props.shareFolder.folder.folder_path
-          res.share_name = res.share_name || props.shareFolder.folder.folder_name
+          // 新建的共享目录还没有 samba 配置，接口返回空配置，需要用当前表单的路径/目录名补齐
+          res.folder_path = res.folder_path || sysShareFolderFormDto.value.folder_path
+          res.share_name = res.share_name || sysShareFolderFormDto.value.folder_name
+          res.recycle = res.recycle || { recycle_path: '' }
+          res.permission = res.permission || {
+            write_group_list: [],
+            write_user_list: [],
+            read_group_list: [],
+            read_user_list: []
+          }
           samba_share_folder_config.value = JSON.parse(JSON.stringify(res))
           roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(res))
         })
@@ -861,6 +869,20 @@
       sysShareFolderFormDto.value.folder_path = ''
       sysShareFolderFormDto.value.mount_path = ''
       sysShareFolderFormDto.value.folder_name = ''
+      // 新建模式下重置 samba 配置，避免残留上一次弹窗的数据
+      const emptySambaConfig = {
+        folder_path: '',
+        share_name: '',
+        recycle: { recycle_path: '' },
+        permission: {
+          write_group_list: [],
+          write_user_list: [],
+          read_group_list: [],
+          read_user_list: []
+        }
+      }
+      samba_share_folder_config.value = JSON.parse(JSON.stringify(emptySambaConfig))
+      roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(emptySambaConfig))
     }
     loadStorageSpaceList()
   }
@@ -919,9 +941,18 @@
 
   // 保存samba的配置
   const saveSambaShareConfig = () => {
+    if (
+      !samba_share_folder_config.value.folder_path ||
+      !samba_share_folder_config.value.share_name
+    ) {
+      ElMessage.error('共享目录路径或名称缺失，请返回上一步重新选择')
+      return
+    }
     fetchEditSambaShare(samba_share_folder_config.value).then((res) => {
       samba_share_folder_config.value = JSON.parse(JSON.stringify(res))
       roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(res))
+      emit('refreshData')
+      dialogVisible.value = false
     })
   }
 
