@@ -170,37 +170,54 @@
             margin-bottom: 10px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
           "
         >
-          <el-select v-model="tableType" style="width: 150px">
+          <el-select v-model="tableType" style="width: 130px">
             <el-option label="用户列表" value="localUser" />
             <el-option label="用户组列表" value="localGroup" />
           </el-select>
+          <el-select v-if="activeName === 'Samba'" v-model="permissionFilter" style="width: 120px">
+            <el-option label="全部权限" value="all" />
+            <el-option label="禁止访问" value="fb" />
+            <el-option label="可读写" value="rw" />
+            <el-option label="只读" value="ro" />
+          </el-select>
           <el-input
-            style="width: 200px"
+            style="width: 180px"
             class="responsive-input"
             placeholder="Type something"
             :prefix-icon="Search"
           />
         </div>
+        <div v-if="activeName === 'Samba' && selectedCount > 0" class="batch-bar">
+          <span>已选 {{ selectedCount }} 项，批量设为：</span>
+          <el-button size="small" @click="batchSetPermission('ro')">只读</el-button>
+          <el-button size="small" @click="batchSetPermission('rw')">可读写</el-button>
+          <el-button size="small" @click="batchSetPermission('fb')">禁止访问</el-button>
+        </div>
         <div>
           <el-table
             v-if="tableType === 'localUser'"
             ref="selectGroupTableRef"
-            :data="userDataList.records"
+            v-loading="activeName === 'Samba' && permissionFilter !== 'all' && usersAllLoading"
+            :data="userTableData.records"
             row-key="uid"
             style="width: 100%"
             height="350"
-            :reserve-selection="true"
             @sort-change="handleUserSortChange"
+            @selection-change="handleUserSelectionChange"
           >
             <el-table-column
               type="index"
               label="序号"
               width="60"
               align="center"
-              :index="(index) => (loadUserListParams.current - 1) * loadUserListParams.size + index + 1"
+              :index="(index) => (userTableData.current - 1) * userTableData.size + index + 1"
             />
+            <el-table-column type="selection" width="46" align="center" :reserve-selection="true" />
             <el-table-column
               property="user_name"
               label="用户名"
@@ -251,20 +268,22 @@
           <el-table
             v-if="tableType === 'localGroup'"
             ref="selectGroupTableRef"
-            :data="groupDataList.records"
+            v-loading="activeName === 'Samba' && permissionFilter !== 'all' && groupsAllLoading"
+            :data="groupTableData.records"
             row-key="gid"
             style="width: 100%"
             height="350"
-            :reserve-selection="true"
             @sort-change="handleGroupSortChange"
+            @selection-change="handleGroupSelectionChange"
           >
             <el-table-column
               type="index"
               label="序号"
               width="60"
               align="center"
-              :index="(index) => (loadGroupListParams.current - 1) * loadGroupListParams.size + index + 1"
+              :index="(index) => (groupTableData.current - 1) * groupTableData.size + index + 1"
             />
+            <el-table-column type="selection" width="46" align="center" :reserve-selection="true" />
             <el-table-column
               property="group_name"
               label="用户组"
@@ -313,25 +332,25 @@
           </el-table>
         </div>
         <el-pagination
-          v-if="userDataList.total > 0 && tableType === 'localUser'"
+          v-if="userTableData.total > 0 && tableType === 'localUser'"
           background
           :page-sizes="[10, 20, 40, 60]"
           layout="sizes, prev, pager, next"
-          :total="userDataList.total"
-          :current-page="userDataList.current"
-          :page-size="userDataList.size"
+          :total="userTableData.total"
+          :current-page="userTableData.current"
+          :page-size="userTableData.size"
           @current-change="handleUserPageChange"
           @size-change="handleUserSizeChange"
           style="display: flex !important; justify-content: center !important; margin-top: 10px"
         />
         <el-pagination
-          v-if="groupDataList.total > 0 && tableType === 'localGroup'"
+          v-if="groupTableData.total > 0 && tableType === 'localGroup'"
           background
           :page-sizes="[10, 20, 40, 60]"
           layout="sizes, prev, pager, next"
-          :total="groupDataList.total"
-          :current-page="groupDataList.current"
-          :page-size="groupDataList.size"
+          :total="groupTableData.total"
+          :current-page="groupTableData.current"
+          :page-size="groupTableData.size"
           @current-change="handleGroupPageChange"
           @size-change="handleGroupSizeChange"
           style="display: flex !important; justify-content: center !important; margin-top: 10px"
@@ -369,7 +388,7 @@
   import { Search } from '@element-plus/icons-vue'
   import { Disk } from '@/typings/disk'
   import { REGULAR } from '@/enums/formEnum'
-  import { ref } from 'vue'
+  import { computed, ref } from 'vue'
   import { deepEqual } from '@/utils/tools'
   import { NFSShareFolderConfig } from '@/entity/share-folder'
 
@@ -384,9 +403,23 @@
     (e: 'refreshData'): void
   }
 
-  const selectGroupTableRef = ref(ElTable)
+  const selectGroupTableRef = ref<InstanceType<typeof ElTable>>()
   const groupDialogVisible = ref(false)
   const tableType = ref('localUser')
+
+  // 权限筛选：all=全部 fb=禁止访问 rw=可读写 ro=只读
+  type PermissionFilter = 'all' | 'fb' | 'rw' | 'ro'
+  type PermissionType = 'fb' | 'rw' | 'ro'
+  const permissionFilter = ref<PermissionFilter>('all')
+  const userSelection = ref<Api.Sys.SysUser[]>([])
+  const groupSelection = ref<Api.Sys.SysGroup[]>([])
+  // 全量用户/用户组缓存，用于按权限筛选（服务端分页无法直接按权限过滤）
+  const allUserList = ref<Api.Sys.SysUser[]>([])
+  const allGroupList = ref<Api.Sys.SysGroup[]>([])
+  const usersAllLoaded = ref(false)
+  const groupsAllLoaded = ref(false)
+  const usersAllLoading = ref(false)
+  const groupsAllLoading = ref(false)
 
   // 作为表单参数的变量用，可以修改的
   const samba_share_folder_config = ref<Api.Sys.SambaShareFolderConfig>({
@@ -585,6 +618,7 @@
           )
       }
     }
+    syncPermissionDisplay()
   }
 
   // 用户组信息权限的变化
@@ -648,6 +682,7 @@
           )
       }
     }
+    syncPermissionDisplay()
   }
 
   // 打开添加用户组弹窗..
@@ -705,18 +740,25 @@
     records: []
   })
 
+  // 权限筛选模式下列表数据来自本地缓存，分页/排序不需要再请求服务端
+  const isLocalFilter = () => permissionFilter.value !== 'all'
+
   const handleGroupPageChange = (page: number) => {
     loadGroupListParams.value.current = page
-    loadGroupDataList()
+    if (!isLocalFilter()) {
+      loadGroupDataList()
+    }
   }
 
   const handleGroupSizeChange = (size: number) => {
     loadGroupListParams.value.size = size
     loadGroupListParams.value.current = 1
-    loadGroupDataList()
+    if (!isLocalFilter()) {
+      loadGroupDataList()
+    }
   }
 
-  // 用户组 / 别名列排序：走服务端排序，重新请求当前页数据
+  // 用户组 / 别名列排序：全部模式下走服务端排序，权限筛选模式下本地排序
   const handleGroupSortChange = ({
     prop,
     order
@@ -736,21 +778,27 @@
       loadGroupListParams.value.order_by = 'desc'
     }
     loadGroupListParams.value.current = 1
-    loadGroupDataList()
+    if (!isLocalFilter()) {
+      loadGroupDataList()
+    }
   }
 
   const handleUserPageChange = (page: number) => {
     loadUserListParams.value.current = page
-    loadLocalUserList()
+    if (!isLocalFilter()) {
+      loadLocalUserList()
+    }
   }
 
   const handleUserSizeChange = (size: number) => {
     loadUserListParams.value.size = size
     loadUserListParams.value.current = 1
-    loadLocalUserList()
+    if (!isLocalFilter()) {
+      loadLocalUserList()
+    }
   }
 
-  // 用户名 / 别名列排序：走服务端排序，重新请求当前页数据
+  // 用户名 / 别名列排序：全部模式下走服务端排序，权限筛选模式下本地排序
   const handleUserSortChange = ({
     prop,
     order
@@ -770,7 +818,9 @@
       loadUserListParams.value.order_by = 'desc'
     }
     loadUserListParams.value.current = 1
-    loadLocalUserList()
+    if (!isLocalFilter()) {
+      loadLocalUserList()
+    }
   }
 
   // 当前选中的用户组选项
@@ -824,25 +874,275 @@
     size: 20
   })
 
+  // 根据权限名单刷新用户行的 basic_permission 显示状态
+  const applyUserPermission = (records: Api.Sys.SysUser[]) => {
+    const permission = samba_share_folder_config.value.permission
+    records.forEach((item) => {
+      if (!item.basic_permission) {
+        item.basic_permission = { fb: '', rw: '', ro: '' }
+      }
+      item.basic_permission.fb = 'fb'
+      item.basic_permission.rw = ''
+      item.basic_permission.ro = ''
+      if (permission.write_user_list.includes(item.user_name)) {
+        item.basic_permission.rw = 'rw'
+        item.basic_permission.fb = ''
+        item.basic_permission.ro = ''
+      }
+      if (permission.read_user_list.includes(item.user_name)) {
+        item.basic_permission.ro = 'ro'
+        item.basic_permission.fb = ''
+        item.basic_permission.rw = ''
+      }
+    })
+  }
+
+  // 根据权限名单刷新用户组行的 basic_permission 显示状态
+  const applyGroupPermission = (records: Api.Sys.SysGroup[]) => {
+    const permission = samba_share_folder_config.value.permission
+    records.forEach((item) => {
+      if (!item.basic_permission) {
+        item.basic_permission = { fb: '', rw: '', ro: '' }
+      }
+      item.basic_permission.fb = 'fb'
+      item.basic_permission.rw = ''
+      item.basic_permission.ro = ''
+      if (permission.write_group_list.includes(item.group_name)) {
+        item.basic_permission.rw = 'rw'
+        item.basic_permission.fb = ''
+        item.basic_permission.ro = ''
+      }
+      if (permission.read_group_list.includes(item.group_name)) {
+        item.basic_permission.ro = 'ro'
+        item.basic_permission.fb = ''
+        item.basic_permission.rw = ''
+      }
+    })
+  }
+
+  // 权限名单变更后，同步当前页与全量缓存行的权限显示
+  const syncPermissionDisplay = () => {
+    if (activeName.value !== 'Samba') return
+    applyUserPermission(userDataList.value.records)
+    applyUserPermission(allUserList.value)
+    applyGroupPermission(groupDataList.value.records)
+    applyGroupPermission(allGroupList.value)
+  }
+
+  const getUserPermission = (user: Api.Sys.SysUser): PermissionType => {
+    const permission = samba_share_folder_config.value.permission
+    if (permission.write_user_list.includes(user.user_name)) return 'rw'
+    if (permission.read_user_list.includes(user.user_name)) return 'ro'
+    return 'fb'
+  }
+
+  const getGroupPermission = (group: Api.Sys.SysGroup): PermissionType => {
+    const permission = samba_share_folder_config.value.permission
+    if (permission.write_group_list.includes(group.group_name)) return 'rw'
+    if (permission.read_group_list.includes(group.group_name)) return 'ro'
+    return 'fb'
+  }
+
+  const sortLocalRecords = <T extends Record<string, any>>(
+    list: T[],
+    sort: string,
+    orderBy: string
+  ) => {
+    const direction = orderBy === 'asc' ? 1 : -1
+    return [...list].sort((a, b) => {
+      const va = a[sort] ?? ''
+      const vb = b[sort] ?? ''
+      if (typeof va === 'number' && typeof vb === 'number') {
+        return (va - vb) * direction
+      }
+      return String(va).localeCompare(String(vb), 'zh-Hans-CN') * direction
+    })
+  }
+
+  const filteredUsers = computed(() => {
+    if (permissionFilter.value === 'all') return []
+    return sortLocalRecords(
+      allUserList.value.filter((item) => getUserPermission(item) === permissionFilter.value),
+      loadUserListParams.value.sort,
+      loadUserListParams.value.order_by
+    )
+  })
+
+  const filteredGroups = computed(() => {
+    if (permissionFilter.value === 'all') return []
+    return sortLocalRecords(
+      allGroupList.value.filter((item) => getGroupPermission(item) === permissionFilter.value),
+      loadGroupListParams.value.sort,
+      loadGroupListParams.value.order_by
+    )
+  })
+
+  const buildLocalTableData = <T,>(list: T[], current: number, size: number) => {
+    const safeSize = size > 0 ? size : 20
+    const maxPage = Math.max(1, Math.ceil(list.length / safeSize))
+    const safeCurrent = Math.min(Math.max(1, current), maxPage)
+    return {
+      records: list.slice((safeCurrent - 1) * safeSize, safeCurrent * safeSize),
+      total: list.length,
+      current: safeCurrent,
+      size: safeSize
+    }
+  }
+
+  // 权限筛选模式下的用户表格数据（本地筛选 + 本地分页）
+  const userTableData = computed<Api.result.UserList>(() => {
+    if (permissionFilter.value === 'all') {
+      return userDataList.value
+    }
+    return buildLocalTableData(
+      filteredUsers.value,
+      loadUserListParams.value.current,
+      loadUserListParams.value.size
+    )
+  })
+
+  // 权限筛选模式下的用户组表格数据（本地筛选 + 本地分页）
+  const groupTableData = computed<Api.result.GroupList>(() => {
+    if (permissionFilter.value === 'all') {
+      return groupDataList.value
+    }
+    return buildLocalTableData(
+      filteredGroups.value,
+      loadGroupListParams.value.current,
+      loadGroupListParams.value.size
+    )
+  })
+
+  // 拉取全量用户，用于本地权限筛选（服务端仅支持筛选用户名/别名）
+  const ensureAllUsers = async () => {
+    if (usersAllLoaded.value || usersAllLoading.value) return
+    usersAllLoading.value = true
+    try {
+      const size = 100
+      let current = 1
+      const records: Api.Sys.SysUser[] = []
+      let total = 0
+      do {
+        const res = await fetchQueryUserList({
+          ...loadUserListParams.value,
+          user_name: '',
+          user_alias: '',
+          current,
+          size
+        })
+        records.push(...res.records)
+        total = res.total
+        if (res.records.length < size) break
+        current++
+      } while (records.length < total)
+      allUserList.value = records
+      usersAllLoaded.value = true
+      syncPermissionDisplay()
+    } finally {
+      usersAllLoading.value = false
+    }
+  }
+
+  // 拉取全量用户组，用于本地权限筛选
+  const ensureAllGroups = async () => {
+    if (groupsAllLoaded.value || groupsAllLoading.value) return
+    groupsAllLoading.value = true
+    try {
+      const size = 100
+      let current = 1
+      const records: Api.Sys.SysGroup[] = []
+      let total = 0
+      do {
+        const res = await fetchGetGroupList({
+          ...loadGroupListParams.value,
+          current,
+          size
+        })
+        records.push(...res.records)
+        total = res.total
+        if (res.records.length < size) break
+        current++
+      } while (records.length < total)
+      allGroupList.value = records
+      groupsAllLoaded.value = true
+      syncPermissionDisplay()
+    } finally {
+      groupsAllLoading.value = false
+    }
+  }
+
+  const handleUserSelectionChange = (rows: Api.Sys.SysUser[]) => {
+    userSelection.value = rows
+  }
+
+  const handleGroupSelectionChange = (rows: Api.Sys.SysGroup[]) => {
+    groupSelection.value = rows
+  }
+
+  const selectedCount = computed(() =>
+    tableType.value === 'localUser' ? userSelection.value.length : groupSelection.value.length
+  )
+
+  const clearTableSelection = () => {
+    selectGroupTableRef.value?.clearSelection?.()
+    userSelection.value = []
+    groupSelection.value = []
+  }
+
+  const PERMISSION_LABEL: Record<PermissionType, string> = {
+    fb: '禁止访问',
+    rw: '可读写',
+    ro: '只读'
+  }
+
+  // 批量设置选中用户/用户组的权限
+  const batchSetPermission = (permissionType: PermissionType) => {
+    if (activeName.value !== 'Samba') return
+    const permission = samba_share_folder_config.value.permission
+    if (tableType.value === 'localUser') {
+      if (userSelection.value.length === 0) return
+      const names = userSelection.value.map((item) => item.user_name)
+      permission.write_user_list = permission.write_user_list.filter(
+        (name) => !names.includes(name)
+      )
+      permission.read_user_list = permission.read_user_list.filter((name) => !names.includes(name))
+      if (permissionType === 'rw') {
+        permission.write_user_list.push(...names)
+      } else if (permissionType === 'ro') {
+        permission.read_user_list.push(...names)
+      }
+      permission.write_user_list = Array.from(new Set(permission.write_user_list))
+      permission.read_user_list = Array.from(new Set(permission.read_user_list))
+    } else {
+      if (groupSelection.value.length === 0) return
+      const names = groupSelection.value.map((item) => item.group_name)
+      permission.write_group_list = permission.write_group_list.filter(
+        (name) => !names.includes(name)
+      )
+      permission.read_group_list = permission.read_group_list.filter(
+        (name) => !names.includes(name)
+      )
+      if (permissionType === 'rw') {
+        permission.write_group_list.push(...names)
+      } else if (permissionType === 'ro') {
+        permission.read_group_list.push(...names)
+      }
+      permission.write_group_list = Array.from(new Set(permission.write_group_list))
+      permission.read_group_list = Array.from(new Set(permission.read_group_list))
+    }
+    syncPermissionDisplay()
+    const count =
+      tableType.value === 'localUser' ? userSelection.value.length : groupSelection.value.length
+    clearTableSelection()
+    ElMessage.success(`已将 ${count} 项设为${PERMISSION_LABEL[permissionType]}`)
+  }
+
   // 加载用户组列表
   const loadGroupDataList = async () => {
     fetchGetGroupList(loadGroupListParams.value).then((res) => {
       groupDataList.value = res
       if (activeName.value === 'Samba') {
-        groupDataList.value.records.forEach((item) => {
-          // 默认全部都是禁止运行的
-          item.basic_permission.fb = 'fb'
-          if (samba_share_folder_config.value.permission.write_group_list.includes(item.group_name)) {
-            item.basic_permission.rw = 'rw'
-            item.basic_permission.fb = ''
-            item.basic_permission.ro = ''
-          }
-          if (samba_share_folder_config.value.permission.read_group_list.includes(item.group_name)) {
-            item.basic_permission.ro = 'ro'
-            item.basic_permission.fb = ''
-            item.basic_permission.rw = ''
-          }
-        })
+        applyGroupPermission(groupDataList.value.records)
       }
     })
   }
@@ -853,20 +1153,7 @@
       userDataList.value = res
       // 加载samba配置的权限信息
       if (activeName.value === 'Samba') {
-        userDataList.value.records.forEach((item) => {
-          // 默认全部都是禁止运行的
-          item.basic_permission.fb = 'fb'
-          if (samba_share_folder_config.value.permission.write_user_list.includes(item.user_name)) {
-            item.basic_permission.rw = 'rw'
-            item.basic_permission.fb = ''
-            item.basic_permission.ro = ''
-          }
-          if (samba_share_folder_config.value.permission.read_user_list.includes(item.user_name)) {
-            item.basic_permission.ro = 'ro'
-            item.basic_permission.fb = ''
-            item.basic_permission.rw = ''
-          }
-        })
+        applyUserPermission(userDataList.value.records)
       }
     })
   }
@@ -887,6 +1174,7 @@
           }
           samba_share_folder_config.value = JSON.parse(JSON.stringify(res))
           roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(res))
+          syncPermissionDisplay()
         })
         return
       case 'Webdav':
@@ -965,13 +1253,22 @@
       roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(emptySambaConfig))
     }
     loadStorageSpaceList()
-    // 每次打开弹窗重置分页到第一页与默认排序
+    // 每次打开弹窗重置分页到第一页、默认排序、权限筛选与全量缓存
     loadUserListParams.value.current = 1
     loadGroupListParams.value.current = 1
     loadUserListParams.value.sort = 'create_time'
     loadUserListParams.value.order_by = 'desc'
     loadGroupListParams.value.sort = 'create_time'
     loadGroupListParams.value.order_by = 'desc'
+    permissionFilter.value = 'all'
+    allUserList.value = []
+    allGroupList.value = []
+    usersAllLoaded.value = false
+    groupsAllLoaded.value = false
+    usersAllLoading.value = false
+    groupsAllLoading.value = false
+    userSelection.value = []
+    groupSelection.value = []
   }
 
   /**
@@ -993,18 +1290,48 @@
 
   // 监听表格类型的变化,渲染对应的表格
   watch(tableType, () => {
+    clearTableSelection()
     if (tableType.value === 'localUser') {
       loadLocalUserList()
     }
     if (tableType.value === 'localGroup') {
       loadGroupDataList()
     }
+    if (activeName.value === 'Samba' && isLocalFilter()) {
+      if (tableType.value === 'localUser') {
+        ensureAllUsers()
+      } else {
+        ensureAllGroups()
+      }
+    }
+  })
+
+  // 权限筛选变化：重置页码、清空勾选，并在筛选模式下加载全量数据
+  watch(permissionFilter, (value) => {
+    loadUserListParams.value.current = 1
+    loadGroupListParams.value.current = 1
+    clearTableSelection()
+    if (value === 'all' || activeName.value !== 'Samba') return
+    if (tableType.value === 'localUser') {
+      ensureAllUsers()
+    } else {
+      ensureAllGroups()
+    }
   })
 
   watch(
     () => activeName.value,
-    () => {
-      loadProtocolConfig(activeName.value)
+    (newValue) => {
+      loadProtocolConfig(newValue)
+      if (newValue !== 'Samba') {
+        permissionFilter.value = 'all'
+      } else if (isLocalFilter()) {
+        if (tableType.value === 'localUser') {
+          ensureAllUsers()
+        } else {
+          ensureAllGroups()
+        }
+      }
     }
   )
 
@@ -1019,6 +1346,13 @@
             }
             if (tableType.value === 'localGroup') {
               loadGroupDataList()
+            }
+            if (isLocalFilter()) {
+              if (tableType.value === 'localUser') {
+                ensureAllUsers()
+              } else {
+                ensureAllGroups()
+              }
             }
           }
         })
@@ -1153,5 +1487,18 @@
     height: 20px;
     display: flex;
     align-items: center;
+  }
+
+  .batch-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: var(--el-fill-color-light);
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 </style>
