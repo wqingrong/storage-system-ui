@@ -343,9 +343,8 @@
         >高级设置</el-button
       >
       <el-button
-        v-if="currentStep <= 3 && currentStep != 0"
+        v-if="currentStep <= 3 && currentStep != 0 && !(props.type === 'edit' && currentStep === 1)"
         @click="prevStep"
-        :disabled="currentStep === 0"
         >上一步
       </el-button>
       <el-button type="primary" @click="nextStep"> {{ getButtonTxt() }} </el-button>
@@ -933,7 +932,8 @@
    */
   const initFormData = () => {
     const isEdit = props.type === 'edit' && props.shareFolder
-    currentStep.value = 0
+    // 编辑模式下跳过第一步（存储空间/文件夹名），直接进入协议配置
+    currentStep.value = isEdit ? 1 : 0
     if (isEdit) {
       sysShareFolderFormDto.value.folder_path = props.shareFolder.folder?.folder_path
         ? props.shareFolder.folder?.folder_path
@@ -1132,7 +1132,11 @@
 
   // 上一步
   const prevStep = () => {
-    currentStep.value--
+    // 编辑模式没有第一步，最低回到协议配置
+    const minStep = props.type === 'edit' ? 1 : 0
+    if (currentStep.value > minStep) {
+      currentStep.value--
+    }
   }
 </script>
 
