@@ -56,6 +56,13 @@
 
   type UserListItem = Api.Sys.SysUser
 
+  /**
+   * 内置管理员：用户名为 sys_admin 且主组为 administrators（后端 entity/enums.go 的
+   * BuiltinUserName / BuiltinUserGroup），删除会被后端拒绝，列表里也不允许勾选。
+   */
+  const isBuiltinUser = (row: UserListItem): boolean =>
+    row.user_name === 'sys_admin' && row.master_group?.group_name === 'administrators'
+
   // 弹窗相关
   const dialogType = ref<Form.DialogType>('add')
   const dialogVisible = ref(false)
@@ -94,7 +101,11 @@
         ...searchForm.value
       },
       columnsFactory: () => [
-        { type: 'selection' }, // 勾选列
+        {
+          // 勾选列：内置用户不可选中，全选也会跳过它们
+          type: 'selection',
+          selectable: (row: UserListItem) => !isBuiltinUser(row)
+        },
         { type: 'index', width: 80, label: '序号' }, // 序号
         {
           prop: 'uid',
@@ -102,7 +113,14 @@
         },
         {
           prop: 'user_name',
-          label: '用户名'
+          label: '用户名',
+          formatter: (row: UserListItem) =>
+            isBuiltinUser(row)
+              ? h('span', { class: 'builtin-user' }, [
+                  row.user_name,
+                  h('span', { class: 'builtin-user__tag' }, '内置')
+                ])
+              : row.user_name
         },
         { prop: 'user_alias', label: '用户别名' },
         {
@@ -163,13 +181,16 @@
    * 删除用户
    */
   const deleteUsers = (): void => {
+    // 双保险：内置用户即便被外部逻辑塞进选中集也不提交，后端会整批拒绝
     const deleteUserDto = ref<Api.Dto.DeleteUserDto[]>([])
-    for (let index in selectedRows.value) {
+    for (const row of selectedRows.value) {
+      if (isBuiltinUser(row)) continue
       deleteUserDto.value.push({
-        uid: selectedRows.value[index].uid,
-        user_name: selectedRows.value[index].user_name
+        uid: row.uid,
+        user_name: row.user_name
       })
     }
+    if (deleteUserDto.value.length === 0) return
     ElMessageBox.confirm(`确定要删除选中的${deleteUserDto.value.length}条数据吗？`, '删除用户', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
@@ -191,6 +212,22 @@
 
 <style lang="scss" scoped>
   .user-page {
+    // 内置用户标记：vnode 由 formatter 生成、拿不到 scoped 属性，必须靠 :deep 命中
+    :deep(.builtin-user) {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+
+      &__tag {
+        padding: 1px 6px;
+        font-size: 11px;
+        line-height: 16px;
+        color: var(--art-gray-600);
+        background-color: var(--art-gray-200);
+        border-radius: 4px;
+      }
+    }
+
     :deep(.user) {
       .avatar {
         width: 40px;
