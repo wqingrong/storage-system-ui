@@ -100,7 +100,7 @@
               </ElTableColumn>
               <ElTableColumn prop="group_alias" label="组别名" width="150" sortable="custom" />
               <ElTableColumn prop="group_desc" label="描述信息" min-width="160" />
-              <ElTableColumn prop="total_people" label="成员人数" width="100" />
+              <ElTableColumn prop="total_people" label="成员人数" width="100" sortable="custom" />
               <ElTableColumn label="操作" width="100" fixed="right">
                 <template #default="{ row }">
                   <ArtButtonTable type="edit" @click="showGroupDialog('edit', row)" />
@@ -344,7 +344,7 @@
         { prop: 'group_name', label: '组名', width: 190, sortable: 'custom' },
         { prop: 'group_alias', label: '组别名', width: 150, sortable: 'custom' },
         { prop: 'group_desc', label: '描述信息', minWidth: 160 },
-        { prop: 'total_people', label: '成员人数', width: 100 },
+        { prop: 'total_people', label: '成员人数', width: 100, sortable: 'custom' },
         {
           prop: 'operation',
           label: '操作',
@@ -366,7 +366,7 @@
     selectedGroupRows.value = selection
   }
 
-  // 表头排序：GID / 组名 / 组别名走服务端排序
+  // 表头排序：GID / 组名 / 组别名 / 成员人数走服务端排序
   const handleGroupSortChange = ({
     prop,
     order
