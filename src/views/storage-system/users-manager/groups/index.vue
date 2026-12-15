@@ -25,6 +25,7 @@
               height="100%"
               @selection-change="handleSelectionChange"
               @expand-change="handleExpandChange"
+              @sort-change="handleGroupSortChange"
             >
               <ElTableColumn type="selection" width="50" :selectable="isGroupSelectable" />
               <ElTableColumn type="expand" width="50">
@@ -88,8 +89,8 @@
                   </div>
                 </template>
               </ElTableColumn>
-              <ElTableColumn prop="gid" label="GID" width="80" />
-              <ElTableColumn prop="group_name" label="组名" width="190">
+              <ElTableColumn prop="gid" label="GID" width="80" sortable="custom" />
+              <ElTableColumn prop="group_name" label="组名" width="190" sortable="custom">
                 <template #default="{ row }">
                   <span class="builtin-group">
                     {{ row.group_name }}
@@ -97,7 +98,7 @@
                   </span>
                 </template>
               </ElTableColumn>
-              <ElTableColumn prop="group_alias" label="组别名" width="150" />
+              <ElTableColumn prop="group_alias" label="组别名" width="150" sortable="custom" />
               <ElTableColumn prop="group_desc" label="描述信息" min-width="160" />
               <ElTableColumn prop="total_people" label="成员人数" width="100" />
               <ElTableColumn label="操作" width="100" fixed="right">
@@ -320,6 +321,8 @@
     columnChecks,
     loading,
     pagination,
+    searchParams,
+    getData,
     refreshData,
     handleSizeChange,
     handleCurrentChange
@@ -337,9 +340,9 @@
       columnsFactory: () => [
         { type: 'selection', selectable: (row: SysGroup) => !isBuiltinGroup(row) },
         { type: 'expand', width: 50 },
-        { prop: 'gid', label: 'GID', width: 80 },
-        { prop: 'group_name', label: '组名', width: 190 },
-        { prop: 'group_alias', label: '组别名', width: 150 },
+        { prop: 'gid', label: 'GID', width: 80, sortable: 'custom' },
+        { prop: 'group_name', label: '组名', width: 190, sortable: 'custom' },
+        { prop: 'group_alias', label: '组别名', width: 150, sortable: 'custom' },
         { prop: 'group_desc', label: '描述信息', minWidth: 160 },
         { prop: 'total_people', label: '成员人数', width: 100 },
         {
@@ -361,6 +364,25 @@
 
   const handleSelectionChange = (selection: Api.Sys.SysGroup[]): void => {
     selectedGroupRows.value = selection
+  }
+
+  // 表头排序：GID / 组名 / 组别名走服务端排序
+  const handleGroupSortChange = ({
+    prop,
+    order
+  }: {
+    prop: string
+    order: 'ascending' | 'descending' | null
+  }) => {
+    if (order === 'ascending' || order === 'descending') {
+      searchParams.sort = prop
+      searchParams.order_by = order === 'ascending' ? 'asc' : 'desc'
+    } else {
+      // 取消排序恢复默认（后端默认按 create_time desc）
+      searchParams.sort = ''
+      searchParams.order_by = ''
+    }
+    getData()
   }
 </script>
 

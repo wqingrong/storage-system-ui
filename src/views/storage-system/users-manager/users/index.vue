@@ -28,6 +28,7 @@
         :columns="columns"
         :pagination="pagination"
         @selection-change="handleSelectionChange"
+        @sort-change="handleSortChange"
         @pagination:size-change="handleSizeChange"
         @pagination:current-change="handleCurrentChange"
       >
@@ -109,11 +110,13 @@
         { type: 'index', width: 80, label: '序号' }, // 序号
         {
           prop: 'uid',
-          label: 'UID'
+          label: 'UID',
+          sortable: 'custom'
         },
         {
           prop: 'user_name',
           label: '用户名',
+          sortable: 'custom',
           formatter: (row: UserListItem) =>
             isBuiltinUser(row)
               ? h('span', { class: 'builtin-user' }, [
@@ -122,20 +125,21 @@
                 ])
               : row.user_name
         },
-        { prop: 'user_alias', label: '用户别名' },
+        { prop: 'user_alias', label: '用户别名', sortable: 'custom' },
         {
           prop: 'master_group.group_name',
-          label: '用户主组'
+          label: '用户主组',
+          sortable: 'custom'
         },
         {
           prop: 'user_desc',
           label: '描述信息',
-          sortable: true
+          sortable: 'custom'
         },
         {
           prop: 'create_time',
           label: '创建日期',
-          sortable: true
+          sortable: 'custom'
         },
         {
           prop: 'operation',
@@ -160,9 +164,30 @@
    * @param params 参数
    */
   const handleSearch = (params: Record<string, any>) => {
-    console.log(params)
-    // 搜索参数赋值
-    Object.assign(searchParams, params)
+    // 只同步搜索字段，避免覆盖表头排序维护的 sort / order_by
+    searchParams.user_name = params.user_name || ''
+    searchParams.user_alias = params.user_alias || ''
+    getData()
+  }
+
+  /**
+   * 表头排序（服务端排序，字段需与后端白名单一致）
+   */
+  const handleSortChange = ({
+    prop,
+    order
+  }: {
+    prop: string
+    order: 'ascending' | 'descending' | null
+  }) => {
+    if (order === 'ascending' || order === 'descending') {
+      // 「用户主组」列在前端按 master_group.group_name 展示，后端排序字段为 group_name
+      searchParams.sort = prop === 'master_group.group_name' ? 'group_name' : prop
+      searchParams.order_by = order === 'ascending' ? 'asc' : 'desc'
+    } else {
+      searchParams.sort = 'create_time'
+      searchParams.order_by = 'desc'
+    }
     getData()
   }
 
