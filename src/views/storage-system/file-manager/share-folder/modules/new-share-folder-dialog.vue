@@ -192,6 +192,7 @@
             style="width: 100%"
             height="350"
             :reserve-selection="true"
+            @sort-change="handleUserSortChange"
           >
             <el-table-column
               type="index"
@@ -200,8 +201,13 @@
               align="center"
               :index="(index) => (loadUserListParams.current - 1) * loadUserListParams.size + index + 1"
             />
-            <el-table-column property="user_name" label="用户名" align="center"></el-table-column>
-            <el-table-column property="user_alias" label="别名" align="center" />
+            <el-table-column
+              property="user_name"
+              label="用户名"
+              align="center"
+              sortable="custom"
+            ></el-table-column>
+            <el-table-column property="user_alias" label="别名" align="center" sortable="custom" />
             <el-table-column property="write" label="禁止访问" align="center">
               <template #default="scope">
                 <el-checkbox
@@ -717,6 +723,29 @@
     loadLocalUserList()
   }
 
+  // 用户名 / 别名列排序：走服务端排序，重新请求当前页数据
+  const handleUserSortChange = ({
+    prop,
+    order
+  }: {
+    prop: string
+    order: 'ascending' | 'descending' | null
+  }) => {
+    if (order === 'ascending') {
+      loadUserListParams.value.sort = prop
+      loadUserListParams.value.order_by = 'asc'
+    } else if (order === 'descending') {
+      loadUserListParams.value.sort = prop
+      loadUserListParams.value.order_by = 'desc'
+    } else {
+      // 取消排序时恢复默认的创建时间倒序
+      loadUserListParams.value.sort = 'create_time'
+      loadUserListParams.value.order_by = 'desc'
+    }
+    loadUserListParams.value.current = 1
+    loadLocalUserList()
+  }
+
   // 当前选中的用户组选项
 
   const storage_space_list = ref<Disk.Device.StorageSpaceList>({
@@ -908,9 +937,11 @@
       roSambaShareFolderConfig.value = JSON.parse(JSON.stringify(emptySambaConfig))
     }
     loadStorageSpaceList()
-    // 每次打开弹窗重置分页到第一页
+    // 每次打开弹窗重置分页到第一页与默认排序
     loadUserListParams.value.current = 1
     loadGroupListParams.value.current = 1
+    loadUserListParams.value.sort = 'create_time'
+    loadUserListParams.value.order_by = 'desc'
   }
 
   /**
