@@ -193,6 +193,13 @@
             height="350"
             :reserve-selection="true"
           >
+            <el-table-column
+              type="index"
+              label="序号"
+              width="60"
+              align="center"
+              :index="(index) => (loadUserListParams.current - 1) * loadUserListParams.size + index + 1"
+            />
             <el-table-column property="user_name" label="用户名" align="center"></el-table-column>
             <el-table-column property="user_alias" label="别名" align="center" />
             <el-table-column property="write" label="禁止访问" align="center">
@@ -244,6 +251,13 @@
             height="350"
             :reserve-selection="true"
           >
+            <el-table-column
+              type="index"
+              label="序号"
+              width="60"
+              align="center"
+              :index="(index) => (loadGroupListParams.current - 1) * loadGroupListParams.size + index + 1"
+            />
             <el-table-column property="group_name" label="用户组" align="center"></el-table-column>
             <el-table-column property="group_alias" label="别名" align="center" />
             <el-table-column property="write" label="禁止访问" align="center">
