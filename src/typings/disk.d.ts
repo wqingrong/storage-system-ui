@@ -42,6 +42,16 @@ declare namespace Disk {
       order_number: string
       raid_class: string
     }
+
+    /** 硬盘健康检测运行状态（POST /disk/healthCheck、GET /disk/healthCheck/status） */
+    interface DiskHealthCheckStatus {
+      running: boolean
+      started_at: string
+      finished_at: string
+      last_success_at: string
+      last_error: string
+      disk_count: number
+    }
     type DiskDeviceList = Api.Common.PaginatedResponse<DiskDeviceDetail>
     type DiskDeviceSimpleList = Api.Common.PaginatedResponse<DeviceMessage>
 

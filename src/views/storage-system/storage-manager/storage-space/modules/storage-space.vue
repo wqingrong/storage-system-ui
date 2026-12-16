@@ -153,9 +153,9 @@
                 <template #default="scope">
                   <span
                     class="pill"
-                    :class="scope.row.disk_health?.health_status === 'OK' ? 'ok' : 'error'"
+                    :class="diskHealthPillClass(scope.row.disk_health?.health_status)"
                   >
-                    <i class="dot"></i>{{ scope.row.disk_health?.health_status || '未知' }}
+                    <i class="dot"></i>{{ diskHealthLabel(scope.row.disk_health?.health_status) }}
                   </span>
                 </template>
               </el-table-column>
@@ -509,16 +509,48 @@
     return parts.filter(Boolean).join(' · ') || '—'
   }
 
-  const abnormalDisks = (item: Disk.Device.StoragePool) =>
-    memberDisks(item).filter((disk) => (disk.disk_health?.health_status ?? '') !== 'OK').length
+  /** 空状态与 Unknown 都视为还没有检测结果 */
+  const isDiskUnchecked = (status?: string) => !status || status === 'Unknown'
 
-  const diskHealthText = (item: Disk.Device.StoragePool) => {
-    if (!memberDisks(item).length) return '暂无磁盘'
-    const abnormal = abnormalDisks(item)
-    return abnormal ? `${abnormal} 块异常` : '全部正常'
+  const diskHealthLabel = (status?: string) => {
+    if (status === 'OK') return '良好'
+    if (status === 'Warning' || status === 'Earning') return '异常'
+    if (status === 'Critical' || status === 'Bad') return '损坏'
+    return '未检测'
   }
 
-  const diskHealthTone = (item: Disk.Device.StoragePool) => (abnormalDisks(item) ? 'err' : 'ok')
+  const diskHealthPillClass = (status?: string) => {
+    if (status === 'OK') return 'ok'
+    if (status === 'Warning' || status === 'Earning') return 'warn'
+    if (status === 'Critical' || status === 'Bad') return 'error'
+    return 'muted'
+  }
+
+  const abnormalDisks = (item: Disk.Device.StoragePool) =>
+    memberDisks(item).filter((disk) => {
+      const status = disk.disk_health?.health_status
+      return !isDiskUnchecked(status) && status !== 'OK'
+    }).length
+
+  const uncheckedDisks = (item: Disk.Device.StoragePool) =>
+    memberDisks(item).filter((disk) => isDiskUnchecked(disk.disk_health?.health_status)).length
+
+  const diskHealthText = (item: Disk.Device.StoragePool) => {
+    const disks = memberDisks(item)
+    if (!disks.length) return '暂无磁盘'
+    const abnormal = abnormalDisks(item)
+    if (abnormal) return `${abnormal} 块异常`
+    const unchecked = uncheckedDisks(item)
+    if (unchecked === disks.length) return '未检测'
+    if (unchecked) return `${unchecked} 块未检测`
+    return '全部正常'
+  }
+
+  const diskHealthTone = (item: Disk.Device.StoragePool) => {
+    if (abnormalDisks(item)) return 'err'
+    if (uncheckedDisks(item)) return ''
+    return 'ok'
+  }
 
   const unmountedSpaces = (item: Disk.Device.StoragePool) =>
     spaces(item).filter((space) => space.mount_status !== 'MOUNTED').length
@@ -1532,6 +1564,11 @@
   .pill.info {
     color: #2f6fed;
     background: rgb(47 111 237 / 10%);
+  }
+
+  .pill.muted {
+    color: #8a8f99;
+    background: rgb(140 145 155 / 12%);
   }
 
   .num {

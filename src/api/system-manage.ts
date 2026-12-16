@@ -47,6 +47,24 @@ export function fetchGetDiscDeviceDetailList() {
   })
 }
 
+// 异步触发硬盘健康检测（后端加锁，检测中重复调用不会启动第二个任务）
+export function fetchTriggerDiskHealthCheck() {
+  return request.post<Disk.Device.DiskHealthCheckStatus>({
+    url: '/disk/healthCheck',
+    loading: false,
+    showErrorMessage: false
+  })
+}
+
+// 查询硬盘健康检测运行状态，供硬盘管理页面在检测中轮询
+export function fetchGetDiskHealthCheckStatus() {
+  return request.get<Disk.Device.DiskHealthCheckStatus>({
+    url: '/disk/healthCheck/status',
+    loading: false,
+    showErrorMessage: false
+  })
+}
+
 export function fetchCreateStoragePool(data: Disk.Device.PoolCreateParams) {
   return request.post<Disk.Device.PoolConfigInfo>({
     url: 'storage/createStoragePool',

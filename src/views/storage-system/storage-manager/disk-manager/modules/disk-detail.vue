@@ -8,8 +8,9 @@
         <template #title>
           <div style="display: flex; flex-direction: row; align-items: center">
             <img
-              style="width: 60px; height: 60px; margin: 10px"
-              :src="getDiskHealthStatusImage(item.disk_health.health_status)"
+              class="disk-status-img"
+              :class="{ 'is-unknown': !hasHealthCheck(item.disk_health?.health_status) }"
+              :src="getDiskHealthStatusImage(item.disk_health?.health_status)"
             />
             <div
               style="
@@ -32,15 +33,9 @@
                 </div>
               </div>
               <div style="display: flex; align-items: center; gap: 8px">
-                <span v-if="item.disk_health.health_status === HealthStatus.OK" style="color: #4caf50"
-                  >良好</span
-                >
-                <span
-                  v-else-if="item.disk_health.health_status === HealthStatus.WARNING"
-                  style="color: #ec6f30"
-                  >异常</span
-                >
-                <span v-else style="color: #e80536">损坏</span>
+                <span class="health-tag" :class="healthToneClass(item.disk_health?.health_status)">
+                  {{ healthText(item.disk_health?.health_status) }}
+                </span>
                 <ElTag v-if="item.use" type="success" size="small">已使用</ElTag>
                 <ElTag v-else type="info" size="small">未使用</ElTag>
               </div>
@@ -85,26 +80,9 @@
               <span>健康状态:</span>
             </div>
             <div class="detail-value">
-              <span
-                v-if="item.disk_health.health_status === HealthStatus.OK"
-                class="detail-value status-good"
-                >良好</span
-              >
-              <span
-                v-else-if="item.disk_health.health_status === HealthStatus.WARNING"
-                class="detail-value status-warning"
-                >异常</span
-              >
-              <span
-                v-else-if="item.disk_health.health_status === HealthStatus.BAD"
-                class="detail-value status-warning"
-                >异常</span
-              >
-              <span
-                v-else-if="item.disk_health.health_status === HealthStatus.UNKNOWN"
-                class="detail-value status-bad"
-                >未检测</span
-              >
+              <span class="detail-status" :class="healthToneClass(item.disk_health?.health_status)">
+                {{ healthText(item.disk_health?.health_status) }}
+              </span>
             </div>
           </div>
           <div class="detail-item">
@@ -112,7 +90,7 @@
               <span>健康值:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.disk_health.health_value }}</span>
+              <span>{{ item.disk_health?.health_value || '-' }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -120,7 +98,7 @@
               <span>温度:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.disk_health.temperature }}</span>
+              <span>{{ item.disk_health?.temperature || '-' }}</span>
             </div>
           </div>
           <div class="detail-item">
@@ -128,7 +106,7 @@
               <span>运行天数:</span>
             </div>
             <div class="detail-value">
-              <span>{{ item.disk_health.running_time }}</span>
+              <span>{{ item.disk_health?.running_time || '-' }}</span>
             </div>
           </div>
         </div>
@@ -142,14 +120,39 @@
   import { fetchGetDiscDeviceDetailList } from '@/api/system-manage'
   import { HealthStatus } from '@/enums/appEnum'
   import { Disk } from '@/typings/disk'
+
   const disk_device_list = ref<Disk.Device.DiskDeviceDetail[]>([])
-  const getDiskHealthStatusImage = (status: string) => {
-    if (status === HealthStatus.OK) {
-      return new URL('/src/assets/img/disk-img/disk-ok.png', import.meta.url).href
-    } else {
-      return new URL('/src/assets/img/disk-img/disk-error.png', import.meta.url).href
+
+  /** 空状态或 Unknown 都表示该磁盘还没有检测结果，页面统一显示「未检测」 */
+  const hasHealthCheck = (status?: string) => !!status && status !== HealthStatus.UNKNOWN
+
+  const healthText = (status?: string) => {
+    switch (status) {
+      case HealthStatus.OK:
+        return '良好'
+      case HealthStatus.WARNING:
+        return '异常'
+      case HealthStatus.CRITICAL:
+        return '损坏'
+      default:
+        return '未检测'
     }
   }
+
+  const healthToneClass = (status?: string) => {
+    if (!hasHealthCheck(status)) return 'status-unknown'
+    if (status === HealthStatus.OK) return 'status-good'
+    if (status === HealthStatus.WARNING) return 'status-warning'
+    return 'status-bad'
+  }
+
+  const getDiskHealthStatusImage = (status?: string) => {
+    if (status === HealthStatus.OK) {
+      return new URL('/src/assets/img/disk-img/disk-ok.png', import.meta.url).href
+    }
+    return new URL('/src/assets/img/disk-img/disk-error.png', import.meta.url).href
+  }
+
   const currentSelectItemDevice = ref('')
   const handleChange = (item: Disk.Device.DiskDeviceDetail) => {
     if (currentSelectItemDevice.value === item.device) {
@@ -158,17 +161,36 @@
       currentSelectItemDevice.value = item.device
     }
   }
+
+  const loadDiskDeviceDetailList = async () => {
+    const res = await fetchGetDiscDeviceDetailList()
+    if (res) {
+      disk_device_list.value = res.records
+    }
+  }
+
   onMounted(() => {
-    fetchGetDiscDeviceDetailList().then((res) => {
-      if (res) {
-        disk_device_list.value = res.records
-      }
-    })
+    loadDiskDeviceDetailList()
   })
+
+  // 父组件在健康检测结束后调用，刷新各磁盘的健康状态
+  defineExpose({ refresh: loadDiskDeviceDetailList })
 </script>
 <style scoped>
   .active-item {
     background-color: #5e91e2 !important;
+  }
+
+  .disk-status-img {
+    width: 60px;
+    height: 60px;
+    margin: 10px;
+  }
+
+  /* 未检测的磁盘用灰度图标，避免看起来像已判定故障 */
+  .disk-status-img.is-unknown {
+    opacity: 0.55;
+    filter: grayscale(1);
   }
 
   .detail-item {
@@ -203,5 +225,14 @@
   .status-bad {
     color: #e80536;
     font-weight: 500;
+  }
+
+  .status-unknown {
+    color: #909399;
+    font-weight: 500;
+  }
+
+  .detail-status {
+    font-size: inherit;
   }
 </style>

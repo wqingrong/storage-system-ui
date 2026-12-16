@@ -58,9 +58,9 @@ export enum BgColorEnum {
 // 磁盘的健康状态
 export enum HealthStatus {
   OK = 'OK', // 良好
-  WARNING = 'Earning', // 警告
-  BAD = 'Bad', // 故障
-  UNKNOWN = 'Unknown' // 未知
+  WARNING = 'Warning', // 异常
+  CRITICAL = 'Critical', // 损坏
+  UNKNOWN = 'Unknown' // 未检测
 }
 
 export enum PoolStatus {
