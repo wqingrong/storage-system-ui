@@ -1915,7 +1915,7 @@
     align-items: center;
     height: 34px;
     padding: 0 14px;
-    font-size: 15px;
+    font-size: 11.5px;
     font-weight: 600;
     color: #2f7cf6;
     background: #eef5ff;
@@ -1929,7 +1929,7 @@
 
   .es-title {
     margin: 18px 0 0;
-    font-size: 26px;
+    font-size: 20px;
     font-weight: 700;
     color: #1f2329;
   }
@@ -1937,7 +1937,7 @@
   .es-sub {
     max-width: 800px;
     margin: 12px 0 0;
-    font-size: 17px;
+    font-size: 13px;
     line-height: 1.75;
     color: #7b8494;
 
@@ -1956,12 +1956,7 @@
     :deep(.el-button) {
       height: 42px;
       padding: 0 22px;
-      font-size: 17px;
       border-radius: 6px;
-    }
-
-    :deep(.el-button .el-icon) {
-      font-size: 18px;
     }
   }
 
@@ -1972,7 +1967,7 @@
     align-items: center;
     justify-content: center;
     margin-top: 23px;
-    font-size: 15px;
+    font-size: 11.5px;
     color: #8a93a3;
 
     span {
@@ -2039,7 +2034,7 @@
       justify-content: center;
       width: 57px;
       height: 42px;
-      font-size: 15px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #6b7a90;
       white-space: nowrap;
@@ -2055,14 +2050,14 @@
     }
 
     .t-title {
-      font-size: 16px;
+      font-size: 12.5px;
       font-weight: 600;
       color: #303133;
     }
 
     .t-sub {
       overflow: hidden;
-      font-size: 14px;
+      font-size: 10.5px;
       color: #9aa5b5;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -2098,14 +2093,14 @@
   }
 
   .rp-title {
-    font-size: 23px;
+    font-size: 18px;
     font-weight: 800;
     color: #1f2329;
   }
 
   .rp-tag {
     padding: 3px 10px;
-    font-size: 14px;
+    font-size: 10.5px;
     font-weight: 600;
     color: #2f7cf6;
     background: #eef5ff;
@@ -2114,7 +2109,7 @@
 
   .rp-desc {
     margin: 9px 0 0;
-    font-size: 16px;
+    font-size: 12.5px;
     line-height: 1.7;
     color: #7b8494;
   }
@@ -2160,7 +2155,7 @@
       justify-content: center;
       height: 18px;
       font-family: Consolas, monospace;
-      font-size: 10px;
+      font-size: 7.5px;
       font-style: normal;
       font-weight: 700;
       line-height: 1;
@@ -2211,14 +2206,14 @@
 
     span {
       display: block;
-      font-size: 14px;
+      font-size: 10.5px;
       color: #9aa5b5;
     }
 
     b {
       display: block;
       margin-top: 3px;
-      font-size: 16px;
+      font-size: 12.5px;
       font-weight: 700;
       color: #303133;
     }
@@ -2246,7 +2241,7 @@
     align-items: center;
     padding-top: 14px;
     margin-top: 18px;
-    font-size: 15px;
+    font-size: 11.5px;
     color: #7b8494;
     border-top: 1px solid #f0f3f8;
 
@@ -2258,7 +2253,7 @@
     .lbl {
       flex-shrink: 0;
       padding: 3px 9px;
-      font-size: 14px;
+      font-size: 10.5px;
       font-weight: 600;
       color: #2f7cf6;
       background: #eef5ff;
