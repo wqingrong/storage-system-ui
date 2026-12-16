@@ -760,13 +760,27 @@
     refreshZpoolData()
   }
 
-  /** 从仪表盘空状态「创建 ZFS 存储池」带 ?create=1 跳转而来：自动打开创建弹窗并清理参数 */
+  // 创建弹窗延迟打开：等页面切换动画走完再弹，避免遮罩与页面切换同时动画造成卡顿
+  const CREATE_DIALOG_DELAY = 500
+  let createDialogTimer: ReturnType<typeof setTimeout> | null = null
+  const clearCreateDialogTimer = () => {
+    if (createDialogTimer) {
+      clearTimeout(createDialogTimer)
+      createDialogTimer = null
+    }
+  }
+
+  /** 从仪表盘空状态「创建 ZFS 存储池」带 ?create=1 跳转而来：延迟打开创建弹窗并立即清理参数 */
   const consumeCreateQuery = () => {
     if (route.query.create !== '1') return
-    createZPoolDialogVisible.value = true
     const query = { ...route.query }
     delete query.create
     router.replace({ path: route.path, query })
+    clearCreateDialogTimer()
+    createDialogTimer = setTimeout(() => {
+      createDialogTimer = null
+      createZPoolDialogVisible.value = true
+    }, CREATE_DIALOG_DELAY)
   }
 
   onMounted(() => {
@@ -783,8 +797,14 @@
     startPolling()
     consumeCreateQuery()
   })
-  onDeactivated(stopPolling)
-  onUnmounted(stopPolling)
+  onDeactivated(() => {
+    stopPolling()
+    clearCreateDialogTimer()
+  })
+  onUnmounted(() => {
+    stopPolling()
+    clearCreateDialogTimer()
+  })
 
   const handleCreateZpool = () => {
     createZPoolDialogVisible.value = true
