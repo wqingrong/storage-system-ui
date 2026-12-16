@@ -1709,7 +1709,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40px 40px 32px;
+    /* 整体向上偏移约 10% 视口高度（底部多留 2 倍间距，居中后再上移一半） */
+    padding: 40px 40px calc(32px + 18vh);
     text-align: center;
     background:
       radial-gradient(520px 200px at 50% 0%, rgb(64 158 255 / 6%), transparent 75%),
