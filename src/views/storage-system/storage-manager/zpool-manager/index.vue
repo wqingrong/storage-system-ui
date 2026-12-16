@@ -47,12 +47,129 @@
     <div class="zpool-layout">
       <!-- 每个存储池占一整行，纵向排列 -->
       <div v-loading="loading" class="zpool-columns">
-        <el-empty
-          v-if="!loading && zpoolList.length === 0"
-          class="zpool-empty"
-          :image-size="300"
-          description="未创建Zpool存储池"
-        />
+        <!-- 未创建存储池空状态：三步引导，突出 ZFS 快照与回滚能力 -->
+        <div v-if="!loading && zpoolList.length === 0" class="zpool-empty">
+          <div class="empty-card">
+            <span class="empty-eyebrow">
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M9 1.6L3.2 9.2h4.2l-.4 5.2 5.8-7.6H8.6L9 1.6z" />
+              </svg>
+              ZFS 特性 · 支持快照与回滚
+            </span>
+            <h3 class="empty-title">创建 ZFS 存储池，开启快照保护</h3>
+            <p class="empty-sub">
+              还没有可用的 Zpool 存储池。只需三步，即可为存储空间开启
+              <b>秒级快照</b> 与 <b>一键回滚</b>。
+            </p>
+
+            <div class="empty-steps">
+              <div class="step-card">
+                <span class="step-no">01</span>
+                <span class="step-ico">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <ellipse cx="8" cy="3.8" rx="5.3" ry="1.9" />
+                    <path
+                      d="M2.7 3.8v4.2c0 1.05 2.37 1.9 5.3 1.9s5.3-.85 5.3-1.9V3.8"
+                    />
+                    <path d="M2.7 8v4.2c0 1.05 2.37 1.9 5.3 1.9s5.3-.85 5.3-1.9V8" />
+                  </svg>
+                </span>
+                <h4>创建 Zpool</h4>
+                <p>选择空闲磁盘，组建 ZFS 存储池</p>
+              </div>
+              <div class="step-arrow">
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" />
+                </svg>
+              </div>
+              <div class="step-card">
+                <span class="step-no">02</span>
+                <span class="step-ico">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M2.5 4.3c0-.85.7-1.5 1.6-1.5h2.6l1.3 1.4h4c.9 0 1.6.65 1.6 1.5v6.5c0 .85-.7 1.5-1.6 1.5H4.1c-.9 0-1.6-.65-1.6-1.5V4.3z"
+                    />
+                  </svg>
+                </span>
+                <h4>创建存储空间</h4>
+                <p>在池上创建数据集并挂载使用</p>
+              </div>
+              <div class="step-arrow">
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" />
+                </svg>
+              </div>
+              <div class="step-card is-highlight">
+                <span class="step-no">03</span>
+                <span class="step-ico">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="8" cy="8" r="5.8" />
+                    <path d="M8 4.8V8l2.1 1.4" />
+                  </svg>
+                </span>
+                <h4>创建快照 · 随时回滚</h4>
+                <p>为数据集创建快照，异常时一键恢复</p>
+              </div>
+            </div>
+
+            <div class="empty-actions">
+              <ElButton type="primary" @click="handleCreateZpool">
+                <ElIcon><Plus /></ElIcon>
+                创建 Zpool
+              </ElButton>
+              <ElButton @click="goSnapshotManager">快照管理</ElButton>
+            </div>
+
+            <div class="empty-feature-line">
+              <span>秒级创建快照</span><i></i>
+              <span>一键回滚到任意快照</span><i></i>
+              <span>写时复制，节省空间</span><i></i>
+              <span>端到端数据校验</span>
+            </div>
+          </div>
+        </div>
         <div v-for="pool in zpoolList" :key="pool.pool_name" class="zpool-column">
           <!-- 列头：池名 + 健康状态 + 更多操作 -->
           <div class="column-header">
@@ -552,6 +669,7 @@
 
 <script lang="ts" setup>
   import { computed, nextTick, reactive, ref, watch } from 'vue'
+  import { useRouter } from 'vue-router'
   import {
     fetchDestroyDataset,
     fetchDestroyZPool,
@@ -654,6 +772,12 @@
 
   const handleCreateZpool = () => {
     createZPoolDialogVisible.value = true
+  }
+
+  // 空状态「快照管理」入口：跳到快照列表
+  const router = useRouter()
+  const goSnapshotManager = () => {
+    router.push('/snapshot-manager/snapshot-list')
   }
 
   // 工具栏创建存储空间（不指定默认存储池）
@@ -1564,9 +1688,201 @@
     padding-bottom: 4px;
   }
 
+  /* 未创建存储池空状态：步骤引导卡片 */
   .zpool-empty {
     width: 100%;
     flex-shrink: 0;
+  }
+
+  .empty-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 40px 32px;
+    text-align: center;
+    background:
+      radial-gradient(520px 200px at 50% 0%, rgb(64 158 255 / 6%), transparent 75%),
+      #fff;
+    border: 1px solid #e7edf6;
+    border-radius: 12px;
+  }
+
+  .empty-eyebrow {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #2f7cf6;
+    background: #eef5ff;
+    border-radius: 999px;
+  }
+
+  .empty-eyebrow svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .empty-title {
+    margin: 14px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2329;
+  }
+
+  .empty-sub {
+    max-width: 560px;
+    margin: 9px 0 0;
+    font-size: 13px;
+    line-height: 1.75;
+    color: #7b8494;
+
+    b {
+      font-weight: 600;
+      color: #2f7cf6;
+    }
+  }
+
+  .empty-steps {
+    display: grid;
+    grid-template-columns: 1fr 26px 1fr 26px 1fr;
+    align-items: stretch;
+    width: 100%;
+    max-width: 790px;
+    margin-top: 26px;
+  }
+
+  .step-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 16px 15px;
+    text-align: left;
+    background: #fff;
+    border: 1px solid #e7edf6;
+    border-radius: 11px;
+    box-shadow: 0 4px 14px rgb(31 45 61 / 4%);
+
+    h4 {
+      margin: 12px 0 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #303133;
+    }
+
+    p {
+      margin: 6px 0 0;
+      font-size: 11.5px;
+      line-height: 1.65;
+      color: #8a93a3;
+    }
+  }
+
+  .step-card.is-highlight {
+    background: linear-gradient(180deg, #f8fbff 0%, #fff 100%);
+    border-color: #c7deff;
+    box-shadow: 0 10px 24px rgb(47 124 246 / 12%);
+  }
+
+  .step-card.is-highlight .step-no {
+    color: #fff;
+    background: #2f7cf6;
+    box-shadow: 0 4px 10px rgb(47 124 246 / 30%);
+  }
+
+  .step-card.is-highlight .step-ico {
+    color: #2f7cf6;
+    background: #e9f3ff;
+  }
+
+  .step-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #6b7a90;
+    background: #f0f4fa;
+    border-radius: 7px;
+  }
+
+  .step-ico {
+    position: absolute;
+    top: 15px;
+    right: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    color: #6f87a8;
+    background: #f4f8fd;
+    border-radius: 9px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .step-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #b8c6da;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  .empty-actions {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-top: 26px;
+  }
+
+  .empty-feature-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    font-size: 11.5px;
+    color: #8a93a3;
+
+    span {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    i {
+      width: 3px;
+      height: 3px;
+      background: #c3ccd9;
+      border-radius: 50%;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .empty-steps {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .step-arrow {
+      padding: 2px 0;
+      transform: rotate(90deg);
+    }
   }
 
   .zpool-column {
