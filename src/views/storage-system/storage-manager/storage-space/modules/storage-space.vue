@@ -1,8 +1,17 @@
 <template>
   <div class="demo-collapse">
+    <!-- 首次加载骨架：接口返回前展示，避免空状态闪现 -->
+    <div
+      v-if="loading && (storagePoolList === null || storagePoolList.length === 0)"
+      class="space-empty-state"
+    >
+      <div class="empty-card is-skeleton">
+        <ElSkeleton class="empty-skeleton" :rows="8" animated />
+      </div>
+    </div>
     <!-- 未创建存储池空状态：交互式 RAID 选型器，突出 RAID 0/1/5/6/10 特点 -->
     <div
-      v-if="storagePoolList === null || storagePoolList.length === 0"
+      v-else-if="storagePoolList === null || storagePoolList.length === 0"
       class="space-empty-state"
     >
       <div class="empty-card">
@@ -482,6 +491,8 @@
   import { RaidGrade } from '@/enums/formEnum'
 
   const storagePoolList = ref<Disk.Device.StoragePool[]>([])
+  // 列表加载状态（初始为加载中，首屏先展示骨架屏，避免空状态闪现）
+  const loading = ref(true)
   const diskDialogVisible = ref(false)
   const optionPoolItem = ref<Disk.Device.StoragePool>({} as Disk.Device.StoragePool) // 当前选中的存储池
   const optionDiskItem = ref(null) // 当前需要操作的磁盘
@@ -676,13 +687,19 @@
   }
 
   /** silent: 静默刷新，不弹全屏 loading（供轮询使用） */
-  const refreshStorageSpaceData = (silent = false) => {
-    fetchGetStoragePoolList(!silent).then((res) => {
+  const refreshStorageSpaceData = async (silent = false) => {
+    if (!silent) loading.value = true
+    try {
+      const res = await fetchGetStoragePoolList(!silent)
       if (res) {
         storagePoolList.value = res.records
         syncPolling()
       }
-    })
+    } catch {
+      // 请求失败保持当前列表，loading 在 finally 复位
+    } finally {
+      if (!silent) loading.value = false
+    }
   }
 
   onMounted(() => {
@@ -1892,6 +1909,16 @@
     flex: 1;
     width: 100%;
     min-height: 0;
+  }
+
+  /* 首次加载骨架：复用空态卡片区域，居中展示骨架屏 */
+  .empty-card.is-skeleton {
+    padding: 48px 52px;
+  }
+
+  .empty-skeleton {
+    width: 100%;
+    max-width: 960px;
   }
 
   .empty-card {

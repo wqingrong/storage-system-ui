@@ -46,9 +46,15 @@
 
     <div class="zpool-layout">
       <!-- 每个存储池占一整行，纵向排列 -->
-      <div v-loading="loading" class="zpool-columns">
+      <div v-loading="loading && zpoolList.length > 0" class="zpool-columns">
+        <!-- 首次加载骨架：接口返回前展示，避免空状态闪现 -->
+        <div v-if="loading && zpoolList.length === 0" class="zpool-empty">
+          <div class="empty-card is-skeleton">
+            <ElSkeleton class="empty-skeleton" :rows="8" animated />
+          </div>
+        </div>
         <!-- 未创建存储池空状态：三步引导，突出 ZFS 快照与回滚能力 -->
-        <div v-if="!loading && zpoolList.length === 0" class="zpool-empty">
+        <div v-else-if="!loading && zpoolList.length === 0" class="zpool-empty">
           <div class="empty-card">
             <span class="empty-eyebrow">
               <svg
@@ -710,8 +716,8 @@
   const unImportPoolList = ref<Disk.Device.StoragePool[]>([])
   // 正在导入的池UUID(按钮loading态)
   const importingUuid = ref('')
-  // 列表加载状态
-  const loading = ref(false)
+  // 列表加载状态（初始为加载中，首屏先展示骨架屏，避免空状态闪现）
+  const loading = ref(true)
   // 创建Zpool弹窗显隐
   const createZPoolDialogVisible = ref(false)
   // 创建存储空间弹窗显隐
@@ -1752,6 +1758,16 @@
       #fff;
     border: 1px solid #e7edf6;
     border-radius: 12px;
+  }
+
+  /* 首次加载骨架：复用空态卡片区域，居中展示骨架屏 */
+  .empty-card.is-skeleton {
+    padding: 52px;
+  }
+
+  .empty-skeleton {
+    width: 100%;
+    max-width: 960px;
   }
 
   .empty-eyebrow {
