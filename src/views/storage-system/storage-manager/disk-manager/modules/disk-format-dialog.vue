@@ -49,7 +49,6 @@
           <div class="progress-info">
             <div class="progress-title">
               <span>{{ isAllDone ? '正在收尾' : '正在格式化磁盘' }}</span>
-              <i class="title-dots"></i>
             </div>
             <div class="progress-sub">
               <span>当前磁盘</span>
@@ -409,25 +408,9 @@
   }
 
   .progress-title {
-    display: flex;
-    align-items: center;
     font-size: 16px;
     font-weight: 600;
     color: #1f2329;
-  }
-
-  .title-dots {
-    display: inline-block;
-    width: 1em;
-    overflow: hidden;
-    vertical-align: bottom;
-    font-style: normal;
-  }
-
-  .title-dots::after {
-    content: '...';
-    display: inline-block;
-    animation: ellipsis 1.4s steps(4, end) infinite;
   }
 
   .progress-sub {
@@ -643,15 +626,6 @@
     100% {
       transform: scale(1);
       opacity: 1;
-    }
-  }
-
-  @keyframes ellipsis {
-    0% {
-      width: 0;
-    }
-    100% {
-      width: 1em;
     }
   }
 
