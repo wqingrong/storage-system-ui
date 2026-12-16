@@ -1583,6 +1583,12 @@
 </script>
 
 <style scoped>
+  .zpool-manager {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--art-full-height, calc(100vh - 100px));
+  }
+
   .menu-container {
     margin: 10px;
   }
@@ -1671,7 +1677,8 @@
   /* 整体布局：左侧存储池列 + 右侧磁盘详情面板 */
   .zpool-layout {
     display: flex;
-    align-items: flex-start;
+    flex: 1;
+    align-items: stretch;
     gap: 16px;
     padding: 10px;
   }
@@ -1690,14 +1697,18 @@
 
   /* 未创建存储池空状态：步骤引导卡片 */
   .zpool-empty {
+    display: flex;
+    flex: 1;
     width: 100%;
-    flex-shrink: 0;
+    min-height: 0;
   }
 
   .empty-card {
     display: flex;
+    flex: 1;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     padding: 40px 40px 32px;
     text-align: center;
     background:
