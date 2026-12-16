@@ -1710,7 +1710,7 @@
     align-items: center;
     justify-content: center;
     /* 整体向上偏移约 10% 视口高度（底部多留 2 倍间距，居中后再上移一半） */
-    padding: 40px 40px calc(32px + 18vh);
+    padding: 52px 52px calc(42px + 18vh);
     text-align: center;
     background:
       radial-gradient(520px 200px at 50% 0%, rgb(64 158 255 / 6%), transparent 75%),
@@ -1721,11 +1721,11 @@
 
   .empty-eyebrow {
     display: inline-flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
-    height: 26px;
-    padding: 0 11px;
-    font-size: 11.5px;
+    height: 34px;
+    padding: 0 14px;
+    font-size: 12.5px;
     font-weight: 600;
     color: #2f7cf6;
     background: #eef5ff;
@@ -1733,21 +1733,21 @@
   }
 
   .empty-eyebrow svg {
-    width: 13px;
-    height: 13px;
+    width: 17px;
+    height: 17px;
   }
 
   .empty-title {
-    margin: 14px 0 0;
-    font-size: 20px;
+    margin: 18px 0 0;
+    font-size: 22px;
     font-weight: 700;
     color: #1f2329;
   }
 
   .empty-sub {
-    max-width: 560px;
-    margin: 9px 0 0;
-    font-size: 13px;
+    max-width: 728px;
+    margin: 12px 0 0;
+    font-size: 14.3px;
     line-height: 1.75;
     color: #7b8494;
 
@@ -1759,34 +1759,34 @@
 
   .empty-steps {
     display: grid;
-    grid-template-columns: 1fr 26px 1fr 26px 1fr;
+    grid-template-columns: 1fr 34px 1fr 34px 1fr;
     align-items: stretch;
     width: 100%;
-    max-width: 790px;
-    margin-top: 26px;
+    max-width: 1027px;
+    margin-top: 34px;
   }
 
   .step-card {
     position: relative;
     display: flex;
     flex-direction: column;
-    padding: 16px 16px 15px;
+    padding: 21px 21px 20px;
     text-align: left;
     background: #fff;
     border: 1px solid #e7edf6;
-    border-radius: 11px;
-    box-shadow: 0 4px 14px rgb(31 45 61 / 4%);
+    border-radius: 14px;
+    box-shadow: 0 5px 18px rgb(31 45 61 / 4%);
 
     h4 {
-      margin: 12px 0 0;
-      font-size: 13.5px;
+      margin: 16px 0 0;
+      font-size: 14.9px;
       font-weight: 600;
       color: #303133;
     }
 
     p {
-      margin: 6px 0 0;
-      font-size: 11.5px;
+      margin: 8px 0 0;
+      font-size: 12.6px;
       line-height: 1.65;
       color: #8a93a3;
     }
@@ -1813,32 +1813,32 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     font-family: Consolas, monospace;
-    font-size: 11.5px;
+    font-size: 12.6px;
     font-weight: 700;
     color: #6b7a90;
     background: #f0f4fa;
-    border-radius: 7px;
+    border-radius: 9px;
   }
 
   .step-ico {
     position: absolute;
-    top: 15px;
-    right: 14px;
+    top: 20px;
+    right: 18px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 40px;
+    height: 40px;
     color: #6f87a8;
     background: #f4f8fd;
-    border-radius: 9px;
+    border-radius: 12px;
 
     svg {
-      width: 16px;
-      height: 16px;
+      width: 21px;
+      height: 21px;
     }
   }
 
@@ -1849,50 +1849,57 @@
     color: #b8c6da;
 
     svg {
-      width: 14px;
-      height: 14px;
+      width: 18px;
+      height: 18px;
     }
   }
 
   .empty-actions {
     display: flex;
-    gap: 14px;
+    gap: 18px;
     align-items: center;
-    margin-top: 26px;
+    margin-top: 34px;
+
+    :deep(.el-button) {
+      height: 42px;
+      padding: 0 22px;
+      font-size: 15.4px;
+      border-radius: 8px;
+    }
   }
 
   .empty-feature-line {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 21px;
     align-items: center;
     justify-content: center;
-    margin-top: 20px;
-    font-size: 11.5px;
+    margin-top: 26px;
+    font-size: 12.6px;
     color: #8a93a3;
 
     span {
       display: inline-flex;
-      gap: 5px;
+      gap: 7px;
       align-items: center;
     }
 
     i {
-      width: 3px;
-      height: 3px;
+      width: 4px;
+      height: 4px;
       background: #c3ccd9;
       border-radius: 50%;
     }
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 1170px) {
     .empty-steps {
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 13px;
     }
 
     .step-arrow {
-      padding: 2px 0;
+      padding: 3px 0;
       transform: rotate(90deg);
     }
   }
