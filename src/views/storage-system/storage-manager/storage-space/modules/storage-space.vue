@@ -1900,7 +1900,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40px 40px calc(32px + 18vh);
+    padding: 48px 52px calc(36px + 10vh);
     text-align: center;
     background:
       radial-gradient(560px 210px at 50% 0%, rgb(64 158 255 / 6%), transparent 75%),
@@ -1911,33 +1911,33 @@
 
   .es-eyebrow {
     display: inline-flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
-    height: 26px;
-    padding: 0 11px;
-    font-size: 11.5px;
+    height: 34px;
+    padding: 0 14px;
+    font-size: 15px;
     font-weight: 600;
     color: #2f7cf6;
     background: #eef5ff;
     border-radius: 999px;
 
     svg {
-      width: 13px;
-      height: 13px;
+      width: 17px;
+      height: 17px;
     }
   }
 
   .es-title {
-    margin: 14px 0 0;
-    font-size: 20px;
+    margin: 18px 0 0;
+    font-size: 26px;
     font-weight: 700;
     color: #1f2329;
   }
 
   .es-sub {
-    max-width: 620px;
-    margin: 9px 0 0;
-    font-size: 13px;
+    max-width: 800px;
+    margin: 12px 0 0;
+    font-size: 17px;
     line-height: 1.75;
     color: #7b8494;
 
@@ -1949,30 +1949,41 @@
 
   .es-actions {
     display: flex;
-    gap: 12px;
+    gap: 16px;
     align-items: center;
-    margin-top: 24px;
+    margin-top: 31px;
+
+    :deep(.el-button) {
+      height: 42px;
+      padding: 0 22px;
+      font-size: 17px;
+      border-radius: 6px;
+    }
+
+    :deep(.el-button .el-icon) {
+      font-size: 18px;
+    }
   }
 
   .es-features {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 20px;
     align-items: center;
     justify-content: center;
-    margin-top: 18px;
-    font-size: 11.5px;
+    margin-top: 23px;
+    font-size: 15px;
     color: #8a93a3;
 
     span {
       display: inline-flex;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
     }
 
     i {
-      width: 3px;
-      height: 3px;
+      width: 4px;
+      height: 4px;
       background: #c3ccd9;
       border-radius: 50%;
     }
@@ -1980,10 +1991,10 @@
 
   .raid-picker {
     display: grid;
-    grid-template-columns: 250px 1fr;
+    grid-template-columns: 325px 1fr;
     width: 100%;
-    max-width: 1020px;
-    margin-top: 22px;
+    max-width: 1300px;
+    margin-top: 28px;
     text-align: left;
     background: var(--el-bg-color, #fff);
     border: 1px solid #e7edf6;
@@ -1995,18 +2006,18 @@
   .rp-tabs {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 12px;
+    gap: 8px;
+    padding: 16px;
     background: #f8fafd;
     border-right: 1px solid #eaf0f8;
   }
 
   .rp-tab {
     display: flex;
-    gap: 10px;
+    gap: 13px;
     align-items: center;
     width: 100%;
-    padding: 10px 11px;
+    padding: 13px 14px;
     font-family: inherit;
     text-align: left;
     cursor: pointer;
@@ -2026,14 +2037,14 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
-      height: 32px;
-      font-size: 11.5px;
+      width: 57px;
+      height: 42px;
+      font-size: 15px;
       font-weight: 800;
       color: #6b7a90;
       white-space: nowrap;
       background: #eef2f8;
-      border-radius: 7px;
+      border-radius: 9px;
     }
 
     .t-main {
@@ -2044,14 +2055,14 @@
     }
 
     .t-title {
-      font-size: 12.5px;
+      font-size: 16px;
       font-weight: 600;
       color: #303133;
     }
 
     .t-sub {
       overflow: hidden;
-      font-size: 10.5px;
+      font-size: 14px;
       color: #9aa5b5;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -2077,24 +2088,24 @@
   .rp-panel {
     display: flex;
     flex-direction: column;
-    padding: 20px 22px 18px;
+    padding: 26px 28px 24px;
   }
 
   .rp-head {
     display: flex;
-    gap: 10px;
+    gap: 13px;
     align-items: center;
   }
 
   .rp-title {
-    font-size: 18px;
+    font-size: 23px;
     font-weight: 800;
     color: #1f2329;
   }
 
   .rp-tag {
-    padding: 2px 8px;
-    font-size: 10.5px;
+    padding: 3px 10px;
+    font-size: 14px;
     font-weight: 600;
     color: #2f7cf6;
     background: #eef5ff;
@@ -2102,33 +2113,33 @@
   }
 
   .rp-desc {
-    margin: 7px 0 0;
-    font-size: 12.5px;
+    margin: 9px 0 0;
+    font-size: 16px;
     line-height: 1.7;
     color: #7b8494;
   }
 
   .rp-mid {
     display: flex;
-    gap: 20px;
+    gap: 26px;
     align-items: center;
-    margin-top: 16px;
+    margin-top: 20px;
   }
 
   .rp-vis {
     display: flex;
-    flex: 0 0 196px;
+    flex: 0 0 255px;
     align-items: center;
     justify-content: center;
-    height: 106px;
+    height: 138px;
     background: #fafcff;
     border: 1px dashed #e3ebf6;
-    border-radius: 10px;
+    border-radius: 12px;
   }
 
   .vis {
     display: flex;
-    gap: 7px;
+    gap: 9px;
     align-items: flex-end;
     justify-content: center;
   }
@@ -2136,26 +2147,26 @@
   .vd {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    width: 26px;
-    padding: 3px;
+    gap: 3px;
+    width: 34px;
+    padding: 4px;
     background: #f4f7fb;
     border: 1px solid #e3eaf4;
-    border-radius: 5px;
+    border-radius: 6px;
 
     i {
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 14px;
+      height: 18px;
       font-family: Consolas, monospace;
-      font-size: 7.5px;
+      font-size: 10px;
       font-style: normal;
       font-weight: 700;
       line-height: 1;
       color: #fff;
       letter-spacing: -0.2px;
-      border-radius: 3px;
+      border-radius: 4px;
     }
 
     .d1 {
@@ -2182,32 +2193,32 @@
   }
 
   .vis.col3 .vd {
-    width: 28px;
+    width: 36px;
   }
 
   .rp-stats {
     display: grid;
     flex: 1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: 12px;
   }
 
   .rp-stat {
-    padding: 8px 10px;
+    padding: 10px 13px;
     background: #f8fafd;
     border: 1px solid #eef3fa;
-    border-radius: 8px;
+    border-radius: 10px;
 
     span {
       display: block;
-      font-size: 10.5px;
+      font-size: 14px;
       color: #9aa5b5;
     }
 
     b {
       display: block;
-      margin-top: 2px;
-      font-size: 12.5px;
+      margin-top: 3px;
+      font-size: 16px;
       font-weight: 700;
       color: #303133;
     }
@@ -2231,11 +2242,11 @@
 
   .rp-foot {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
-    padding-top: 11px;
-    margin-top: 14px;
-    font-size: 11.5px;
+    padding-top: 14px;
+    margin-top: 18px;
+    font-size: 15px;
     color: #7b8494;
     border-top: 1px solid #f0f3f8;
 
@@ -2246,12 +2257,12 @@
 
     .lbl {
       flex-shrink: 0;
-      padding: 2px 7px;
-      font-size: 10.5px;
+      padding: 3px 9px;
+      font-size: 14px;
       font-weight: 600;
       color: #2f7cf6;
       background: #eef5ff;
-      border-radius: 5px;
+      border-radius: 6px;
     }
   }
 
