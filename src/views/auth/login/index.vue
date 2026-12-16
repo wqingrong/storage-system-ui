@@ -14,32 +14,23 @@
       </div>
       <div class="login-wrap">
         <div class="form">
-          <h3 class="title">{{ $t('login.title') }}</h3>
-          <p class="sub-title">{{ $t('login.subTitle') }}</p>
+          <div class="card-head">
+            <h3 class="title">{{ $t('login.title') }}</h3>
+            <p class="sub-title">{{ $t('login.subTitle') }}</p>
+          </div>
           <ElForm
             ref="formRef"
+            class="login-form"
             :model="formData"
             :rules="rules"
             :key="formKey"
             @keyup.enter="handleSubmit"
-            style="margin-top: 25px"
           >
-            <ElFormItem prop="account">
-              <ElSelect v-model="formData.account" @change="setupAccount" class="account-select">
-                <ElOption
-                  v-for="account in accounts"
-                  :key="account.key"
-                  :label="account.label"
-                  :value="account.key"
-                >
-                  <span>{{ account.label }}</span>
-                </ElOption>
-              </ElSelect>
-            </ElFormItem>
             <ElFormItem prop="username">
               <ElInput
                 :placeholder="$t('login.placeholder.username')"
                 v-model.trim="formData.username"
+                autocomplete="username"
               />
             </ElFormItem>
             <ElFormItem prop="password">
@@ -47,8 +38,7 @@
                 :placeholder="$t('login.placeholder.password')"
                 v-model.trim="formData.password"
                 type="password"
-                radius="8px"
-                autocomplete="off"
+                autocomplete="current-password"
                 show-password
               />
             </ElFormItem>
@@ -58,11 +48,13 @@
                   ref="dragVerify"
                   v-model:value="isPassing"
                   :text="$t('login.sliderText')"
-                  textColor="var(--art-gray-800)"
+                  :height="44"
+                  radius="8px"
+                  textColor="var(--login-field-placeholder)"
                   :successText="$t('login.sliderSuccessText')"
                   :progressBarBg="getCssVar('--el-color-primary')"
-                  background="var(--art-gray-200)"
-                  handlerBg="var(--art-main-bg-color)"
+                  background="var(--login-field-bg)"
+                  handlerBg="var(--login-field-bg)"
                 />
               </div>
               <p class="error-text" :class="{ 'show-error-text': !isPassing && isClickPass }">{{
@@ -71,13 +63,13 @@
             </div>
 
             <div class="forget-password">
-              <ElCheckbox v-model="formData.rememberPassword">{{
+              <ElCheckbox v-model="formData.rememberPassword" @change="handleRememberChange">{{
                 $t('login.rememberPwd')
               }}</ElCheckbox>
               <RouterLink :to="{ name: 'ForgetPassword' }">{{ $t('login.forgetPwd') }}</RouterLink>
             </div>
 
-            <div style="margin-top: 30px">
+            <div class="login-btn-wrap">
               <ElButton
                 class="login-btn"
                 type="primary"
@@ -111,7 +103,7 @@
   import { HttpError } from '@/utils/http/error'
   import { fetchLogin, fetchGetUserInfo } from '@/api/auth'
   import { ElNotification, type FormInstance, type FormRules } from 'element-plus'
-  import { aesEncrypt } from '@utils/encryption'
+  import { aesEncrypt, aseDecrypt } from '@utils/encryption'
   import { websocketStore } from '@/store/modules/websocket'
   import { sse } from '@/utils/sse'
   defineOptions({ name: 'Login' })
@@ -125,25 +117,13 @@
     formKey.value++
   })
 
-  type AccountKey = 'super' | 'admin' | 'user'
+  // 记住密码本地存储 key（密码使用与登录请求相同的 AES 加密后保存）
+  const LOGIN_REMEMBER_KEY = 'login_remember_credentials'
 
-  export interface Account {
-    key: AccountKey
-    label: string
-    user_name: string
+  interface RememberedAccount {
+    username: string
     password: string
-    roles: string[]
   }
-
-  const accounts = computed<Account[]>(() => [
-    {
-      key: 'super',
-      label: t('login.roles.super'),
-      user_name: 'user1',
-      password: 'Abcd1234!',
-      roles: ['R_SUPER']
-    }
-  ])
 
   const dragVerify = ref()
 
@@ -157,7 +137,6 @@
   const formRef = ref<FormInstance>()
 
   const formData = reactive({
-    account: '',
     username: '',
     password: '',
     rememberPassword: true
@@ -171,15 +150,50 @@
   const loading = ref(false)
 
   onMounted(() => {
-    setupAccount('super')
+    loadRememberedAccount()
   })
 
-  // 设置账号
-  const setupAccount = (key: AccountKey) => {
-    const selectedAccount = accounts.value.find((account: Account) => account.key === key)
-    formData.account = key
-    formData.username = selectedAccount?.user_name ?? ''
-    formData.password = selectedAccount?.password ?? ''
+  // 读取上次记住的账号密码
+  const loadRememberedAccount = () => {
+    try {
+      const raw = localStorage.getItem(LOGIN_REMEMBER_KEY)
+      if (!raw) return
+      const saved = JSON.parse(raw) as Partial<RememberedAccount>
+      if (!saved.username) {
+        localStorage.removeItem(LOGIN_REMEMBER_KEY)
+        return
+      }
+      const savedPassword = saved.password ? aseDecrypt(saved.password) : ''
+      formData.username = saved.username
+      formData.password = savedPassword || ''
+      formData.rememberPassword = true
+    } catch {
+      localStorage.removeItem(LOGIN_REMEMBER_KEY)
+    }
+  }
+
+  // 登录成功后按勾选状态保存或清除账号密码
+  const saveRememberedAccount = () => {
+    try {
+      if (!formData.rememberPassword) {
+        localStorage.removeItem(LOGIN_REMEMBER_KEY)
+        return
+      }
+      const payload: RememberedAccount = {
+        username: formData.username,
+        password: aesEncrypt(formData.password)
+      }
+      localStorage.setItem(LOGIN_REMEMBER_KEY, JSON.stringify(payload))
+    } catch {
+      // 本地存储不可用时不影响登录流程
+    }
+  }
+
+  // 取消勾选「记住密码」时立即清除已保存的账号密码
+  const handleRememberChange = (checked: string | number | boolean) => {
+    if (!checked) {
+      localStorage.removeItem(LOGIN_REMEMBER_KEY)
+    }
   }
 
   // 登录
@@ -203,10 +217,13 @@
       const { username, password } = formData
       // 给密码加密
       let enPassword = aesEncrypt(password)
-      const { token, user } = await fetchLogin({
+      const { token } = await fetchLogin({
         user_name: username,
         password: enPassword
       })
+
+      // 登录成功：按勾选状态记住 / 清除账号密码
+      saveRememberedAccount()
 
       // 存储token和用户信息
       userStore.setToken(token, '')
