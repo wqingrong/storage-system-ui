@@ -9,7 +9,11 @@
       </ElSpace>
     </div>
     <!--    存储空间详细信息显示-->
-    <StorageSpace ref="storageSpaceRef" @create-storage-space="handleCreateStorageSpaceInPool" />
+    <StorageSpace
+      ref="storageSpaceRef"
+      @create-storage-space="handleCreateStorageSpaceInPool"
+      @create-storage-pool="handleCreateStoragePool"
+    />
     <!--    创建存储空间弹窗-->
     <CreateStorageSpace
       v-model:visible="createStorageSpaceDialogVisible"
@@ -67,4 +71,11 @@
 
 <style lang="scss" scoped>
   @use './style';
+
+  /* 页面撑满剩余高度，供空状态卡片铺满内容区 */
+  .storage-space {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--art-full-height, calc(100vh - 100px));
+  }
 </style>

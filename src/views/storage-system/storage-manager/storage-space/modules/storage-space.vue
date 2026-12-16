@@ -1,10 +1,107 @@
 <template>
   <div class="demo-collapse">
-    <el-empty
+    <!-- 未创建存储池空状态：交互式 RAID 选型器，突出 RAID 0/1/5/6/10 特点 -->
+    <div
       v-if="storagePoolList === null || storagePoolList.length === 0"
-      :image-size="300"
-      description="未创建存储池"
-    />
+      class="space-empty-state"
+    >
+      <div class="empty-card">
+        <span class="es-eyebrow">
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 1.6L3.2 9.2h4.2l-.4 5.2 5.8-7.6H8.6L9 1.6z" />
+          </svg>
+          RAID 0 / 1 / 5 / 6 / 10 · 按需选型
+        </span>
+        <h3 class="es-title">还没有存储空间，先选定适合业务的 RAID 级别</h3>
+        <p class="es-sub">
+          点击下方 <b>RAID 级别</b> 切换查看：极速选 0，镜像选 1，均衡选 5，双校验选 6，性能与冗余兼得选 10。
+        </p>
+
+        <div class="raid-picker">
+          <div class="rp-tabs">
+            <button
+              v-for="opt in raidOptions"
+              :key="opt.key"
+              class="rp-tab"
+              :class="{ 'is-active': activeRaid === opt.key }"
+              type="button"
+              @click="activeRaid = opt.key"
+            >
+              <span class="t-name">{{ opt.title }}</span>
+              <span class="t-main">
+                <span class="t-title">{{ opt.tag }}</span>
+                <span class="t-sub">{{ opt.sub }}</span>
+              </span>
+            </button>
+          </div>
+          <div class="rp-panel">
+            <div class="rp-head">
+              <span class="rp-title">{{ activeRaidData.title }}</span>
+              <span class="rp-tag">{{ activeRaidData.tag }}</span>
+            </div>
+            <p class="rp-desc">{{ activeRaidData.desc }}</p>
+            <div class="rp-mid">
+              <div class="rp-vis">
+                <div class="vis" :class="activeRaidData.visClass">
+                  <div v-for="(disk, di) in activeRaidData.disks" :key="di" class="vd">
+                    <i v-for="(cell, ci) in disk" :key="ci" :class="cell[0]">{{
+                      cell[1]
+                    }}</i>
+                  </div>
+                </div>
+              </div>
+              <div class="rp-stats">
+                <div class="rp-stat">
+                  <span>最少磁盘</span>
+                  <b>{{ activeRaidData.min }}</b>
+                </div>
+                <div class="rp-stat">
+                  <span>容错能力</span>
+                  <b :class="activeRaidData.faultCls">{{ activeRaidData.fault }}</b>
+                </div>
+                <div class="rp-stat">
+                  <span>空间利用率</span>
+                  <b :class="activeRaidData.useCls">{{ activeRaidData.use }}</b>
+                </div>
+                <div class="rp-stat">
+                  <span>读写性能</span>
+                  <b :class="activeRaidData.perfCls">{{ activeRaidData.perf }}</b>
+                </div>
+              </div>
+            </div>
+            <div class="rp-foot">
+              <span class="lbl">适用场景</span>
+              <span>
+                <b>{{ activeRaidData.sceneMain }}</b>{{ activeRaidData.sceneNote }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="es-actions">
+          <ElButton type="primary" @click="handleEmptyCreatePool">
+            <ElIcon><Plus /></ElIcon>
+            创建存储池
+          </ElButton>
+          <ElButton @click="handleEmptyCreateSpace">创建存储空间</ElButton>
+        </div>
+
+        <div class="es-features">
+          <span>条带化提速</span><i></i>
+          <span>镜像冗余</span><i></i>
+          <span>单盘容错</span><i></i>
+          <span>双盘容错</span><i></i>
+          <span>读写与保护兼得</span>
+        </div>
+      </div>
+    </div>
     <el-collapse v-else v-for="item in storagePoolList" :key="item.pool_name">
       <el-collapse-item name="1">
         <template #title>
@@ -366,7 +463,7 @@
   import type { MenuItemType } from '@/components/core/others/art-menu-right/index.vue'
   import ArtMenuRight from '@/components/core/others/art-menu-right/index.vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { ArrowDown, MoreFilled } from '@element-plus/icons-vue'
+  import { ArrowDown, MoreFilled, Plus } from '@element-plus/icons-vue'
   import {
     fetchDestroySoftRaid,
     fetchDestroyZPool,
@@ -604,7 +701,219 @@
   /** 在指定存储池上创建存储空间：弹窗由父页面持有，这里只把池名抛上去 */
   const emit = defineEmits<{
     (e: 'create-storage-space', poolName: string): void
+    (e: 'create-storage-pool'): void
   }>()
+
+  /** 空状态 RAID 级别选项（RAID 0/1/5/6/10 特点） */
+  interface RaidOption {
+    key: string
+    title: string
+    tag: string
+    sub: string
+    desc: string
+    min: string
+    fault: string
+    faultCls: string
+    use: string
+    useCls: string
+    perf: string
+    perfCls: string
+    sceneMain: string
+    sceneNote: string
+    visClass?: string
+    /** 每块盘的色块序列：[样式类, 文字] */
+    disks: [string, string][][]
+  }
+
+  const activeRaid = ref('0')
+  const raidOptions: RaidOption[] = [
+    {
+      key: '0',
+      title: 'RAID 0',
+      tag: '极速条带',
+      sub: '100% 利用率 · 无冗余',
+      desc: '数据按条带分散写入多块磁盘，读写并行进行、性能最高，但无冗余保护，任意一块盘故障将导致数据丢失。',
+      min: '2 块',
+      fault: '0 块盘',
+      faultCls: 'warn',
+      use: '100%',
+      useCls: 'blue',
+      perf: '读写最高',
+      perfCls: 'good',
+      sceneMain: '临时数据、缓存、不重要的高速暂存',
+      sceneNote: '；不建议存放关键业务数据。',
+      disks: [
+        [
+          ['d1', 'A1'],
+          ['d2', 'A2'],
+          ['d1', 'A3'],
+          ['d2', 'A4']
+        ],
+        [
+          ['d2', 'A2'],
+          ['d1', 'A3'],
+          ['d2', 'A4'],
+          ['d1', 'A1']
+        ]
+      ]
+    },
+    {
+      key: '1',
+      title: 'RAID 1',
+      tag: '镜像双份',
+      sub: '50% 利用率 · 容错 1 块',
+      desc: '两块盘互为镜像，每次写入同时落到两块盘，数据双份保存；允许坏 1 块盘，读性能提升，但可用容量减半。',
+      min: '2 块',
+      fault: '1 块盘',
+      faultCls: 'good',
+      use: '50%',
+      useCls: 'warn',
+      perf: '读高 / 写中',
+      perfCls: 'blue',
+      sceneMain: '系统盘、关键配置、小容量重要数据',
+      sceneNote: '；对容量利用率要求不高的场景。',
+      disks: [
+        [
+          ['d1', 'A1'],
+          ['d1', 'A2'],
+          ['d1', 'A3'],
+          ['d1', 'A4']
+        ],
+        [
+          ['d1', 'A1'],
+          ['d1', 'A2'],
+          ['d1', 'A3'],
+          ['d1', 'A4']
+        ]
+      ]
+    },
+    {
+      key: '5',
+      title: 'RAID 5',
+      tag: '均衡推荐',
+      sub: '(N−1)/N · 容错 1 块',
+      desc: '数据与奇偶校验信息分布存储在所有成员盘上，允许坏 1 块盘；容量利用率较高，读性能好、写入有一定校验开销。',
+      min: '3 块',
+      fault: '1 块盘',
+      faultCls: 'good',
+      use: '(N−1)/N',
+      useCls: 'blue',
+      perf: '读高 / 写中',
+      perfCls: 'blue',
+      sceneMain: '通用业务存储、文件共享、均衡兼顾容量与安全',
+      sceneNote: ' 的场景。',
+      visClass: 'col3',
+      disks: [
+        [
+          ['d1', 'A1'],
+          ['d2', 'A2'],
+          ['dp', 'P3'],
+          ['d1', 'A4']
+        ],
+        [
+          ['d2', 'A2'],
+          ['dp', 'P2'],
+          ['d1', 'A3'],
+          ['d2', 'A4']
+        ],
+        [
+          ['dp', 'P1'],
+          ['d1', 'A3'],
+          ['d2', 'A4'],
+          ['dp', 'P5']
+        ]
+      ]
+    },
+    {
+      key: '6',
+      title: 'RAID 6',
+      tag: '双校验',
+      sub: '(N−2)/N · 容错 2 块',
+      desc: '在 RAID 5 的基础上增加第二组独立校验（P + Q），可同时容忍 2 块盘故障，安全性更高；写入开销更大、利用率略低。',
+      min: '4 块',
+      fault: '2 块盘',
+      faultCls: 'good',
+      use: '(N−2)/N',
+      useCls: 'purple',
+      perf: '读高 / 写较低',
+      perfCls: 'blue',
+      sceneMain: '大容量归档、重要数据长期保存',
+      sceneNote: '；成员盘数量较多、故障风险更高的阵列。',
+      disks: [
+        [
+          ['d1', 'A1'],
+          ['d2', 'A2'],
+          ['dp', 'P3'],
+          ['dq', 'Q4']
+        ],
+        [
+          ['d2', 'A2'],
+          ['dp', 'P2'],
+          ['dq', 'Q4'],
+          ['d1', 'A4']
+        ],
+        [
+          ['dp', 'P1'],
+          ['dq', 'Q1'],
+          ['d1', 'A3'],
+          ['d2', 'A4']
+        ],
+        [
+          ['dq', 'Q1'],
+          ['d1', 'A2'],
+          ['d2', 'A3'],
+          ['dp', 'P3']
+        ]
+      ]
+    },
+    {
+      key: '10',
+      title: 'RAID 10',
+      tag: '性能 + 冗余',
+      sub: '50% 利用率 · 读写最高',
+      desc: '先两两镜像成组，再把多个镜像组条带化，读写性能接近 RAID 0，同时每组允许坏 1 块盘；代价是可用容量只有 50%。',
+      min: '4 块',
+      fault: '每组 1 块盘',
+      faultCls: 'good',
+      use: '50%',
+      useCls: 'warn',
+      perf: '读写最高',
+      perfCls: 'good',
+      sceneMain: '数据库、虚拟化、高并发业务',
+      sceneNote: '；对性能和可靠性要求都很高的核心业务。',
+      disks: [
+        [
+          ['d1', 'A1'],
+          ['d1', 'A1'],
+          ['d3', 'A3'],
+          ['d3', 'A3']
+        ],
+        [
+          ['d1', 'A1'],
+          ['d1', 'A1'],
+          ['d3', 'A3'],
+          ['d3', 'A3']
+        ],
+        [
+          ['d2', 'A2'],
+          ['d2', 'A2'],
+          ['d1', 'A4'],
+          ['d1', 'A4']
+        ],
+        [
+          ['d2', 'A2'],
+          ['d2', 'A2'],
+          ['d1', 'A4'],
+          ['d1', 'A4']
+        ]
+      ]
+    }
+  ]
+  const activeRaidData = computed(
+    () => raidOptions.find((opt) => opt.key === activeRaid.value) ?? raidOptions[0]
+  )
+  const handleEmptyCreatePool = () => emit('create-storage-pool')
+  const handleEmptyCreateSpace = () => emit('create-storage-space', '')
 
   interface User {
     date: string
@@ -1033,8 +1342,10 @@
   /* ===== 每个存储池 = 一张卡片 ===== */
   .demo-collapse {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 14px;
+    min-height: 0;
   }
 
   .demo-collapse :deep(.el-collapse) {
@@ -1573,6 +1884,401 @@
 
   .num {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== 空状态：交互式 RAID 选型器 ===== */
+  .space-empty-state {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .empty-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 40px calc(32px + 18vh);
+    text-align: center;
+    background:
+      radial-gradient(560px 210px at 50% 0%, rgb(64 158 255 / 6%), transparent 75%),
+      var(--el-bg-color, #fff);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 10px;
+  }
+
+  .es-eyebrow {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #2f7cf6;
+    background: #eef5ff;
+    border-radius: 999px;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
+  .es-title {
+    margin: 14px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2329;
+  }
+
+  .es-sub {
+    max-width: 620px;
+    margin: 9px 0 0;
+    font-size: 13px;
+    line-height: 1.75;
+    color: #7b8494;
+
+    b {
+      font-weight: 600;
+      color: #2f7cf6;
+    }
+  }
+
+  .es-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 24px;
+  }
+
+  .es-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 18px;
+    font-size: 11.5px;
+    color: #8a93a3;
+
+    span {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    i {
+      width: 3px;
+      height: 3px;
+      background: #c3ccd9;
+      border-radius: 50%;
+    }
+  }
+
+  .raid-picker {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    width: 100%;
+    max-width: 1020px;
+    margin-top: 22px;
+    text-align: left;
+    background: var(--el-bg-color, #fff);
+    border: 1px solid #e7edf6;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgb(31 45 61 / 5%);
+  }
+
+  .rp-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: #f8fafd;
+    border-right: 1px solid #eaf0f8;
+  }
+
+  .rp-tab {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    padding: 10px 11px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    transition:
+      background 0.16s ease,
+      border-color 0.16s ease,
+      box-shadow 0.16s ease;
+
+    &:hover {
+      background: #fff;
+    }
+
+    .t-name {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 32px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #6b7a90;
+      white-space: nowrap;
+      background: #eef2f8;
+      border-radius: 7px;
+    }
+
+    .t-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .t-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #303133;
+    }
+
+    .t-sub {
+      overflow: hidden;
+      font-size: 10.5px;
+      color: #9aa5b5;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .rp-tab.is-active {
+    background: #fff;
+    border-color: #c7deff;
+    box-shadow: 0 6px 16px rgb(47 124 246 / 12%);
+
+    .t-name {
+      color: #fff;
+      background: #2f7cf6;
+      box-shadow: 0 4px 10px rgb(47 124 246 / 28%);
+    }
+
+    .t-sub {
+      color: #6e8bb5;
+    }
+  }
+
+  .rp-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px 18px;
+  }
+
+  .rp-head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .rp-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1f2329;
+  }
+
+  .rp-tag {
+    padding: 2px 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #2f7cf6;
+    background: #eef5ff;
+    border-radius: 999px;
+  }
+
+  .rp-desc {
+    margin: 7px 0 0;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #7b8494;
+  }
+
+  .rp-mid {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    margin-top: 16px;
+  }
+
+  .rp-vis {
+    display: flex;
+    flex: 0 0 196px;
+    align-items: center;
+    justify-content: center;
+    height: 106px;
+    background: #fafcff;
+    border: 1px dashed #e3ebf6;
+    border-radius: 10px;
+  }
+
+  .vis {
+    display: flex;
+    gap: 7px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .vd {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 26px;
+    padding: 3px;
+    background: #f4f7fb;
+    border: 1px solid #e3eaf4;
+    border-radius: 5px;
+
+    i {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 14px;
+      font-family: Consolas, monospace;
+      font-size: 7.5px;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1;
+      color: #fff;
+      letter-spacing: -0.2px;
+      border-radius: 3px;
+    }
+
+    .d1 {
+      background: #5aa2ff;
+    }
+
+    .d2 {
+      color: #2f5c99;
+      background: #8fc2ff;
+    }
+
+    .d3 {
+      color: #2f5c99;
+      background: #b9d8ff;
+    }
+
+    .dp {
+      background: #f6a23c;
+    }
+
+    .dq {
+      background: #8b7cf6;
+    }
+  }
+
+  .vis.col3 .vd {
+    width: 28px;
+  }
+
+  .rp-stats {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .rp-stat {
+    padding: 8px 10px;
+    background: #f8fafd;
+    border: 1px solid #eef3fa;
+    border-radius: 8px;
+
+    span {
+      display: block;
+      font-size: 10.5px;
+      color: #9aa5b5;
+    }
+
+    b {
+      display: block;
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #303133;
+    }
+
+    b.good {
+      color: #2c9c5a;
+    }
+
+    b.blue {
+      color: #2f7cf6;
+    }
+
+    b.warn {
+      color: #d9822b;
+    }
+
+    b.purple {
+      color: #6f5be0;
+    }
+  }
+
+  .rp-foot {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding-top: 11px;
+    margin-top: 14px;
+    font-size: 11.5px;
+    color: #7b8494;
+    border-top: 1px solid #f0f3f8;
+
+    b {
+      font-weight: 600;
+      color: #303133;
+    }
+
+    .lbl {
+      flex-shrink: 0;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #2f7cf6;
+      background: #eef5ff;
+      border-radius: 5px;
+    }
+  }
+
+  @media (width <= 960px) {
+    .raid-picker {
+      grid-template-columns: 1fr;
+    }
+
+    .rp-tabs {
+      flex-direction: row;
+      overflow-x: auto;
+      border-right: none;
+      border-bottom: 1px solid #eaf0f8;
+    }
+
+    .rp-tab {
+      flex: 0 0 auto;
+    }
+
+    .rp-mid {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .rp-vis {
+      flex: none;
+    }
   }
 
   /* ===== 响应式 ===== */
