@@ -39,8 +39,229 @@
       <ElButton link type="primary" @click="load(true)">重试</ElButton>
     </div>
 
-    <!-- 空态 -->
-    <ElEmpty v-else-if="!pools.length" :image-size="120" description="暂无存储池" />
+    <!-- 空态：突出可创建 ZFS / LVM 两种存储池 -->
+    <div v-else-if="!pools.length" class="pv-empty">
+      <span class="pv-empty-pill">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z" />
+          <path d="m3 12 9 4.5 9-4.5" />
+          <path d="m3 16.5 9 4.5 9-4.5" />
+        </svg>
+        暂无存储池 · 支持两种阵列
+      </span>
+      <h3 class="pv-empty-title">创建第一个存储池</h3>
+      <p class="pv-empty-sub">
+        ZFS 与 LVM 都能承载存储空间：重视 <b>快照与数据保护</b> 选 ZFS，重视
+        <b class="is-lvm">灵活分区与扩容</b> 选 LVM。
+      </p>
+
+      <div class="pool-grid">
+        <div class="pool-card zfs">
+          <div class="pc-head">
+            <span class="pc-icon zfs">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z" />
+                <path d="m3 12 9 4.5 9-4.5" />
+                <path d="m3 16.5 9 4.5 9-4.5" />
+              </svg>
+            </span>
+            <div>
+              <div class="pc-name">
+                ZFS 存储池
+                <span class="pc-badge zfs">ZPOOL</span>
+              </div>
+              <div class="pc-en">池化文件系统 · 快照与校验</div>
+            </div>
+          </div>
+          <p class="pc-desc">自带快照、写时复制与端到端数据校验，适合重视数据保护的业务。</p>
+          <ul class="pc-feats zfs">
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              秒级快照与回滚
+            </li>
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              写时复制省空间
+            </li>
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              RAID-Z 冗余保护
+            </li>
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              端到端数据校验
+            </li>
+          </ul>
+          <button type="button" class="pool-btn zfs" @click="goCreatePool('ZFS')">
+            创建 ZFS 存储池
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="pool-card lvm">
+          <div class="pc-head">
+            <span class="pc-icon lvm">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="6" rx="2" />
+                <rect x="3" y="14" width="18" height="6" rx="2" />
+                <path d="M7 7h.01M7 17h.01" />
+              </svg>
+            </span>
+            <div>
+              <div class="pc-name">
+                LVM 存储池
+                <span class="pc-badge lvm">VOLUME GROUP</span>
+              </div>
+              <div class="pc-en">卷组（VG）· 灵活划分逻辑卷</div>
+            </div>
+          </div>
+          <p class="pc-desc">
+            将磁盘聚合成卷组，按需划分多个逻辑卷并在线扩容，适合通用块存储。
+          </p>
+          <ul class="pc-feats lvm">
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              灵活划分逻辑卷
+            </li>
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              容量在线扩容
+            </li>
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              条带 / 镜像冗余
+            </li>
+            <li>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+              逻辑卷快照备份
+            </li>
+          </ul>
+          <button type="button" class="pool-btn lvm" @click="goCreatePool('LVM')">
+            创建 LVM 存储池
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="pv-empty-foot">
+        <span>要快照回滚与数据校验选 <b>ZFS</b></span>
+        <i></i>
+        <span>要灵活分区与在线扩容选 <b class="is-lvm">LVM</b></span>
+      </div>
+    </div>
 
     <!-- 分组明细：每种类型占一段，池各占一行，数据卷在行下方可收缩 -->
     <div v-else class="pv-body" :class="{ 'is-refreshing': loading }">
@@ -236,6 +457,14 @@
       pool.kind === 'ZFS' ? '/storage-manager/zpool-manager' : '/storage-manager/storage-space'
     )
   }
+
+  /** 空状态两个创建入口：带一次性参数跳到对应管理页并自动打开创建弹窗 */
+  const goCreatePool = (kind: PoolKind) => {
+    router.push({
+      path: kind === 'ZFS' ? '/storage-manager/zpool-manager' : '/storage-manager/storage-space',
+      query: { create: '1' }
+    })
+  }
 </script>
 
 <style scoped>
@@ -412,6 +641,305 @@
     border-top: 1px solid var(--el-border-color-lighter);
   }
 
+  /* ===== 空状态：ZFS / LVM 双存储池创建引导 ===== */
+  .pv-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 26px 10px 8px;
+    text-align: center;
+  }
+
+  .pv-empty-pill {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: 30px;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2f7cf6;
+    background: rgb(47 124 246 / 10%);
+    border-radius: 999px;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  .pv-empty-title {
+    margin: 14px 0 0;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--el-text-color-primary);
+  }
+
+  .pv-empty-sub {
+    max-width: 660px;
+    margin: 9px 0 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--el-text-color-secondary);
+
+    b {
+      font-weight: 600;
+      color: #2f7cf6;
+    }
+
+    b.is-lvm {
+      color: #7a5af8;
+    }
+  }
+
+  .pool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    width: 100%;
+    max-width: 880px;
+    margin-top: 24px;
+    text-align: left;
+  }
+
+  .pool-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 20px 18px;
+    overflow: hidden;
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 14px;
+    box-shadow: 0 8px 22px rgb(31 45 61 / 5%);
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgb(31 45 61 / 9%);
+    }
+
+    &::before {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 3px;
+      content: '';
+    }
+
+    &.zfs {
+      background: linear-gradient(180deg, rgb(47 124 246 / 6%) 0%, var(--el-bg-color) 46%);
+      border-color: rgb(47 124 246 / 22%);
+
+      &:hover {
+        border-color: rgb(47 124 246 / 40%);
+      }
+
+      &::before {
+        background: linear-gradient(90deg, #5aa2ff, #2f7cf6);
+      }
+    }
+
+    &.lvm {
+      background: linear-gradient(180deg, rgb(122 90 248 / 6%) 0%, var(--el-bg-color) 46%);
+      border-color: rgb(122 90 248 / 22%);
+
+      &:hover {
+        border-color: rgb(122 90 248 / 40%);
+      }
+
+      &::before {
+        background: linear-gradient(90deg, #a58fff, #7a5af8);
+      }
+    }
+  }
+
+  .pc-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .pc-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+
+    svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    &.zfs {
+      color: #2f7cf6;
+      background: rgb(47 124 246 / 12%);
+    }
+
+    &.lvm {
+      color: #7a5af8;
+      background: rgb(122 90 248 / 12%);
+    }
+  }
+
+  .pc-name {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--el-text-color-primary);
+  }
+
+  .pc-badge {
+    padding: 1px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 0.4px;
+    border-radius: 4px;
+
+    &.zfs {
+      color: #2f6fed;
+      background: rgb(47 111 237 / 10%);
+    }
+
+    &.lvm {
+      color: #7a5af8;
+      background: rgb(122 90 248 / 10%);
+    }
+  }
+
+  .pc-en {
+    margin-top: 3px;
+    font-size: 11px;
+    letter-spacing: 0.3px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  .pc-desc {
+    margin: 13px 0 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--el-text-color-secondary);
+  }
+
+  .pc-feats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    padding: 0;
+    margin: 14px 0 16px;
+    list-style: none;
+
+    li {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--el-text-color-regular);
+    }
+
+    svg {
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+    }
+
+    &.zfs li svg {
+      color: #2f7cf6;
+    }
+
+    &.lvm li svg {
+      color: #7a5af8;
+    }
+  }
+
+  .pool-btn {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 40px;
+    padding: 0 20px;
+    margin-top: auto;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.16s ease,
+      background 0.16s ease;
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    &:hover {
+      transform: translateY(-1px);
+    }
+
+    &.zfs {
+      color: #fff;
+      background: linear-gradient(135deg, #3d8bff 0%, #2563eb 100%);
+      box-shadow: 0 6px 14px rgb(47 124 246 / 28%);
+
+      &:hover {
+        background: linear-gradient(135deg, #3482f5 0%, #1f57d6 100%);
+      }
+    }
+
+    &.lvm {
+      color: #6b48f5;
+      background: rgb(122 90 248 / 10%);
+      border-color: rgb(122 90 248 / 28%);
+
+      &:hover {
+        background: rgb(122 90 248 / 16%);
+      }
+    }
+  }
+
+  .pv-empty-foot {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+
+    i {
+      width: 4px;
+      height: 4px;
+      background: var(--el-border-color);
+      border-radius: 50%;
+    }
+
+    b {
+      font-weight: 600;
+      color: #2f7cf6;
+    }
+
+    b.is-lvm {
+      color: #7a5af8;
+    }
+  }
+
   /* ===== 状态占位 ===== */
   .pv-skeleton {
     padding: 12px 0;
@@ -430,6 +958,13 @@
   .pv-error .el-icon {
     font-size: 16px;
     color: #e6a23c;
+  }
+
+  @media (width <= 960px) {
+    .pool-grid {
+      grid-template-columns: 1fr;
+      max-width: 480px;
+    }
   }
 
   @media (width <= 768px) {

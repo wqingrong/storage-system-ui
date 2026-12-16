@@ -669,7 +669,7 @@
 
 <script lang="ts" setup>
   import { computed, nextTick, reactive, ref, watch } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import {
     fetchDestroyDataset,
     fetchDestroyZPool,
@@ -697,6 +697,9 @@
   import StatusPolicyDialog from '@/components/custom/status-policy-dialog/index.vue'
 
   defineOptions({ name: 'ZpoolManager' })
+
+  const router = useRouter()
+  const route = useRoute()
 
   // ZFS 状态管理弹窗显隐：改各状态的告警等级，即时生效
   const statusPolicyVisible = ref(false)
@@ -757,7 +760,19 @@
     refreshZpoolData()
   }
 
-  onMounted(startPolling)
+  /** 从仪表盘空状态「创建 ZFS 存储池」带 ?create=1 跳转而来：自动打开创建弹窗并清理参数 */
+  const consumeCreateQuery = () => {
+    if (route.query.create !== '1') return
+    createZPoolDialogVisible.value = true
+    const query = { ...route.query }
+    delete query.create
+    router.replace({ path: route.path, query })
+  }
+
+  onMounted(() => {
+    startPolling()
+    consumeCreateQuery()
+  })
   // keepAlive 下首次挂载会同时触发 mounted 和 activated，跳过紧随其后的首次 activated，避免重复请求
   let isFirstActivated = true
   onActivated(() => {
@@ -766,6 +781,7 @@
       return
     }
     startPolling()
+    consumeCreateQuery()
   })
   onDeactivated(stopPolling)
   onUnmounted(stopPolling)
@@ -775,7 +791,6 @@
   }
 
   // 空状态「快照管理」入口：跳到快照列表
-  const router = useRouter()
   const goSnapshotManager = () => {
     router.push('/snapshot-manager/snapshot-list')
   }

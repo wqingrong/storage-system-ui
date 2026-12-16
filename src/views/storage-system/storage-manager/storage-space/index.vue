@@ -28,6 +28,8 @@
 </template>
 
 <script setup lang="ts">
+  import { onActivated, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
   import StorageSpace from './modules/storage-space.vue'
   import CreateStorageSpace from '@views/storage-system/storage-manager/storage-space/modules/create-storage-space.vue'
   import CreateStoragePoll from '@views/storage-system/storage-manager/disk-manager/modules/create-storage-poll.vue'
@@ -67,6 +69,19 @@
   watch(createStoragePoolDialogVisible, (visible) => {
     if (!visible) handleCallStorageMethod('refreshStorageSpaceData')
   })
+
+  const route = useRoute()
+  const router = useRouter()
+  /** 从仪表盘空状态「创建 LVM 存储池」带 ?create=1 跳转而来：自动打开创建弹窗并清理参数 */
+  const consumeCreateQuery = () => {
+    if (route.query.create !== '1') return
+    handleCreateStoragePool()
+    const query = { ...route.query }
+    delete query.create
+    router.replace({ path: route.path, query })
+  }
+  onMounted(consumeCreateQuery)
+  onActivated(consumeCreateQuery)
 </script>
 
 <style lang="scss" scoped>
