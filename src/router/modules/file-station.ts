@@ -6,7 +6,7 @@ export const fileStation: AppRouteRecord = {
   component: '/index/index',
   meta: {
     title: 'FileStation',
-    icon: '&#xe726;',
+    icon: '&#xe72a;',
     roles: ['R_SUPER', 'R_ADMIN']
   },
   children: [
