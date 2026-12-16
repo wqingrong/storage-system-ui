@@ -32,9 +32,12 @@
                   <span>{{ item.total_size }}</span>
                 </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 8px">
+              <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px">
                 <span class="health-tag" :class="healthToneClass(item.disk_health?.health_status)">
                   {{ healthText(item.disk_health?.health_status) }}
+                </span>
+                <span v-if="item.disk_health?.last_check_time" class="health-last-time">
+                  最后检测：{{ item.disk_health.last_check_time }}
                 </span>
                 <ElTag v-if="item.use" type="success" size="small">已使用</ElTag>
                 <ElTag v-else type="info" size="small">未使用</ElTag>
@@ -234,5 +237,10 @@
 
   .detail-status {
     font-size: inherit;
+  }
+
+  .health-last-time {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 </style>

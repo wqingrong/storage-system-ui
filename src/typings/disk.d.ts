@@ -33,6 +33,8 @@ declare namespace Disk {
       temperature: string
       running_time: string
       health_value: string
+      /** 最近一次健康检测时间 */
+      last_check_time: string
     }
 
     interface RaidMetData {
