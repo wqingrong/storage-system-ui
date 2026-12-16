@@ -36,15 +36,20 @@
           <el-form-item label="容量告警阈值:" label-position="left" label-width="200px">
             <div class="warn-field" :class="{ 'is-follow': followGlobal }">
               <div class="warn-field__row">
-                <el-slider
-                  v-model="warnSliderPct"
-                  class="warn-field__slider"
+                <el-input
+                  v-model="warnInputPct"
+                  class="warn-field__input"
+                  type="number"
                   :min="MIN_SPACE_WARN_PCT"
                   :max="MAX_SPACE_WARN_PCT"
+                  :step="1"
                   :disabled="followGlobal"
-                  :show-tooltip="false"
-                />
-                <span class="warn-field__value">{{ warnSliderPct }}<i>%</i></span>
+                  :placeholder="`${MIN_SPACE_WARN_PCT} ~ ${MAX_SPACE_WARN_PCT}`"
+                  @change="normalizeWarnPct"
+                  @blur="normalizeWarnPct"
+                >
+                  <template #suffix>%</template>
+                </el-input>
               </div>
               <div class="warn-field__foot">
                 <span class="warn-field__scale"
@@ -292,17 +297,29 @@
   const followGlobal = ref(true)
 
   /**
-   * 滑块展示值。跟随默认时滑块停在系统默认值上并禁用，
-   * 让"当前生效的是 95%"这件事直接看得见，而不是显示用户上一次拖到的位置。
+   * 容量告警阈值输入框展示值。跟随默认时显示系统默认值并禁用输入，
+   * 让"当前生效的是 95%"这件事直接看得见，而不是显示用户上一次输入的数字。
    */
-  const warnSliderPct = computed({
+  const warnInputPct = computed({
     get: () => (followGlobal.value ? DEFAULT_SPACE_WARN_PCT : createZPoolFormData.space_warn_pct),
-    set: (value: number) => {
-      createZPoolFormData.space_warn_pct = value
+    set: (value: number | string) => {
+      const num = Number(value)
+      if (Number.isFinite(num)) createZPoolFormData.space_warn_pct = num
     }
   })
 
-  /** 关闭跟随时从默认值开始调，避免滑块从上一个残留位置跳变 */
+  /** 输入框失焦 / 回车后规整：取整并限制在 70% ~ 99% */
+  const normalizeWarnPct = () => {
+    if (followGlobal.value) return
+    let num = Math.round(Number(createZPoolFormData.space_warn_pct))
+    if (!Number.isFinite(num)) num = DEFAULT_SPACE_WARN_PCT
+    createZPoolFormData.space_warn_pct = Math.min(
+      MAX_SPACE_WARN_PCT,
+      Math.max(MIN_SPACE_WARN_PCT, num)
+    )
+  }
+
+  /** 关闭跟随时从默认值开始填，避免输入框残留上一个无关数值 */
   const handleFollowChange = (follow: boolean | string | number) => {
     if (!follow) createZPoolFormData.space_warn_pct = DEFAULT_SPACE_WARN_PCT
   }
@@ -482,6 +499,8 @@
     } else if (currentStep.value === 3) {
       handleClose()
     } else {
+      // 离开第 1 步前把阈值输入规整到合法区间，避免输入中途直接点「下一步」
+      if (currentStep.value === 0) normalizeWarnPct()
       currentStep.value++
     }
   }
@@ -527,7 +546,7 @@
     margin: 10px 0 !important;
   }
 
-  /* 容量告警阈值：数值贴滑块右端，底部一行放区间与「跟随默认」开关 */
+  /* 容量告警阈值：输入框 + 底部一行放区间与「跟随默认」开关 */
   .warn-field {
     width: 300px;
   }
@@ -538,25 +557,22 @@
     align-items: center;
   }
 
-  .warn-field__slider {
-    flex: 1;
-    min-width: 0;
-  }
+  .warn-field__input {
+    width: 150px;
 
-  .warn-field__value {
-    flex: none;
-    width: 42px;
-    font-size: 15px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--el-color-primary);
-    text-align: right;
+    :deep(.el-input__inner) {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--el-color-primary);
+    }
 
-    i {
-      margin-left: 1px;
-      font-size: 11px;
-      font-style: normal;
-      font-weight: 400;
+    :deep(.el-input__suffix) {
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+    }
+
+    &.is-disabled :deep(.el-input__inner) {
+      color: var(--el-text-color-secondary);
     }
   }
 
@@ -564,7 +580,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: -4px;
+    margin-top: 8px;
   }
 
   .warn-field__scale {
